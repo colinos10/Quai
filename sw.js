@@ -1,6 +1,7 @@
-// Garde l'interface en cache pour qu'elle s'ouvre même avec un réseau faible.
+// Réseau d'abord : on charge toujours la dernière version de l'app quand il y a du réseau,
+// et on garde une copie pour l'ouvrir même avec un réseau faible ou absent.
 // Les horaires (API) ne sont jamais mis en cache : ils doivent rester frais.
-var CACHE = 'quai-v4';
+var CACHE = 'quai-v5';
 var SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg'];
 
 self.addEventListener('install', function (e) {
@@ -16,6 +17,12 @@ self.addEventListener('activate', function (e) {
 });
 
 self.addEventListener('fetch', function (e) {
-  if (new URL(e.request.url).origin !== self.location.origin) return;
-  e.respondWith(caches.match(e.request).then(function (r) { return r || fetch(e.request); }));
+  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== self.location.origin) return;
+  e.respondWith(
+    fetch(e.request).then(function (r) {
+      var copy = r.clone();
+      caches.open(CACHE).then(function (c) { c.put(e.request, copy); });
+      return r;
+    }).catch(function () { return caches.match(e.request); })
+  );
 });
