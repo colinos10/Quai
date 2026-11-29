@@ -490,6 +490,7 @@ html.oled[data-theme=dark]{--bg:#000;--card:#0c0e0d;--soft:#181b19;--line:#1c201
 .sw8{display:flex;gap:10px;flex-wrap:wrap}
 .sw8 button{width:40px;height:40px;border-radius:50%;border:3px solid transparent;box-shadow:inset 0 0 0 2px rgba(255,255,255,.15)}
 .sw8 button.on{border-color:var(--ink)}
+.mdark .osmt{filter:invert(1) hue-rotate(180deg) brightness(.95) contrast(.9) saturate(.6)}
 </style>
 </head>
 <body>
@@ -1687,7 +1688,9 @@ function showMap(opt){
   loadLeaflet().then(function(){
     if(lmap){lmap.remove();lmap=null}
     lmap=L.map('mapBox',{zoomControl:false,attributionControl:true,preferCanvas:true});
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/'+(isDark()?'dark_all':'rastertiles/voyager')+'/{z}/{x}/{y}{r}.png',{maxZoom:19,subdomains:'abcd',attribution:'© OpenStreetMap © CARTO'}).addTo(lmap);
+    /* tuiles OpenStreetMap : gratuites, sans clé ; assombries en CSS en mode sombre */
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap',className:'osmt'}).addTo(lmap);
+    $('mapBox').classList.toggle('mdark',isDark());
     L.control.zoom({position:'bottomright'}).addTo(lmap);
     var b=[];
     (opt.lines||[]).forEach(function(l){if(l.c.length<2)return;L.polyline(l.c,{color:l.color||'#0f7a55',weight:l.dash?4:6,opacity:.95,dashArray:l.dash?'2 8':null,lineCap:'round'}).addTo(lmap);b=b.concat(l.c)});
