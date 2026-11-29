@@ -233,6 +233,7 @@ main{padding:4px 16px 24px;max-width:640px;margin:0 auto}
     </div>
     <div class="sec">Économie</div>
     <div class="card">
+      <div class="field"><div class="sw"><span>Requêtes aujourd'hui<small>Limite gratuite PRIM : 1 000 par jour</small></span><b id="reqs" style="font-size:22px;font-variant-numeric:tabular-nums">0</b></div></div>
       <div class="field"><label class="sw"><span>Actualiser tout seul chaque minute<small>Utilise plus de batterie et de quota</small></span><input type="checkbox" id="auto"></label></div>
     </div>
     <button class="btn" id="save">Enregistrer</button>
@@ -260,6 +261,7 @@ function clean(v){return String(v).replace(/[^\w:.\-]/g,'')}
 
 var cfg={src:load('src','p'),key:load('key',''),base:load('base',DEF_BASE),auto:load('auto',false)};
 var favs=load('favs',[]);
+var lastTouch=0;document.addEventListener('touchstart',function(){lastTouch=Date.now()},{passive:true});document.addEventListener('click',function(){lastTouch=Date.now()});
 var cur=null,curLine=null,curLines={},lineOrder=[],timer=null,lastView='fav';
 var TITLES={fav:'Favoris',search:'Chercher',traffic:'Trafic',set:'Réglages'};
 var TNAME={metros:'Métro',rers:'RER',tramways:'Tram',buses:'Bus',noctiliens:'Noctilien'};
@@ -267,6 +269,7 @@ var TNAME={metros:'Métro',rers:'RER',tramways:'Tram',buses:'Bus',noctiliens:'No
 /* ---------- API ---------- */
 function api(path){
   if(!cfg.key)return Promise.reject(new Error('Ajoute ta clé API dans Réglages.'));
+  countReq();
   return fetch(cfg.base.replace(/\/$/,'')+path,{headers:{apikey:cfg.key,Accept:'application/json'}}).then(function(r){
     if(r.status===401||r.status===403)throw new Error('Clé refusée ('+r.status+'). Vérifie ta clé et ton abonnement à l\'API.');
     if(r.status===429)throw new Error('Quota du jour atteint.');
@@ -278,6 +281,30 @@ function capi(path){
     if(!r.ok)throw new Error('API communautaire : erreur '+r.status+'. Passe sur PRIM dans Réglages.');return r.json();
   },function(){throw new Error('API communautaire injoignable. Passe sur PRIM dans Réglages.')});
 }
+/* ---------- cache : chaque réponse est réutilisée tant qu'elle est fraîche ---------- */
+var MEM={},INFLIGHT={},TTL_DEP=30e3,TTL_TRAFFIC=120e3,DAY=864e5;
+function endOfServiceDay(){var d=new Date();if(d.getHours()>=4)d.setDate(d.getDate()+1);d.setHours(4,0,0,0);return d.getTime()}
+function cacheGet(k){
+  var e=MEM[k];if(e&&e.exp>Date.now())return e.v;
+  try{var raw=localStorage.getItem('quai_c_'+k);if(raw){e=JSON.parse(raw);if(e.exp>Date.now()){MEM[k]=e;return e.v}localStorage.removeItem('quai_c_'+k)}}catch(x){}
+  return null;
+}
+function cacheAge(k){var e=MEM[k];return e?Date.now()-e.t:Infinity}
+function cacheSet(k,v,ttl,persist){
+  var e={v:v,t:Date.now(),exp:ttl>1e12?ttl:Date.now()+ttl};MEM[k]=e;
+  if(persist)try{localStorage.setItem('quai_c_'+k,JSON.stringify(e))}catch(x){pruneCache(true)}
+}
+function pruneCache(all){try{for(var i=localStorage.length-1;i>=0;i--){var k=localStorage.key(i);if(k&&k.indexOf('quai_c_')===0){var e=all?null:JSON.parse(localStorage.getItem(k)||'null');if(!e||e.exp<Date.now())localStorage.removeItem(k)}}}catch(x){}}
+/* même requête déjà en cours → on attend la même réponse au lieu d'en refaire une */
+function cached(fn,path,ttl,persist,force){
+  var k=(fn===capi?'c':'p')+path;
+  if(!force){var v=cacheGet(k);if(v)return Promise.resolve(v)}
+  if(INFLIGHT[k])return INFLIGHT[k];
+  return INFLIGHT[k]=fn(path).then(function(d){delete INFLIGHT[k];cacheSet(k,d,ttl,persist);return d},function(e){delete INFLIGHT[k];throw e});
+}
+/* compteur de requêtes du jour (affiché dans Réglages) */
+function countReq(){var d=new Date().toDateString(),c=load('cnt',{d:d,n:0});if(c.d!==d)c={d:d,n:0};c.n++;store('cnt',c)}
+function reqToday(){var c=load('cnt',null);return c&&c.d===new Date().toDateString()?c.n:0}
 function errBox(e){return '<div class="alert">'+ico('alert')+'<div>'+esc(e&&e.message||'Erreur')+'</div></div>'}
 
 /* ---------- temps & lignes ---------- */
@@ -304,6 +331,12 @@ function groupDeps(list){
   order.sort(function(a,b){return groups[a].t[0].departure_date_time<groups[b].t[0].departure_date_time?-1:1});
   return order.map(function(k){return groups[k]});
 }
+function depsFor(stopId,line,force){
+  var all=depPath(stopId,null,30);
+  if(line&&!force){var a=cacheGet('p'+all);if(a)return Promise.resolve(filterLine(a,line.id))}
+  return cached(api,depPath(stopId,line,line?12:30),TTL_DEP,false,force);
+}
+function filterLine(d,lid){return{departures:(d.departures||[]).filter(function(x){var id=x.route&&x.route.line&&x.route.line.id;if(!id)((x.display_informations||{}).links||[]).forEach(function(l){if(l.type==='line')id=l.id});return id===lid}),disruptions:d.disruptions}}
 function depPath(stopId,line,count){return (line?'/lines/'+clean(line.id):'')+'/stop_areas/'+clean(stopId)+'/departures?count='+count+'&data_freshness=realtime&disable_geojson=true'}
 
 /* ---------- navigation ---------- */
@@ -318,7 +351,8 @@ function show(v){
   if(!sub){$('title').textContent=TITLES[v];lastView=v;stopTimer()}
   if(v==='fav')renderFavs();
   if(v==='search'){$('pSearch').className=cfg.src==='p'?'':'hide';$('cSearch').className=cfg.src==='c'?'':'hide';if(cfg.src==='c'&&!cLines.length)cLoadLines()}
-  if(v==='traffic'&&!$('tList').innerHTML)loadTraffic();
+  if(v==='traffic')loadTraffic();
+  if(v==='set')$('reqs').textContent=reqToday();
   window.scrollTo(0,0);
 }
 $('tabs').addEventListener('click',function(e){var b=e.target.closest('button');if(b)show(b.getAttribute('data-v'))});
@@ -335,21 +369,28 @@ function renderFavs(){
     var b=f.line?badge(f.line):(f.src==='c'?'<span class="l">'+esc(f.code)+'</span>':'');
     return '<div class="card fav" data-i="'+i+'"><div class="h">'+b+'<b>'+esc(stationName(f))+'</b>'+ico('next')+'</div><div id="fv'+i+'"><div class="msg">Chargement…</div></div></div>';
   }).join('');
-  favs.slice(0,8).forEach(loadFavPreview);
+  var shown=favs.slice(0,8),byStop={};
+  shown.forEach(function(f){if(f.src!=='c')(byStop[f.id]=byStop[f.id]||[]).push(f)});
+  shown.forEach(function(f,i){
+    if(f.src==='c')return loadFavPreview(f,i);
+    var many=byStop[f.id].length>1||!f.line;
+    depsFor(f.id,many?null:f.line).then(function(d){paintFav(f,i,f.line&&many?filterLine(d,f.line.id):d)},function(e){var b=$('fv'+i);if(b)b.innerHTML='<div class="msg">'+esc(e.message)+'</div>'});
+  });
+}
+function paintFav(f,i,d){
+  var box=$('fv'+i);if(!box)return;
+  var g=groupDeps(d.departures).slice(0,f.line?2:3);
+  box.innerHTML=g.map(function(x){return '<div class="row">'+(f.line?'':badge(x.di))+'<span class="d">'+esc(cleanDir(x.di.direction))+'</span><span class="t">'+timeHtml(x.t[0],x.t[1])+'</span></div>'}).join('')||'<div class="msg">Aucun départ prochainement.</div>';
 }
 function loadFavPreview(f,i){
   var box=$('fv'+i);if(!box)return;
   if(f.src==='c'){
-    capi('/schedules/'+f.type+'/'+encodeURIComponent(f.code)+'/'+encodeURIComponent(f.slug)+'/A+R').then(function(d){
+    cached(capi,'/schedules/'+f.type+'/'+encodeURIComponent(f.code)+'/'+encodeURIComponent(f.slug)+'/A+R',TTL_DEP).then(function(d){
       var seen={},rows=[];((d.result||{}).schedules||[]).forEach(function(x){if(!seen[x.destination]){seen[x.destination]=1;rows.push(x)}});
       box.innerHTML=rows.slice(0,3).map(function(x){return '<div class="row"><span class="d">'+esc(x.destination)+'</span><span class="t"><span class="nx">'+esc(x.message)+'</span></span></div>'}).join('')||'<div class="msg">Pas d\'horaires pour le moment.</div>';
     }).catch(function(e){box.innerHTML='<div class="msg">'+esc(e.message)+'</div>'});
     return;
   }
-  api(depPath(f.id,f.line,f.line?8:12)).then(function(d){
-    var g=groupDeps(d.departures).slice(0,f.line?2:3);
-    box.innerHTML=g.map(function(x){return '<div class="row">'+(f.line?'':badge(x.di))+'<span class="d">'+esc(cleanDir(x.di.direction))+'</span><span class="t">'+timeHtml(x.t[0],x.t[1])+'</span></div>'}).join('')||'<div class="msg">Aucun départ prochainement.</div>';
-  }).catch(function(e){box.innerHTML='<div class="msg">'+esc(e.message)+'</div>'});
 }
 $('favList').addEventListener('click',function(e){var c=e.target.closest('.fav');if(c)openStop(favs[+c.getAttribute('data-i')])});
 function curKey(){return favKey(cur,curLine)}
@@ -368,23 +409,23 @@ $('starBtn').addEventListener('click',function(){
 /* ---------- recherche PRIM ---------- */
 var results=[],sT=null;
 function doSearch(){
-  var q=$('q').value.trim();if(q.length<2){$('sList').innerHTML='';$('sHead').textContent='';return}
+  var q=$('q').value.trim();if(q.length<3){$('sList').innerHTML='';$('sHead').textContent='';return}
   $('sHead').textContent='Recherche…';
-  api('/places?q='+encodeURIComponent(q)+'&type[]=stop_area&count=12&disable_geojson=true').then(function(d){
+  cached(api,'/places?q='+encodeURIComponent(q.toLowerCase())+'&type[]=stop_area&count=12&disable_geojson=true',7*DAY,true).then(function(d){
     results=(d.places||[]).map(function(p){var sa=p.stop_area||{},ad=(sa.administrative_regions||[])[0];return{src:'p',id:p.id,name:p.name,city:ad?ad.name:''}});
     $('sHead').textContent=results.length?'Stations':'Aucune station trouvée';
     $('sList').innerHTML=results.map(function(p,i){return '<button class="res" data-i="'+i+'"><span class="pin">'+ico('pin')+'</span><span><b>'+esc(cleanDir(p.name))+'</b><small>'+esc(p.city||'')+'</small></span>'+ico('next')+'</button>'}).join('');
   }).catch(function(e){$('sHead').textContent='';$('sList').innerHTML=errBox(e)});
 }
 $('sForm').addEventListener('submit',function(e){e.preventDefault();$('q').blur();doSearch()});
-$('q').addEventListener('input',function(){clearTimeout(sT);sT=setTimeout(doSearch,450)});
+$('q').addEventListener('input',function(){clearTimeout(sT);sT=setTimeout(doSearch,700)});
 $('sList').addEventListener('click',function(e){var b=e.target.closest('.res');if(b)openStop(results[+b.getAttribute('data-i')])});
 
 /* ---------- recherche communautaire ---------- */
 var cLines=[],cStations=[],cLine=null,cT='metros';
 function cLoadLines(){
   cLine=null;$('cFilter').value='';$('cPath').textContent='Lignes';$('cList').innerHTML='<div class="empty">Chargement…</div>';
-  capi('/lines/'+cT).then(function(d){cLines=(d.result||{})[cT]||[];cRender()}).catch(function(e){cLines=[];$('cList').innerHTML=errBox(e)});
+  cached(capi,'/lines/'+cT,7*DAY,true).then(function(d){cLines=(d.result||{})[cT]||[];cRender()}).catch(function(e){cLines=[];$('cList').innerHTML=errBox(e)});
 }
 function cRender(){
   var f=$('cFilter').value.trim().toLowerCase();
@@ -401,7 +442,7 @@ $('cList').addEventListener('click',function(e){
   if(b.hasAttribute('data-back')){cLine=null;$('cFilter').value='';$('cPath').textContent='Lignes';cRender();return}
   if(b.hasAttribute('data-l')){
     cLine=b.getAttribute('data-l');$('cFilter').value='';$('cPath').textContent=TNAME[cT]+' '+cLine+' · stations';$('cList').innerHTML='<div class="empty">Chargement…</div>';
-    capi('/stations/'+cT+'/'+encodeURIComponent(cLine)).then(function(d){cStations=(d.result||{}).stations||[];cRender()}).catch(function(e){$('cList').innerHTML=errBox(e)});return;
+    cached(capi,'/stations/'+cT+'/'+encodeURIComponent(cLine),7*DAY,true).then(function(d){cStations=(d.result||{}).stations||[];cRender()}).catch(function(e){$('cList').innerHTML=errBox(e)});return;
   }
   if(b.hasAttribute('data-s')){var s=cStations[+b.getAttribute('data-s')];openStop({src:'c',type:cT,code:cLine,slug:s.slug,id:'c:'+cT+':'+cLine+':'+s.slug,name:TNAME[cT]+' '+cLine+' · '+s.name})}
 });
@@ -413,15 +454,16 @@ function openStop(s){
   show('stop');$('title').textContent=stationName(s);
   $('depList').innerHTML='';$('stopAlerts').innerHTML='';$('firstLast').innerHTML='';
   renderChips();updStar();loadDeps();
-  stopTimer();if(cfg.auto)timer=setInterval(function(){if(!document.hidden)loadDeps()},60000);
+  stopTimer();lastTouch=Date.now();if(cfg.auto)timer=setInterval(function(){if(Date.now()-lastTouch>6e5){stopTimer();$('stopInfo').innerHTML+=' · auto en pause';return}if(!document.hidden)loadDeps(true)},60000);
 }
 function stopTimer(){if(timer){clearInterval(timer);timer=null}}
-function stamp(){$('stopInfo').innerHTML='<span class="live"></span>Mis à jour à '+new Date().toTimeString().substr(0,5)+(cfg.auto?' · auto':'')}
-function loadDeps(){
-  if(cur.src==='c')return cLoadDeps();
+function stamp(age){var t=new Date(Date.now()-(age>0&&age<1e7?age:0));$('stopInfo').innerHTML='<span class="live"></span>Mis à jour à '+t.toTimeString().substr(0,5)+(cfg.auto?' · auto':'')}
+function loadDeps(force){
+  force=force===true;
+  if(cur.src==='c')return cLoadDeps(force);
   $('stopInfo').textContent='Chargement…';
   var me=cur;
-  api(depPath(cur.id,curLine,curLine?12:30)).then(function(d){
+  depsFor(cur.id,curLine,force).then(function(d){
     if(me!==cur)return;
     var gs=groupDeps(d.departures),byLine={},lo=[];
     gs.forEach(function(g){
@@ -436,7 +478,7 @@ function loadDeps(){
     }).join(''):'<div class="card empty"><b>Aucun départ</b>Pas de passage prévu prochainement.</div>';
     var al=(d.disruptions||[]).filter(function(x){return x.status==='active'}).slice(0,3);
     $('stopAlerts').innerHTML=al.map(function(x){var m=(x.messages||[])[0];return '<div class="alert">'+ico('alert')+'<div>'+esc(m?stripHtml(m.text):(x.cause||'Perturbation'))+'</div></div>'}).join('');
-    stamp();renderChips();updStar();
+    stamp(cacheAge('p'+depPath(cur.id,curLine,curLine?12:30))<cacheAge('p'+depPath(cur.id,null,30))?cacheAge('p'+depPath(cur.id,curLine,curLine?12:30)):cacheAge('p'+depPath(cur.id,null,30)));renderChips();updStar();
     if(!$('firstLast').innerHTML)loadFirstLast();
   }).catch(function(e){if(me===cur){$('stopInfo').textContent='';$('depList').innerHTML=errBox(e)}});
 }
@@ -450,13 +492,15 @@ $('chips').addEventListener('click',function(e){
   var b=e.target.closest('button');if(!b)return;var id=b.getAttribute('data-l');
   curLine=id?curLines[id]:null;$('firstLast').innerHTML='';renderChips();updStar();loadDeps();
 });
-$('refresh').addEventListener('click',loadDeps);
+$('refresh').addEventListener('click',function(){loadDeps(true)});
 function serviceDayStart(){var d=new Date();if(d.getHours()<4)d.setDate(d.getDate()-1);var p=function(x){return ('0'+x).slice(-2)};return ''+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'T040000'}
 function dtOf(x){return typeof x==='string'?x:(x&&(x.date_time||x.base_date_time))||''}
 function loadFirstLast(){
   var me=cur,path=(curLine?'/lines/'+clean(curLine.id):'')+'/stop_areas/'+clean(cur.id)+'/stop_schedules?from_datetime='+serviceDayStart()+'&items_per_schedule=1&data_freshness=base_schedule&count=40&disable_geojson=true';
   $('firstLast').innerHTML='<p class="mut" style="margin:16px 4px">Premier et dernier passage…</p>';
-  api(path).then(function(d){
+  var allPath='/stop_areas/'+clean(cur.id)+'/stop_schedules?from_datetime='+serviceDayStart()+'&items_per_schedule=1&data_freshness=base_schedule&count=40&disable_geojson=true';
+  var allD=curLine?cacheGet('p'+allPath):null,lc=curLine&&curLine.code;
+  (allD?Promise.resolve({stop_schedules:(allD.stop_schedules||[]).filter(function(x){return (x.display_informations||{}).code===lc})}):cached(api,path,endOfServiceDay(),true)).then(function(d){
     if(me!==cur)return;var seen={},rows=[];
     (d.stop_schedules||[]).forEach(function(x){var di=x.display_informations||{},f=dtOf(x.first_datetime),l=dtOf(x.last_datetime);if(!f&&!l)return;var k=(di.code||'')+'|'+cleanDir(di.direction);if(seen[k])return;seen[k]=1;rows.push({di:di,f:f,l:l})});
     rows.sort(function(a,b){return String(a.di.code).localeCompare(String(b.di.code),'fr',{numeric:true})});
@@ -464,9 +508,9 @@ function loadFirstLast(){
       return '<div class="row"'+(i?'':' style="border-top:0"')+'>'+badge(r.di)+'<span class="d">'+esc(cleanDir(r.di.direction))+'</span><span class="hm"><span><small>Premier</small>'+(r.f?hhmm(r.f):'–')+'</span><span><small>Dernier</small>'+(r.l?hhmm(r.l):'–')+'</span></span></div>'}).join('')+'</div>':'';
   }).catch(function(){if(me===cur)$('firstLast').innerHTML='<p class="mut" style="margin:16px 4px">Premier et dernier passage indisponibles.</p>'});
 }
-function cLoadDeps(){
+function cLoadDeps(force){
   $('stopInfo').textContent='Chargement…';var me=cur;
-  capi('/schedules/'+cur.type+'/'+encodeURIComponent(cur.code)+'/'+encodeURIComponent(cur.slug)+'/A+R').then(function(d){
+  cached(capi,'/schedules/'+cur.type+'/'+encodeURIComponent(cur.code)+'/'+encodeURIComponent(cur.slug)+'/A+R',TTL_DEP,false,force).then(function(d){
     if(me!==cur)return;var groups={},order=[];
     ((d.result||{}).schedules||[]).forEach(function(x){var k=x.destination||'';if(!groups[k]){groups[k]=[];order.push(k)}if(groups[k].length<2)groups[k].push(x.message)});
     $('depList').innerHTML=order.length?'<div class="card lc"><div class="h"><span class="l lg">'+esc(cur.code)+'</span><b>'+esc(TNAME[cur.type]||'')+'</b></div>'+order.map(function(k){var g=groups[k];
@@ -481,7 +525,7 @@ $('mode').addEventListener('click',function(e){var b=e.target.closest('button');
 function loadTraffic(){
   var el=$('tList');el.innerHTML='<div class="empty">Chargement…</div>';
   if(cfg.src==='c')return cTraffic(el);
-  api('/physical_modes/'+tMode+'/traffic_reports?count=100&disable_geojson=true').then(function(d){
+  cached(api,'/physical_modes/'+tMode+'/traffic_reports?count=100&disable_geojson=true',TTL_TRAFFIC).then(function(d){
     var dis={};(d.disruptions||[]).forEach(function(x){dis[x.id]=x});
     var lines=[];(d.traffic_reports||[]).forEach(function(tr){lines=lines.concat(tr.lines||[])});
     var rows=[],seen={};
@@ -498,7 +542,7 @@ function loadTraffic(){
 function cTraffic(el){
   var map={'physical_mode:Metro':'metros','physical_mode:RapidTransit':'rers','physical_mode:Tramway':'tramways'},k=map[tMode];
   if(!k){el.innerHTML=errBox({message:'L\'API communautaire ne couvre que Métro, RER et Tram.'});return}
-  capi('/traffic').then(function(d){
+  cached(capi,'/traffic',TTL_TRAFFIC).then(function(d){
     var ls=(d.result||{})[k]||[],bad=ls.filter(function(l){return l.slug!=='normal'}),ok=ls.filter(function(l){return l.slug==='normal'});
     el.innerHTML=(bad.length?'<div class="card">'+bad.map(function(l){return '<div class="tr"><span class="l lg">'+esc(l.line)+'</span><div class="x"><b>'+esc(l.title||'')+'</b>'+esc(l.message||'')+'</div></div>'}).join('')+'</div>':'<div class="alert ok">'+ico('ok')+'<div><b>Trafic normal</b>Aucune perturbation en cours.</div></div>')
       +(ok.length&&bad.length?'<div class="sec">Trafic normal</div><div class="card okline">'+ok.map(function(l){return '<span class="l">'+esc(l.line)+'</span>'}).join('')+'</div>':'');
@@ -515,6 +559,7 @@ $('save').addEventListener('click',function(){
 });
 
 /* ---------- démarrage ---------- */
+pruneCache(false);
 function tick(){$('clock').textContent=new Date().toTimeString().substr(0,5)}
 tick();setInterval(tick,30000);
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&lastView==='fav'&&$('v-fav').className==='')renderFavs()});
