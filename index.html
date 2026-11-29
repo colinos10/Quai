@@ -336,6 +336,12 @@ html.oled[data-theme=dark]{--bg:#000;--card:#0c0e0d;--soft:#181b19;--line:#1c201
 .pl li span u{text-decoration:none}
 .pl li.off span u{color:var(--mut);text-decoration:line-through}
 .pl li>svg{width:16px;height:16px;color:var(--mut);flex:none}
+
+/* annonces vocales */
+.spk{width:34px;height:34px;flex:none;border:0;border-radius:10px;background:var(--soft);color:var(--mut);display:grid;place-items:center;align-self:center}
+.spk svg{width:18px;height:18px}
+.spk.on{background:var(--acc);color:var(--acc-ink);animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.6}}
 </style>
 </head>
 <body>
@@ -361,6 +367,8 @@ html.oled[data-theme=dark]{--bg:#000;--card:#0c0e0d;--soft:#181b19;--line:#1c201
   <symbol id="i-pen" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></g></symbol>
   <symbol id="i-moon" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></symbol>
   <symbol id="i-share" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></g></symbol>
+  <symbol id="i-spk" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 9.5a3.5 3.5 0 0 1 0 5"/></g></symbol>
+  <symbol id="i-spk-on" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16.5 9.5a3.5 3.5 0 0 1 0 5M19 7a7 7 0 0 1 0 10"/></g></symbol>
   <symbol id="i-ok" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.8 2.8L16.5 9.5"/></g></symbol>
 </svg>
 
@@ -478,6 +486,7 @@ html.oled[data-theme=dark]{--bg:#000;--card:#0c0e0d;--soft:#181b19;--line:#1c201
     <div class="sec">Affichage</div>
     <div class="card">
       <div class="field"><label class="sw"><span>Noir pur (écran OLED)<small>En mode sombre, fond 100 % noir : les pixels s'éteignent, ça économise la batterie.</small></span><input type="checkbox" id="oled"></label></div>
+      <div class="field"><label class="sw"><span>Annonces vocales<small>Dans le suivi de trajet, Quai annonce à voix haute (dans tes écouteurs s'ils sont connectés). Le bouton 🔊 marche toujours.</small></span><input type="checkbox" id="voice"></label></div>
       <div class="field"><div class="sw"><span>Taille du texte</span><select id="zoom" style="width:auto"><option value="1">Normale</option><option value="1.12">Grande</option><option value="1.25">Très grande</option></select></div></div>
     </div>
     <div class="sec">Sauvegarde</div>
@@ -798,7 +807,7 @@ function paintFav(f,i,d){
   var ids=f.line?[f.line.id]:g.map(function(x){return x.lid}).filter(Boolean);
   var al=lineAlerts(d,ids);favAlerts[i]=al.length?{f:f,a:al[0]}:null;
   $('fa'+i).innerHTML=al.length?'<div class="fal '+LVL_CLS[al[0].lv]+'">'+ico('alert')+'<span>'+esc(al[0].t)+'</span></div>':'';
-  box.innerHTML=g.map(function(x){var tn=termNote(x);return '<div class="row">'+(f.line?'':badge(x.di))+'<span class="d">'+esc(x.dir)+tn+rowMeta(x)+goHtml(x,+f.walk||0)+'</span><span class="t">'+timeHtml(x.t[0],x.t[1])+'</span></div>'}).join('')||'<div class="msg">Aucun départ prochainement.</div>';
+  box.innerHTML=g.map(function(x){var tn=termNote(x);return '<div class="row">'+(f.line?'':badge(x.di))+spkBtn(x,watch&&watch.k===(x.di.code||'')+'|'+norm(x.dir))+'<span class="d">'+esc(x.dir)+tn+rowMeta(x)+goHtml(x,+f.walk||0)+'</span><span class="t">'+timeHtml(x.t[0],x.t[1])+'</span></div>'}).join('')||'<div class="msg">Aucun départ prochainement.</div>';
   if(d.__age)box.innerHTML+='<div class="msg off">Hors ligne · horaires prévus '+ageTxt(d.__age)+'</div>';
   paintBanner();
 }
@@ -1029,7 +1038,7 @@ function startFollow(j){
   if(!st.length){toast('Rien à suivre sur ce trajet');return}
   follow={st:st,end:j.arrival_date_time,to:trip.to.name,done:{}};store('follow',follow);
   try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}
-  toast('Suivi lancé : garde Quai ouvert, il vibrera avant chaque arrêt');paintFollow();window.scrollTo(0,0);
+  toast('Suivi lancé : garde Quai ouvert, il vibrera et t\'annoncera chaque arrêt');if(load('voice',true))say('Suivi lancé. '+st[0].txt+' à '+hhmm(st[0].t).replace(':',' heures ')+'.');paintFollow();window.scrollTo(0,0);
 }
 function stopFollow(){follow=null;store('follow',null);paintFollow()}
 function paintFollow(){
@@ -1043,7 +1052,8 @@ function paintFollow(){
 }
 function followTick(){
   if(!follow)return;
-  follow.st.forEach(function(x,i){var m=mins(x.t);if(x.k==='off'&&m<=1&&m>=-1&&!follow.done[i]){follow.done[i]=1;store('follow',follow);try{navigator.vibrate&&navigator.vibrate([300,150,300,150,300])}catch(e){}toast(x.txt+' !')}});
+  follow.st.forEach(function(x,i){var m=mins(x.t);if(x.k==='off'&&m<=1&&m>=-1&&!follow.done[i]){follow.done[i]=1;store('follow',follow);try{navigator.vibrate&&navigator.vibrate([300,150,300,150,300])}catch(e){}toast(x.txt+' !');if(load('voice',true))say('Prochain arrêt : '+x.txt.replace(/^Descends à /,'')+'. Prépare-toi à descendre.')}
+    if(x.k==='on'&&m<=2&&m>=0&&!follow.done['b'+i]){follow.done['b'+i]=1;store('follow',follow);if(load('voice',true))say(x.txt.replace(/^Monte dans/,'Ton train arrive : monte dans')+', dans '+minWord(m)+'.')}});
   paintFollow();
 }
 document.addEventListener('click',function(e){if(e.target.closest('#fStop'))stopFollow()});
@@ -1104,7 +1114,7 @@ function loadDeps(force){
         var a=g.t[0],rt=a.data_freshness==='realtime';
         var tn=termNote(g);
         var fv=isFav(curKey())>=0?favs[isFav(curKey())]:null;
-        return '<div class="row'+(a.vj?' tap':'')+'"'+(a.vj?' data-vj="'+esc(a.vj)+'"':'')+'><span class="d">'+esc(g.dir)+tn+'<small>'+(rt?'<span class="live"></span>Temps réel':'Horaire prévu')+' · '+hhmm(a.departure_date_time)+(a.vj?' · arrêts ›':'')+'</small>'+rowMeta(g)+goHtml(g,fv&&+fv.walk||0)+'</span><span class="t">'+timeHtml(a,g.t[1])+'</span></div><div class="stops hide"></div>';
+        return '<div class="row'+(a.vj?' tap':'')+'"'+(a.vj?' data-vj="'+esc(a.vj)+'"':'')+'>'+spkBtn(g,watch&&watch.k===(g.di.code||'')+'|'+norm(g.dir))+'<span class="d">'+esc(g.dir)+tn+'<small>'+(rt?'<span class="live"></span>Temps réel':'Horaire prévu')+' · '+hhmm(a.departure_date_time)+(a.vj?' · arrêts ›':'')+'</small>'+rowMeta(g)+goHtml(g,fv&&+fv.walk||0)+'</span><span class="t">'+timeHtml(a,g.t[1])+'</span></div><div class="stops hide"></div>';
       }).join('')+'</div>';
     }).join(''):'<div class="card empty"><b>Aucun départ</b>Pas de passage prévu prochainement.</div>';
     var al=(d.disruptions||[]).filter(function(x){return x.status==='active'}).slice(0,3);
@@ -1150,6 +1160,51 @@ function loadFirstLast(){
       return '<div class="row"'+(i?'':' style="border-top:0"')+'>'+badge(r.di)+'<span class="d">'+esc(r.dir)+(sn?'<small class="lastsoon" data-lt="'+esc(r.l)+'">dans '+mins(r.l)+' min</small>':'')+'</span><span class="hm"><span><small>Premier</small>'+(r.f?hhmm(r.f):'–')+'</span><span'+(sn?' class="ls"':'')+'><small>Dernier</small>'+(r.l?hhmm(r.l):'–')+'</span></span></div>'}).join('')+'</div>':'';
   }).catch(function(){if(me===cur)$('firstLast').innerHTML='<p class="mut" style="margin:16px 4px">Premier et dernier passage indisponibles.</p>'});
 }
+/* ---------- annonces vocales (synthèse vocale du téléphone : passe dans les écouteurs, 0 requête) ---------- */
+var voiceFr=null;
+function pickVoice(){try{var vs=speechSynthesis.getVoices();voiceFr=vs.filter(function(v){return /^fr(-|_|$)/i.test(v.lang)}).sort(function(a,b){return (b.lang==='fr-FR')-(a.lang==='fr-FR')||(b.localService)-(a.localService)})[0]||null}catch(e){}}
+if(window.speechSynthesis){pickVoice();try{speechSynthesis.onvoiceschanged=pickVoice}catch(e){}}
+function say(t){
+  if(!window.speechSynthesis){toast('Annonces vocales indisponibles sur ce téléphone');return}
+  try{speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(t);u.lang='fr-FR';if(voiceFr)u.voice=voiceFr;u.rate=1;speechSynthesis.speak(u)}catch(e){}
+}
+function lineWord(code,mode){mode=String(mode||'');return /rer/i.test(mode)||/^[A-E]$/.test(code||'')?'RER '+code:/bus|noctilien/i.test(mode)?'Bus '+code:/tram/i.test(mode)||/^T\d/.test(code||'')?'Tram '+String(code).replace(/^T/,''):/train|transilien/i.test(mode)?'Ligne '+code:'Ligne '+code}
+function minWord(m){return m<1?'moins d\'une minute':m===1?'1 minute':m+' minutes'}
+function speechFor(el){
+  var a=el.getAttribute('data-a'),b=el.getAttribute('data-b'),q=el.getAttribute('data-q');
+  if(a&&mins(a)<0){a=b;b='';q=''}
+  var head=lineWord(el.getAttribute('data-c'),el.getAttribute('data-m'))+', direction '+el.getAttribute('data-d')+' : ';
+  if(!a)return head+'plus de passage annoncé pour le moment.';
+  var m=mins(a),first=q==='quai'?'le train est à quai':(q==='app'||m<1)?'le train est à l\'approche':'dans '+minWord(m);
+  return head+first+(b&&mins(b)>=0?', puis dans '+minWord(mins(b)):'')+'.';
+}
+function spkBtn(g,on){var a=g.t[0]||{},b=g.t[1]||{};var k=(g.di.code||'')+'|'+norm(g.dir);
+  return '<button class="spk'+(on?' on':'')+'" aria-label="Annoncer à voix haute" data-k="'+esc(k)+'" data-c="'+esc(g.di.code||'')+'" data-m="'+esc(modeName(g.di))+'" data-d="'+esc(g.dir)+'" data-a="'+esc(a.departure_date_time||'')+'" data-b="'+esc(b.departure_date_time||'')+'" data-q="'+esc(a.q||'')+'">'+ico(on?'spk-on':'spk')+'</button>'}
+/* suivi vocal : une annonce à chaque minute qui passe (10 min max), puis à l'approche ; s'arrête tout seul */
+var watch=null;
+function watchTick(){
+  if(!watch)return;
+  var el=document.querySelector('.spk[data-k="'+watch.k.replace(/"/g,'')+'"]');if(el){watch.el=el}
+  var e=watch.el;if(!e){watch=null;return}
+  var a=e.getAttribute('data-a'),b=e.getAttribute('data-b');if(a&&mins(a)<0){a=b}
+  if(!a||Date.now()>watch.until){say('Fin du suivi vocal.');watch=null;paintSpk();return}
+  var m=mins(a),key=m<1?'app':String(m);
+  if(key!==watch.last&&(m<=10)){watch.last=key;say(speechFor(e))}
+  if(m<1&&!watch.ended){watch.ended=Date.now()}
+  if(watch.ended&&Date.now()-watch.ended>9e4){watch=null;paintSpk()}
+  /* horaires rafraîchis toutes les 60 s pendant le suivi (1 requête par minute, s'arrête avec le suivi) */
+  if(watch&&Date.now()-(watch.ref||0)>6e4){watch.ref=Date.now();if($('v-stop').className==='')loadDeps(true);else if($('v-fav').className===''&&!editing)renderFavs()}
+}
+function paintSpk(){var bs=document.querySelectorAll('.spk');for(var i=0;i<bs.length;i++){var on=!!watch&&bs[i].getAttribute('data-k')===watch.k;bs[i].classList.toggle('on',on);bs[i].innerHTML=ico(on?'spk-on':'spk')}}
+document.addEventListener('click',function(e){
+  var b=e.target.closest('.spk');if(!b)return;e.stopPropagation();e.preventDefault();
+  var k=b.getAttribute('data-k');
+  if(watch&&watch.k===k){watch=null;try{speechSynthesis.cancel()}catch(x){}say('Suivi vocal arrêté.');paintSpk();return}
+  watch={k:k,el:b,until:Date.now()+15*6e4,ref:Date.now()};var a=b.getAttribute('data-a');watch.last=a?(mins(a)<1?'app':String(mins(a))):'';
+  say(speechFor(b));paintSpk();toast('Suivi vocal activé : Quai t\'annonce chaque minute. Touche 🔊 pour arrêter.');
+},true);
+setInterval(watchTick,5000);
+
 /* ---------- arrêts desservis par un train : 1 requête quand on touche, gardée jusqu'à 4 h ---------- */
 $('depList').addEventListener('click',function(e){
   var r=e.target.closest('.row.tap');if(!r)return;var box=r.nextElementSibling;if(!box||!box.classList.contains('stops'))return;
@@ -1357,6 +1412,7 @@ $('save').addEventListener('click',function(){
 /* ---------- affichage et sauvegarde ---------- */
 function applyOled(){var on=load('oled',true);document.documentElement.classList.toggle('oled',!!on);$('oled').checked=!!on}
 $('oled').addEventListener('change',function(){store('oled',$('oled').checked);applyOled()});
+$('voice').checked=load('voice',true);$('voice').addEventListener('change',function(){store('voice',$('voice').checked);if($('voice').checked)say('Annonces vocales activées.')});
 function applyZoom(){var z=+load('zoom',1)||1;try{document.body.style.zoom=z===1?'':z}catch(e){}$('zoom').value=String(z)}
 $('zoom').addEventListener('change',function(){store('zoom',+$('zoom').value);applyZoom()});
 function b64e(t){return btoa(unescape(encodeURIComponent(t)))}
