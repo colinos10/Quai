@@ -342,6 +342,12 @@ html.oled[data-theme=dark]{--bg:#000;--card:#0c0e0d;--soft:#181b19;--line:#1c201
 .spk svg{width:18px;height:18px}
 .spk.on{background:var(--acc);color:var(--acc-ink);animation:pulse 1.6s ease-in-out infinite}
 @keyframes pulse{50%{opacity:.6}}
+
+/* sens */
+.dirs{margin-top:-4px;flex-wrap:wrap;overflow:visible}
+.dirs button{height:36px;font-size:13px}
+.fdir{display:block;font-style:normal;font-weight:600;font-size:13px;color:var(--acc);margin-top:1px;overflow:hidden;text-overflow:ellipsis}
+.fav .h b{white-space:normal}
 </style>
 </head>
 <body>
@@ -430,6 +436,7 @@ html.oled[data-theme=dark]{--bg:#000;--card:#0c0e0d;--soft:#181b19;--line:#1c201
   <!-- STATION -->
   <section id="v-stop" class="hide">
     <div class="seg chips" id="chips"></div>
+    <div class="hide" id="dirs"></div>
     <div class="meta"><span id="stopInfo"></span><button id="refresh"><svg><use href="#i-refresh"/></svg>Actualiser</button></div>
     <p class="hint" id="favHint"></p>
     <div id="stopAlerts"></div>
@@ -754,11 +761,11 @@ $('tabs').addEventListener('click',function(e){var b=e.target.closest('button');
 $('backBtn').addEventListener('click',function(){if($('v-line').className===''&&lineFrom==='stop'&&cur){show('stop');$('title').textContent=stationName(cur);updStar();return}show(lastView)});
 
 /* ---------- favoris ---------- */
-function favKey(o,line){return o.src==='c'?o.id:o.id+'|'+(line?line.id:'*')}
-function keyOf(f){return f.key||favKey(f,f.line)}
+function favKey(o,line,dir){return o.src==='c'?o.id:o.id+'|'+(line?line.id:'*')+(dir?'|'+dir:'')}
+function keyOf(f){return f.key||favKey(f,f.line,f.dir)}
 function isFav(k){for(var i=0;i<favs.length;i++)if(keyOf(favs[i])===k)return i;return -1}
 function stationName(f){return f.src==='c'?String(f.name).replace(/^.*·\s*/,''):cleanDir(f.name)}
-var editing=false,favAlerts={};
+var editing=false,favAlerts={},knownDirs={};
 function favTitle(f){return f.label||stationName(f)}
 function sidOf(f){if(!f.sid){f.sid=Math.random().toString(36).substr(2,6);store('favs',favs)}return f.sid}
 /* le matin les favoris « matin » (ou nommés Boulot, Travail…) passent en haut, le soir ceux « soir » (Maison…) */
@@ -776,7 +783,7 @@ function renderFavs(){
   $('favList').innerHTML=order.map(function(i){var f=favs[i];
     var b=f.line?badge(f.line):(f.src==='c'?'<span class="l">'+esc(f.code)+'</span>':'');
     var tag=dp&&favWhen(f)===dp?'<span class="tag">'+(dp==='am'?'Ce matin':'Ce soir')+'</span>':'';
-    return '<div class="card fav" data-i="'+i+'"><div class="h">'+b+'<b>'+esc(favTitle(f))+(f.label?' <small>'+esc(stationName(f))+'</small>':'')+'</b>'+tag+ico('next')+'</div><div id="fa'+i+'"></div><div id="fv'+i+'"><div class="msg">Chargement…</div></div><div id="fn'+i+'"></div></div>';
+    return '<div class="card fav" data-i="'+i+'"><div class="h">'+b+'<b>'+esc(favTitle(f))+(f.label?' <small>'+esc(stationName(f))+'</small>':'')+(f.dir?'<em class="fdir">→ '+esc(f.dirName||f.dir)+'</em>':'')+'</b>'+tag+ico('next')+'</div><div id="fa'+i+'"></div><div id="fv'+i+'"><div class="msg">Chargement…</div></div><div id="fn'+i+'"></div></div>';
   }).join('');
   if(document.hidden)return;
   var shownI=order.slice(0,8),shown=shownI.map(function(i){return favs[i]}),byStop={};
@@ -803,7 +810,9 @@ function lineAlerts(d,lineIds){
 }
 function paintFav(f,i,d){
   var box=$('fv'+i);if(!box)return;
-  var g=groupDeps(d.departures).slice(0,f.line?4:5);
+  var all=groupDeps(d.departures);
+  if(f.line){var ds=[];all.forEach(function(x){if(x.lid===f.line.id&&ds.indexOf(x.dir)<0)ds.push(x.dir)});knownDirs[keyOf(f)]=ds}
+  var g=(f.dir?all.filter(function(x){return norm(x.dir)===f.dir}):all).slice(0,f.line?4:5);
   var ids=f.line?[f.line.id]:g.map(function(x){return x.lid}).filter(Boolean);
   var al=lineAlerts(d,ids);favAlerts[i]=al.length?{f:f,a:al[0]}:null;
   $('fa'+i).innerHTML=al.length?'<div class="fal '+LVL_CLS[al[0].lv]+'">'+ico('alert')+'<span>'+esc(al[0].t)+'</span></div>':'';
@@ -825,13 +834,14 @@ function renderEdit(){
     return '<div class="card ed" data-i="'+i+'"><div class="h">'+b+'<b>'+esc(stationName(f))+'</b></div>'+
       '<input class="lab" data-i="'+i+'" type="text" maxlength="30" placeholder="Nom perso (ex. Maison, Boulot)" value="'+esc(f.label||'')+'">'+
       '<label class="wh">Marche jusqu\'à la station <span class="wk2"><input class="walk" data-i="'+i+'" type="number" inputmode="numeric" min="0" max="60" placeholder="0" value="'+(f.walk||'')+'"> min</span></label>'+
+      (f.line?'<label class="wh">Sens <select class="fdirsel" data-i="'+i+'"><option value="">Les deux sens</option>'+(knownDirs[keyOf(f)]||(f.dirName?[f.dirName]:[])).map(function(dn){return '<option value="'+esc(norm(dn))+'"'+(f.dir===norm(dn)?' selected':'')+'>→ '+esc(dn)+'</option>'}).join('')+'</select></label>':'')+
       '<label class="wh">En haut de la liste <select class="when" data-i="'+i+'"><option value="">Auto (selon le nom)</option><option value="am"'+(f.when==='am'?' selected':'')+'>Le matin</option><option value="pm"'+(f.when==='pm'?' selected':'')+'>Le soir</option><option value="no"'+(f.when==='no'?' selected':'')+'>Jamais</option></select></label>'+
       '<div class="eb"><button data-a="up" data-i="'+i+'"'+(i?'':' disabled')+' aria-label="Monter">'+ico('up')+'</button><button data-a="down" data-i="'+i+'"'+(i<favs.length-1?'':' disabled')+' aria-label="Descendre">'+ico('down')+'</button><button data-a="link" data-i="'+i+'">'+ico('share')+'Lien</button><button data-a="del" data-i="'+i+'" class="del">'+ico('trash')+'Supprimer</button></div></div>';
   }).join('');
 }
 $('editBtn').addEventListener('click',function(){editing=!editing;renderFavs()});
 $('favList').addEventListener('input',function(e){var t=e.target;if(t.className==='lab'){favs[+t.getAttribute('data-i')].label=t.value.trim()||undefined;store('favs',favs)}});
-$('favList').addEventListener('change',function(e){var t=e.target;if(t.className==='when'){favs[+t.getAttribute('data-i')].when=t.value||undefined;store('favs',favs)}if(t.className==='walk'){var v=Math.max(0,Math.min(60,parseInt(t.value,10)||0));favs[+t.getAttribute('data-i')].walk=v||undefined;store('favs',favs)}});
+$('favList').addEventListener('change',function(e){var t=e.target;if(t.className==='fdirsel'){var f=favs[+t.getAttribute('data-i')];f.dir=t.value||undefined;f.dirName=t.value?t.options[t.selectedIndex].text.replace(/^→ /,''):undefined;f.key=favKey(f,f.line,f.dir);store('favs',favs)}if(t.className==='when'){favs[+t.getAttribute('data-i')].when=t.value||undefined;store('favs',favs)}if(t.className==='walk'){var v=Math.max(0,Math.min(60,parseInt(t.value,10)||0));favs[+t.getAttribute('data-i')].walk=v||undefined;store('favs',favs)}});
 $('favList').addEventListener('click',function(e){
   if(!editing){var c=e.target.closest('.fav');if(c)openStop(favs[+c.getAttribute('data-i')]);return}
   var b=e.target.closest('button[data-a]');if(!b)return;var i=+b.getAttribute('data-i'),a=b.getAttribute('data-a'),f=favs[i];
@@ -850,16 +860,18 @@ function loadFavPreview(f,i){
     return;
   }
 }
-function curKey(){return favKey(cur,curLine)}
+var curDir='',dirOrder=[],dirNames={};
+function curKey(){return favKey(cur,curLine,curLine?curDir:'')}
 function updStar(){
   var on=isFav(curKey())>=0;
   $('starBtn').className='ib flat'+(on?' on':'');$('starBtn').innerHTML=ico(on?'star':'star-o');
-  $('favHint').textContent=cur.src==='c'?'':(curLine?(on?'Ligne '+curLine.code+' enregistrée dans tes favoris.':'Touche l\'étoile pour garder seulement la ligne '+curLine.code+' ici.'):(lineOrder.length>1?'Choisis une ligne pour la mettre seule en favori.':''));
+  var dn=curDir&&dirNames[curDir]?' direction '+dirNames[curDir]:'';
+  $('favHint').textContent=cur.src==='c'?'':(curLine?(on?'Ligne '+curLine.code+dn+' enregistrée dans tes favoris.':'Touche l\'étoile pour garder la ligne '+curLine.code+(dn||' (les deux sens)')+'.'+(dn?'':' Choisis un sens pour n\'en garder qu\'un.')):(lineOrder.length>1?'Choisis une ligne pour la mettre seule en favori.':''));
 }
 $('starBtn').addEventListener('click',function(){
   var k=curKey(),i=isFav(k);
   if(i>=0)favs.splice(i,1);
-  else favs.push({src:cur.src,id:cur.id,name:cur.name,type:cur.type,code:cur.code,slug:cur.slug,line:curLine,key:k});
+  else favs.push({src:cur.src,id:cur.id,name:cur.name,type:cur.type,code:cur.code,slug:cur.slug,line:curLine,dir:curLine&&curDir||undefined,dirName:curLine&&curDir?dirNames[curDir]:undefined,key:k});
   store('favs',favs);updStar();
 });
 
@@ -1086,7 +1098,7 @@ $('cList').addEventListener('click',function(e){
 
 /* ---------- station ---------- */
 function openStop(s){
-  cur=s;curLine=s.line||null;curLines={};lineOrder=[];
+  cur=s;curLine=s.line||null;curLines={};lineOrder=[];curDir=s.line&&s.dir||'';dirOrder=[];dirNames={};if(s.dir&&s.dirName)dirNames[s.dir]=s.dirName;
   if(curLine){curLines[curLine.id]=curLine;lineOrder.push(curLine.id)}
   show('stop');$('title').textContent=stationName(s);
   $('depList').innerHTML='';$('stopAlerts').innerHTML='';$('firstLast').innerHTML='';$('ttBox').innerHTML='';$('eqBox').innerHTML='';
@@ -1104,6 +1116,8 @@ function loadDeps(force){
   depsFor(cur.id,curLine,force).then(function(d){
     if(me!==cur)return;
     var gs=groupDeps(d.departures),byLine={},lo=[];
+    if(curLine){dirOrder=[];gs.forEach(function(g){if(g.lid!==curLine.id)return;var k=norm(g.dir);if(dirOrder.indexOf(k)<0){dirOrder.push(k);dirNames[k]=g.dir}});if(curDir&&dirOrder.indexOf(curDir)<0)dirOrder.push(curDir);
+      if(curDir)gs=gs.filter(function(g){return norm(g.dir)===curDir})}
     gs.forEach(function(g){
       if(g.lid&&!curLines[g.lid]){curLines[g.lid]={id:g.lid,code:g.di.code,color:g.di.color,text_color:g.di.text_color};lineOrder.push(g.lid)}
       var c=g.di.code||'?';if(!byLine[c]){byLine[c]={di:g.di,rows:[]};lo.push(c)}byLine[c].rows.push(g);
@@ -1124,14 +1138,18 @@ function loadDeps(force){
   }).catch(function(e){if(me===cur){$('stopInfo').textContent='';$('depList').innerHTML=errBox(e)}});
 }
 function renderChips(){
-  if(cur.src==='c'||lineOrder.length<2&&!curLine){$('chips').innerHTML='';$('chips').className='hide';return}
+  if(cur.src==='c'||lineOrder.length<2&&!curLine){$('chips').innerHTML='';$('chips').className='hide';$('dirs').innerHTML='';$('dirs').className='hide';return}
   $('chips').className='seg chips';
   $('chips').innerHTML='<button data-l="" class="all'+(curLine?'':' on')+'">Toutes</button>'+lineOrder.map(function(id){var l=curLines[id],bg=l.color?'#'+l.color:'#777',fg=l.text_color?'#'+l.text_color:'#fff';
     return '<button data-l="'+esc(id)+'"'+(curLine&&curLine.id===id?' class="on"':'')+' style="background:'+esc(bg)+';color:'+esc(fg)+'">'+esc(l.code||'?')+'</button>'}).join('');
+  /* choix du sens, seulement quand une ligne est choisie (aucune requête : on filtre l'affichage) */
+  if(curLine&&dirOrder.length>1){$('dirs').className='seg dirs';$('dirs').innerHTML='<button data-d=""'+(curDir?'':' class="on"')+'>Les deux sens</button>'+dirOrder.map(function(k){return '<button data-d="'+esc(k)+'"'+(curDir===k?' class="on"':'')+'>→ '+esc(dirNames[k]||k)+'</button>'}).join('')}
+  else{$('dirs').innerHTML='';$('dirs').className='hide'}
 }
+$('dirs').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;curDir=b.getAttribute('data-d')||'';$('firstLast').innerHTML='';renderChips();updStar();loadDeps()});
 $('chips').addEventListener('click',function(e){
   var b=e.target.closest('button');if(!b)return;var id=b.getAttribute('data-l');
-  curLine=id?curLines[id]:null;$('firstLast').innerHTML='';$('ttBox').innerHTML='';renderChips();updStar();loadDeps();
+  curLine=id?curLines[id]:null;curDir='';dirOrder=[];$('firstLast').innerHTML='';$('ttBox').innerHTML='';renderChips();updStar();loadDeps();
 });
 $('refresh').addEventListener('click',function(){loadDeps(true)});
 function serviceDayStart(){var d=new Date();if(d.getHours()<4)d.setDate(d.getDate()-1);var p=function(x){return ('0'+x).slice(-2)};return ''+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'T040000'}
@@ -1154,7 +1172,7 @@ function isEvening(){var h=new Date().getHours()+new Date().getMinutes()/60;retu
 function loadFirstLast(){
   var me=cur;$('firstLast').innerHTML='<p class="mut" style="margin:16px 4px">Premier et dernier passage…</p>';
   firstLastFor(cur.id,curLine).then(function(rows){
-    if(me!==cur)return;var soon=lastSoon(rows);
+    if(me!==cur)return;if(curDir){var fr=rows.filter(function(r){return norm(r.dir)===curDir||isBranch(r.dir,dirNames[curDir]||'',{})});if(fr.length)rows=fr}var soon=lastSoon(rows);
     $('firstLast').innerHTML=rows.length?(soon.length?'<div class="alert night">'+ico('moon')+'<div><b>Dernier passage '+esc(soon[0].di.code?'ligne '+soon[0].di.code+' ':'')+'direction '+esc(soon[0].dir)+' à '+hhmm(soon[0].l)+'</b><span data-lt="'+esc(soon[0].l)+'">dans '+mins(soon[0].l)+' min</span></div></div>':'')+
       '<div class="sec">Premier et dernier passage aujourd\'hui</div><div class="card lc fl">'+rows.map(function(r,i){var sn=soon.indexOf(r)>=0;
       return '<div class="row"'+(i?'':' style="border-top:0"')+'>'+badge(r.di)+'<span class="d">'+esc(r.dir)+(sn?'<small class="lastsoon" data-lt="'+esc(r.l)+'">dans '+mins(r.l)+' min</small>':'')+'</span><span class="hm"><span><small>Premier</small>'+(r.f?hhmm(r.f):'–')+'</span><span'+(sn?' class="ls"':'')+'><small>Dernier</small>'+(r.l?hhmm(r.l):'–')+'</span></span></div>'}).join('')+'</div>':'';
