@@ -139,6 +139,30 @@ main{padding:4px 16px 24px;max-width:640px;margin:0 auto}
 .tabs button.on{color:var(--acc)}
 .tabs button.on .ic{background:color-mix(in srgb,var(--acc) 14%,transparent)}
 .tabs .ic{width:52px;height:30px;border-radius:999px;display:grid;place-items:center}
+/* trafic détaillé */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:8px;padding:14px}
+.gl{position:relative;border:0;background:none;padding:4px 0;display:flex;justify-content:center}
+.gl .l{min-width:40px;height:32px}
+.st{position:absolute;top:0;right:calc(50% - 26px);width:12px;height:12px;border-radius:50%;border:2px solid var(--card)}
+.lv0{background:var(--ok)}.lv1{background:#eab308}.lv2{background:#f97316}.lv3{background:#dc2626}
+.tc{padding:6px 16px 4px;scroll-margin-top:72px;transition:box-shadow .3s}
+.tc.flash{box-shadow:0 0 0 3px var(--acc)}
+.th{display:flex;align-items:center;gap:10px;padding:8px 0}
+.th b{font-size:16px;min-width:0}
+.dz{border-top:1px solid var(--line);padding:12px 0}
+.pill{display:inline-block;font-size:12px;font-weight:800;color:#fff;border-radius:999px;padding:3px 9px}
+.pill.lv1{color:#1f1600}
+.dz .tt{margin:8px 0 4px;font-weight:700;font-size:15px;line-height:1.35}
+.dz .mi{margin:3px 0;font-size:13px;color:var(--mut)}
+.dz details{margin-top:6px;font-size:14px}
+.dz summary{color:var(--acc);font-weight:700;cursor:pointer;padding:6px 0;list-style:none}
+.dz summary::-webkit-details-marker{display:none}
+.dz summary::after{content:" ›"}
+.dz details[open] summary::after{content:" ‹"}
+.dz details p{margin:4px 0 0;line-height:1.5}
+.dz .up{margin:6px 0 0;font-size:12px;color:var(--mut)}
+.toast{position:fixed;left:50%;bottom:calc(88px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;font-size:14px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:9;white-space:nowrap}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -207,6 +231,7 @@ main{padding:4px 16px 24px;max-width:640px;margin:0 auto}
       <button data-m="physical_mode:Metro" class="on">Métro</button><button data-m="physical_mode:RapidTransit">RER</button><button data-m="physical_mode:LocalTrain">Transilien</button><button data-m="physical_mode:Tramway">Tram</button><button data-m="physical_mode:Bus">Bus</button>
     </div>
     <div id="tList"></div>
+    <div class="toast" id="tToast"></div>
   </section>
 
   <!-- RÉGLAGES -->
@@ -526,23 +551,79 @@ function cLoadDeps(force){
 /* ---------- trafic ---------- */
 var tMode='physical_mode:Metro';
 $('mode').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;tMode=b.getAttribute('data-m');var bs=$('mode').querySelectorAll('button');for(var i=0;i<bs.length;i++)bs[i].className=bs[i]===b?'on':'';loadTraffic()});
+/* niveau de gravité : 3 = interrompu, 2 = perturbé, 1 = info / travaux */
+var EFFECT={NO_SERVICE:[3,'Interrompu'],REDUCED_SERVICE:[2,'Trafic réduit'],SIGNIFICANT_DELAYS:[2,'Retards'],DETOUR:[2,'Déviation'],MODIFIED_SERVICE:[2,'Service modifié'],STOP_MOVED:[1,'Arrêt déplacé'],ADDITIONAL_SERVICE:[1,'Service renforcé'],OTHER_EFFECT:[1,'Information'],UNKNOWN_EFFECT:[1,'Information']};
+var LVL_CLS=['','lv1','lv2','lv3'];
+function sevOf(x){var e=EFFECT[(x.severity||{}).effect]||[1,'Information'];return{lv:x.status==='future'?1:e[0],label:x.status==='future'?'À venir':e[1]}}
+function fmtDt(s){if(!s||s.length<13)return '';var d=parseNav(s),now=new Date(),t=s.substr(9,2)+':'+s.substr(11,2);
+  if(d.toDateString()===now.toDateString())return t;var m=['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];return d.getDate()+' '+m[d.getMonth()]+(t!=='00:00'?' '+t:'')}
+function msgOf(x,want){var ms=x.messages||[],pick=null;ms.forEach(function(m){var ty=((m.channel||{}).types||[]).join(' ');if(!pick&&ty.indexOf(want)>=0)pick=m});return pick?stripHtml(pick.text):''}
+function periodTxt(x){
+  var ps=x.application_periods||[],now=Date.now(),p=ps[0];
+  ps.forEach(function(q){if(parseNav(q.begin)<=now&&parseNav(q.end)>=now)p=q});
+  if(!p)return '';var e=p.end&&parseNav(p.end).getFullYear()<2090?fmtDt(p.end):'';
+  return (x.status==='future'?'À partir du '+fmtDt(p.begin):'Depuis '+fmtDt(p.begin))+(e?' · jusqu\'à '+e:'')+(ps.length>1?' · '+ps.length+' périodes':'');
+}
+function sectionTxt(x){var out=[];(x.impacted_objects||[]).forEach(function(o){var s=o.impacted_section;if(s&&s.from&&s.to){var t='Entre '+cleanDir(s.from.name)+' et '+cleanDir(s.to.name);if(out.indexOf(t)<0)out.push(t)}});return out.slice(0,2).join(' · ')}
+function stopsTxt(x){var n=[];(x.impacted_objects||[]).forEach(function(o){(o.impacted_stops||[]).forEach(function(st){var sp=st.stop_point||{},nm=cleanDir(sp.name);if(nm&&n.indexOf(nm)<0&&(st.stop_time_effect==='deleted'||st.departure_status==='deleted'||st.arrival_status==='deleted'))n.push(nm)})});return n.slice(0,8).join(', ')}
+var tAll={};
 function loadTraffic(){
   var el=$('tList');el.innerHTML='<div class="empty">Chargement…</div>';
   if(cfg.src==='c')return cTraffic(el);
-  cached(api,'/physical_modes/'+tMode+'/traffic_reports?count=100&disable_geojson=true',TTL_TRAFFIC).then(function(d){
-    var dis={};(d.disruptions||[]).forEach(function(x){dis[x.id]=x});
-    var lines=[];(d.traffic_reports||[]).forEach(function(tr){lines=lines.concat(tr.lines||[])});
-    var rows=[],seen={};
-    lines.forEach(function(ln){
-      var msgs=[];(ln.links||[]).forEach(function(l){var x=dis[l.id];if(x&&x.status==='active'){var m=(x.messages||[])[0];var t=m?stripHtml(m.text):'Perturbation';if(msgs.indexOf(t)<0)msgs.push(t)}});
-      if(msgs.length&&!seen[ln.id]){seen[ln.id]=1;rows.push({ln:ln,msgs:msgs})}
-    });
-    rows.sort(function(a,b){return String(a.ln.code).localeCompare(String(b.ln.code),'fr',{numeric:true})});
-    el.innerHTML=rows.length?'<div class="card">'+rows.map(function(r){
-      return '<div class="tr">'+badge({code:r.ln.code,color:r.ln.color,text_color:r.ln.text_color},1)+'<div class="x"><b>'+esc(r.ln.name||'Ligne '+r.ln.code)+'</b>'+r.msgs.slice(0,2).map(esc).join('<br><br>')+'</div></div>'}).join('')+'</div>'
-      :'<div class="alert ok">'+ico('ok')+'<div><b>Trafic normal</b>Aucune perturbation en cours sur ce mode.</div></div>';
+  var withLines=tMode!=='physical_mode:Bus';
+  Promise.all([
+    cached(api,'/physical_modes/'+tMode+'/traffic_reports?count=100&disable_geojson=true',TTL_TRAFFIC),
+    withLines?cached(api,'/physical_modes/'+tMode+'/lines?count=100&depth=0&disable_geojson=true',7*DAY,true).catch(function(){return{lines:[]}}):Promise.resolve({lines:[]})
+  ]).then(function(r){
+    var d=r[0],dis={};(d.disruptions||[]).forEach(function(x){if(x.status!=='past')dis[x.id]=x});
+    var by={};
+    (d.traffic_reports||[]).forEach(function(tr){(tr.lines||[]).forEach(function(ln){
+      var e=by[ln.id]||(by[ln.id]={ln:ln,items:[],lv:0});
+      (ln.links||[]).forEach(function(l){var x=dis[l.id];if(x&&e.items.indexOf(x)<0){e.items.push(x);e.lv=Math.max(e.lv,x.status==='active'?sevOf(x).lv:1)}});
+    })});
+    var cmp=function(a,b){return String(a.code).localeCompare(String(b.code),'fr',{numeric:true})};
+    var all=(r[1].lines||[]).filter(function(l){return l.code}).sort(cmp);
+    var hit=Object.keys(by).map(function(k){return by[k]}).filter(function(e){return e.items.length});
+    var now=hit.filter(function(e){return e.items.some(function(x){return x.status==='active'})}).sort(function(a,b){return b.lv-a.lv||cmp(a.ln,b.ln)});
+    var later=hit.filter(function(e){return !e.items.some(function(x){return x.status==='active'})}).sort(function(a,b){return cmp(a.ln,b.ln)});
+    var nBad=now.filter(function(e){return e.lv>=2}).length;
+    tAll={};hit.forEach(function(e){tAll[e.ln.id]=e});
+    var h='';
+    /* résumé */
+    h+=nBad?'<div class="alert">'+ico('alert')+'<div><b>'+nBad+' ligne'+(nBad>1?'s':'')+' perturbée'+(nBad>1?'s':'')+'</b>'+(all.length?(all.length-nBad)+' sur '+all.length+' circulent normalement.':'Détails ci-dessous.')+'</div></div>'
+          :'<div class="alert ok">'+ico('ok')+'<div><b>Trafic normal</b>'+(all.length?'Les '+all.length+' lignes circulent normalement.':'Aucune perturbation en cours.')+(now.length?' Quelques infos ci-dessous.':'')+'</div></div>';
+    /* grille de toutes les lignes */
+    if(all.length)h+='<div class="card grid">'+all.map(function(l){var e=by[l.id],lv=e&&e.items.some(function(x){return x.status==='active'})?e.lv:0;
+      return '<button class="gl" data-id="'+esc(l.id)+'">'+badge(l)+'<i class="st '+(LVL_CLS[lv]||'lv0')+'"></i></button>'}).join('')+'</div>';
+    /* détail des lignes touchées */
+    if(now.length)h+='<div class="sec">En ce moment</div>'+now.map(lineCard).join('');
+    if(later.length)h+='<div class="sec">Travaux et infos à venir</div>'+later.map(lineCard).join('');
+    h+='<p class="note">Mis à jour à '+new Date(Date.now()-Math.min(cacheAge('p/physical_modes/'+tMode+'/traffic_reports?count=100&disable_geojson=true'),TTL_TRAFFIC)).toTimeString().substr(0,5)+' · Source : Île-de-France Mobilités</p>';
+    el.innerHTML=h;
   }).catch(function(e){el.innerHTML=errBox(e)});
 }
+function lineCard(e){
+  var ln=e.ln,items=e.items.slice().sort(function(a,b){return (a.status==='active'?0:1)-(b.status==='active'?0:1)||sevOf(b).lv-sevOf(a).lv});
+  return '<div class="card tc" id="tl-'+esc(clean(ln.id))+'"><div class="th">'+badge(ln,1)+'<b>'+esc(cleanDir(ln.name)||'Ligne '+ln.code)+'</b></div>'+items.map(function(x){
+    var sv=sevOf(x),title=msgOf(x,'title'),full=msgOf(x,'web')||msgOf(x,'mobile')||msgOf(x,'email')||((x.messages||[])[0]?stripHtml(x.messages[0].text):'');
+    if(!title){title=full.replace(/([.!?])\s[\s\S]*$/,'$1');if(title.length>140)title=title.substr(0,137)+'…'}
+    var sec=sectionTxt(x),stops=stopsTxt(x),per=periodTxt(x),cause=x.cause&&!/^(travaux|perturbation)$/i.test(x.cause)?x.cause:'';
+    var more=full&&full!==title;
+    return '<div class="dz"><span class="pill '+LVL_CLS[sv.lv]+'">'+esc(sv.label)+'</span>'+
+      '<p class="tt">'+esc(title||'Perturbation')+'</p>'+
+      (sec?'<p class="mi">'+esc(sec)+'</p>':'')+
+      (stops?'<p class="mi">Arrêts non desservis : '+esc(stops)+'</p>':'')+
+      (per?'<p class="mi">'+esc(per)+'</p>':'')+
+      (cause?'<p class="mi">Cause : '+esc(cause)+'</p>':'')+
+      (more?'<details><summary>Voir le détail</summary><p>'+esc(full)+'</p></details>':'')+
+      (x.updated_at?'<p class="up">Mis à jour '+esc(fmtDt(x.updated_at))+'</p>':'')+'</div>';
+  }).join('')+'</div>';
+}
+$('tList').addEventListener('click',function(e){
+  var b=e.target.closest('.gl');if(!b)return;var id=b.getAttribute('data-id'),c=$('tl-'+clean(id));
+  if(c){c.scrollIntoView({behavior:'smooth',block:'start'});c.classList.add('flash');setTimeout(function(){c.classList.remove('flash')},1200)}
+  else{var t=$('tToast');t.textContent='Ligne '+(b.textContent||'')+' : trafic normal';t.className='toast on';clearTimeout(t._h);t._h=setTimeout(function(){t.className='toast'},1800)}
+});
 function cTraffic(el){
   var map={'physical_mode:Metro':'metros','physical_mode:RapidTransit':'rers','physical_mode:Tramway':'tramways'},k=map[tMode];
   if(!k){el.innerHTML=errBox({message:'L\'API communautaire ne couvre que Métro, RER et Tram.'});return}
