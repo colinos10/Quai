@@ -14,6 +14,7 @@ Prochains passages en temps réel, infos trafic et arrêts favoris. Zéro librai
 - **Sauvegarde** des favoris et trajets par code, **taille du texte** réglable
 - **Pars dans X min** selon ton temps de marche, **retards**, **trains supprimés** et **numéro de voie**
 - **Arrêts desservis** par un train (touche un départ), **suivi de trajet** avec vibration avant de descendre
+- **Plan de chaque ligne** généré depuis les données IDFM (toujours à jour), stations fermées barrées, accès aux horaires d'une station en un tap
 - **Noir pur** pour écrans OLED, raccourci **Mon trajet** (appui long sur l'icône) et liens directs vers un favori
 
 ## Économie de quota et de batterie
