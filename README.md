@@ -8,7 +8,7 @@ Prochains passages en temps réel, infos trafic et arrêts favoris. Zéro librai
 - **Chercher** une station ou les **stations près de moi**
 - **Station** : prochains passages par ligne, terminus modifié, premier/dernier passage, tous les horaires du jour, ascenseurs et escalators
 - **Trafic** : état de toutes les lignes, gravité, tronçon, période, cause, travaux à venir
-- **Hors ligne** : derniers horaires connus affichés sans réseau
+- **Hors connexion** : chaque jour, les horaires prévus de tes stations favorites sont téléchargés (1 requête par station) ; sans réseau, les minutes restent affichées (« horaires prévus »), l'app, la position dans le train, les plans ouverts et les derniers trajets restent disponibles
 - **Minutes en direct** sans requête, **alerte dernier métro** le soir
 - **Favori selon l'heure** (Boulot le matin, Maison le soir), **partage** d'un trajet
 - **Sauvegarde** des favoris et trajets par code, **taille du texte** réglable
