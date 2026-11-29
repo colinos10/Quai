@@ -511,6 +511,7 @@ ol.pl{position:relative}
 .lgt{display:block;color:var(--ink)}
 .lg{display:inline-block;width:11px;height:11px;border-radius:50%;border:2px solid #fff;vertical-align:-2px;margin-right:4px}.lg.b{border-color:#111}
 @media (prefers-reduced-motion:reduce){.ldot{animation:none}}
+.endsvc{display:flex;align-items:center;gap:10px}.endsvc svg{width:20px;height:20px;color:#818cf8;flex:none}.endsvc b{color:var(--ink)}
 </style>
 </head>
 <body>
@@ -1048,6 +1049,14 @@ function paintFav(f,i,d){
   var al=lineAlerts(d,ids);favAlerts[i]=al.length?{f:f,a:al[0]}:null;
   $('fa'+i).innerHTML=al.length?'<div class="fal '+LVL_CLS[al[0].lv]+'">'+ico('alert')+'<span>'+esc(al[0].t)+'</span></div>':'';
   box.innerHTML=g.map(function(x){var tn=termNote(x);return '<div class="row">'+(f.line?'':badge(x.di))+spkBtn(x,watch&&watch.k===(x.di.code||'')+'|'+norm(x.dir))+'<span class="d">'+esc(x.dir)+tn+rowMeta(x)+goHtml(x,+f.walk||0)+'</span><span class="t">'+timeHtml(x.t[0],x.t[1])+'</span></div>'}).join('')||'<div class="msg">Aucun départ prochainement.</div>';
+  /* plus aucun départ : si le dernier est passé, on l'indique avec l'heure du premier (requête déjà faite le soir, gardée la journée) */
+  if(!g.length)firstLastFor(f.id,f.line).then(function(rows){
+    var fd2=fDirs(f),nm=fDirNames(f);if(fd2.length){var fr=rows.filter(function(r){var nr=norm(r.dir);return fd2.indexOf(nr)>=0||nm.some(function(n){return isBranch(r.dir,n,{})||isBranch(n,r.dir,{})})});if(fr.length)rows=fr}
+    if(!rows.length||rows.some(function(r){return r.l&&mins(r.l)>=0}))return;
+    var fst=rows.map(function(r){return r.f}).filter(Boolean).sort()[0],m=$('fv'+i)&&$('fv'+i).querySelector('.msg');if(!m)return;
+    var mn=modeName(rows[0].di||{}),art=mn==='Métro'?'1er métro':mn==='RER'?'1er RER':mn==='Bus'?'1er bus':mn==='Tram'?'1er tram':'1er passage';
+    m.innerHTML=ico('moon')+'<span><b>Service terminé</b>'+(fst?' · '+art+' à '+hhmm(fst):'')+'</span>';m.className='msg endsvc';
+  }).catch(function(){});
   if(d.__off)box.innerHTML+='<div class="msg off">Hors connexion · horaires prévus</div>';
   else if(d.__age)box.innerHTML+='<div class="msg off">'+(ecoOn()&&navigator.onLine!==false?'Mode éco · horaires d\'':'Hors ligne · horaires ')+ageTxt(d.__age).replace(/^il y a/,'il y a')+'</div>';
   if(!editing&&d.__off){$('favCount').innerHTML='<span class="live off"></span>Hors ligne · prévus'}
@@ -1528,7 +1537,7 @@ function serviceDayStart(){var d=new Date();if(d.getHours()<4)d.setDate(d.getDat
 function dtOf(x){return typeof x==='string'?x:(x&&(x.date_time||x.base_date_time))||''}
 /* premier/dernier passage : 1 requête par station et par jour, gardée jusqu'à 4 h, réutilisée partout */
 function flPath(stopId,line){return (line?'/lines/'+clean(line.id):'')+'/stop_areas/'+clean(stopId)+'/stop_schedules?from_datetime='+serviceDayStart()+'&items_per_schedule=1&data_freshness=base_schedule&count=40&disable_geojson=true'}
-function slimFL(d){return{stop_schedules:(d.stop_schedules||[]).map(function(x){var di=x.display_informations||{};return{display_informations:{code:di.code,color:di.color,text_color:di.text_color,direction:di.direction},route:{direction:(x.route||{}).direction},first_datetime:dtOf(x.first_datetime),last_datetime:dtOf(x.last_datetime)}})}}
+function slimFL(d){return{stop_schedules:(d.stop_schedules||[]).map(function(x){var di=x.display_informations||{};return{display_informations:{code:di.code,color:di.color,text_color:di.text_color,direction:di.direction,commercial_mode:di.commercial_mode},route:{direction:(x.route||{}).direction},first_datetime:dtOf(x.first_datetime),last_datetime:dtOf(x.last_datetime)}})}}
 function firstLastFor(stopId,line){
   var allD=line?cacheGet('p'+flPath(stopId,null)):null;
   var p=allD?Promise.resolve({stop_schedules:(allD.stop_schedules||[]).filter(function(x){return (x.display_informations||{}).code===line.code})}):cached(api,flPath(stopId,line),endOfServiceDay(),true,false,slimFL);
