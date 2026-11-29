@@ -2,392 +2,523 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#0d3b2e">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0e1311">
 <title>Quai</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <style>
-/* Quai : version lite, polices système, zéro librairie, zéro image lourde */
-:root{--bg:#fff;--ink:#111;--mut:#666;--line:#e3e3e3;--brand:#0d3b2e;--acc:#ffcc00;--warn:#b42318;--card:#f6f6f4}
-@media(prefers-color-scheme:dark){:root{--bg:#121212;--ink:#eee;--mut:#9a9a9a;--line:#2a2a2a;--card:#1c1c1c}}
-*{box-sizing:border-box}
-body{margin:0;overflow-x:hidden;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,Roboto,Arial,sans-serif}
-header{background:var(--brand);color:#fff;padding:12px 16px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:2}
-header h1{font-size:20px;margin:0;flex:1}
-header small{opacity:.75;font-size:13px}
-nav{display:flex;border-bottom:1px solid var(--line);background:var(--bg);position:sticky;top:48px;z-index:2}
-nav button{flex:1;border:0;background:none;color:var(--mut);padding:12px 4px;font-size:15px;border-bottom:3px solid transparent}
-nav button.on{color:var(--ink);border-color:var(--acc);font-weight:600}
-main{padding:12px 16px 40px;max-width:640px;margin:0 auto}
-input,select{width:100%;font-size:16px;padding:11px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
-button.b{font-size:15px;padding:10px 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-height:44px}
-button.p{background:var(--brand);color:#fff;border-color:var(--brand)}
-.row{display:flex;gap:8px;align-items:center}
-.list{list-style:none;margin:12px 0;padding:0}
-.list li{border-bottom:1px solid var(--line);padding:12px 2px;display:flex;align-items:center;gap:10px}
-.list li .t{flex:1}
-.list li:active{background:var(--card)}
-.l{display:inline-block;min-width:34px;text-align:center;font-weight:700;font-size:14px;padding:3px 6px;border-radius:5px;background:#888;color:#fff}
-.dir{font-size:15px}
-.min{font-weight:700;font-size:18px;white-space:nowrap;text-align:right}
-.min small{display:block;font-weight:400;font-size:13px;color:var(--mut)}
+/* Quai — app transports lite. Polices système, aucune librairie, aucune image. */
+:root{
+  --bg:#f3f4f1;--card:#fff;--ink:#111513;--mut:#6b716d;--line:#e6e8e4;--soft:#eceeea;
+  --acc:#0f7a55;--acc-ink:#fff;--star:#f5b400;--warn:#c2410c;--warn-bg:#fff1e8;--ok:#15803d;--ok-bg:#eaf7ee;
+  --bar:rgba(255,255,255,.94);--shadow:0 1px 2px rgba(0,0,0,.06),0 2px 10px rgba(0,0,0,.04);
+}
+@media(prefers-color-scheme:dark){:root{
+  --bg:#0e1311;--card:#181d1b;--ink:#eef1ef;--mut:#959c98;--line:#262c29;--soft:#222826;
+  --acc:#34c48b;--acc-ink:#05140d;--warn:#fb923c;--warn-bg:#2a1a10;--ok:#4ade80;--ok-bg:#12261a;
+  --bar:rgba(20,25,23,.96);--shadow:none;
+}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);overflow-x:hidden}
+body{font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+button{font:inherit;color:inherit;cursor:pointer}
+svg{display:block}
+.hide{display:none!important}
+
+/* barre du haut */
+.top{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(10px + env(safe-area-inset-top)) 16px 8px;display:flex;align-items:center;gap:8px;min-height:60px}
+.top h1{font-size:28px;font-weight:800;letter-spacing:-.5px;margin:0;flex:1;line-height:1.1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.top.sub h1{font-size:20px;letter-spacing:-.2px}
+.ib{width:44px;height:44px;border:0;background:var(--card);border-radius:50%;display:grid;place-items:center;box-shadow:var(--shadow);flex:none}
+.ib.flat{background:none;box-shadow:none}
+.ib svg{width:22px;height:22px}
+#starBtn svg{width:26px;height:26px}
+#starBtn.on{color:var(--star)}
+.clock{font-size:15px;color:var(--mut);font-variant-numeric:tabular-nums}
+
+main{padding:4px 16px 24px;max-width:640px;margin:0 auto}
+.card{background:var(--card);border-radius:18px;box-shadow:var(--shadow);margin:0 0 12px;overflow:hidden}
+.sec{font-size:13px;font-weight:700;color:var(--mut);margin:18px 4px 8px;text-transform:none}
 .mut{color:var(--mut);font-size:14px}
-.star{border:0;background:none;font-size:24px;color:var(--acc);padding:4px 8px;min-width:44px;min-height:44px}
-.alert{background:#fdecea;color:#5a1610;border-left:4px solid var(--warn);padding:10px 12px;border-radius:6px;margin:8px 0;font-size:14px}
-@media(prefers-color-scheme:dark){.alert{background:#3a1512;color:#f6d5d1}}
-.ok{border-left-color:#2e7d32;background:#e8f5e9;color:#123d14}
-@media(prefers-color-scheme:dark){.ok{background:#14301a;color:#cfe9d1}}
-h2{font-size:18px;margin:16px 0 6px}
-.hide{display:none}
-.rt{color:#2e7d32}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
-.chips button{border:2px solid transparent;border-radius:8px;padding:6px 10px;min-height:40px;min-width:44px;font-weight:700;font-size:14px;background:var(--card);color:var(--ink)}
-.chips button.on{border-color:var(--ink)}
-#favHint{margin:0 0 6px}
-/* Départs : une carte par ligne, une rangée par direction, minutes en gros */
-#depList{margin:12px 0;padding:0;list-style:none}
-.list li.lc{display:block;background:var(--card);border:0;border-radius:16px;padding:4px 14px 2px;margin:0 0 12px}
-.lc .dr:first-of-type{border-top:0}
-.lc .lh{display:flex;align-items:center;gap:10px;padding:8px 0 6px}
-.lc .lh .l{min-width:40px;font-size:18px;padding:5px 8px;border-radius:9px}
-.lc .lh b{font-size:15px;color:var(--mut);font-weight:600}
-.dr{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
-.dr .d{flex:1;min-width:0;font-size:17px;font-weight:600;line-height:1.25}
-.dr .d small{display:block;font-weight:400;font-size:13px;color:var(--mut);margin-top:2px}
-.tm{display:flex;align-items:baseline;gap:8px;white-space:nowrap}
-.tm .n{font-size:30px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.5px}
-.tm .n i{font-style:normal;font-size:14px;font-weight:600;margin-left:2px;color:var(--mut)}
-.tm .n.now{font-size:18px;color:#1f9d55}
-.tm .nx{font-size:14px;font-weight:700;color:var(--mut);background:var(--bg);border-radius:8px;padding:4px 7px;font-variant-numeric:tabular-nums}
-#firstLast{margin-top:20px}
-#firstLast h3{font-size:16px;margin:0 0 8px}
-.fl{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
-.fl:first-of-type{border-top:0}
-.fl .l{min-width:34px;font-size:14px}
-.fl .d{flex:1;min-width:0;font-size:15px;font-weight:600}
-.fl .h{display:flex;gap:14px;white-space:nowrap;font-variant-numeric:tabular-nums}
-.fl .h span{display:flex;flex-direction:column;align-items:flex-end;font-size:17px;font-weight:700}
-.fl .h small{font-size:12px;font-weight:500;color:var(--mut)}
-.live{display:inline-block;width:8px;height:8px;border-radius:50%;background:#1f9d55;margin-right:6px;vertical-align:1px}
+.empty{text-align:center;padding:36px 20px;color:var(--mut)}
+.empty svg{width:44px;height:44px;margin:0 auto 10px;opacity:.5}
+.empty b{display:block;color:var(--ink);font-size:17px;margin-bottom:4px}
+
+/* pastilles de ligne */
+.l{display:inline-flex;align-items:center;justify-content:center;min-width:32px;height:28px;padding:0 7px;border-radius:7px;font-weight:800;font-size:15px;background:#777;color:#fff;flex:none;font-variant-numeric:tabular-nums}
+.l.lg{min-width:40px;height:34px;font-size:18px;border-radius:9px}
+
+/* temps */
+.n{font-size:28px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.5px;white-space:nowrap}
+.n i{font-style:normal;font-size:13px;font-weight:600;margin-left:2px;color:var(--mut);letter-spacing:0}
+.n.now{font-size:17px;color:var(--ok)}
+.nx{font-size:13px;font-weight:700;color:var(--mut);background:var(--soft);border-radius:7px;padding:4px 7px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.live{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--ok);margin-right:5px;vertical-align:1px}
+
+/* favoris */
+.fav{padding:14px 16px 6px}
+.fav .h{display:flex;align-items:center;gap:10px;margin-bottom:4px}
+.fav .h b{flex:1;font-size:17px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fav .h svg{width:18px;height:18px;color:var(--mut)}
+.row{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.fav .h+.row,.lc .h+.row{border-top:0}
+.row .d{flex:1;min-width:0;font-weight:600;font-size:16px;line-height:1.25}
+.row .d small{display:block;font-weight:400;font-size:13px;color:var(--mut);margin-top:2px}
+.row .t{display:flex;align-items:center;gap:8px}
+.fav .row .n{font-size:22px}
+.fav .msg{padding:10px 0 12px;color:var(--mut);font-size:14px;border-top:1px solid var(--line)}
+
+/* recherche */
+.search{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:14px;padding:0 14px;box-shadow:var(--shadow);height:52px}
+.search svg{width:20px;height:20px;color:var(--mut);flex:none}
+.search input{flex:1;border:0;background:none;color:var(--ink);font-size:17px;height:100%;outline:none;min-width:0}
+.res{display:flex;align-items:center;gap:12px;padding:14px 16px;border-top:1px solid var(--line);width:100%;text-align:left;background:none;border-left:0;border-right:0;border-bottom:0}
+.card .res:first-child{border-top:0}
+.res .pin{width:36px;height:36px;border-radius:10px;background:var(--soft);display:grid;place-items:center;flex:none}
+.res .pin svg{width:18px;height:18px;color:var(--acc)}
+.res span{flex:1;min-width:0}
+.res b{display:block;font-size:16px}
+.res small{color:var(--mut);font-size:13px}
+.res>svg{width:18px;height:18px;color:var(--mut)}
+
+/* segments */
+.seg{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}
+.seg::-webkit-scrollbar{display:none}
+.seg button{flex:none;border:0;background:var(--card);box-shadow:var(--shadow);border-radius:999px;padding:0 16px;height:40px;font-weight:700;font-size:14px;color:var(--mut)}
+.seg button.on{background:var(--ink);color:var(--bg)}
+.chips button{border-radius:9px;min-width:44px;padding:0 12px;color:#fff;border:2px solid transparent}
+.chips button.on{border-color:var(--ink);background-clip:padding-box}
+.chips button.all{background:var(--card);color:var(--ink)}
+.chips button.all.on{background:var(--ink);color:var(--bg)}
+
+/* station */
+.meta{display:flex;align-items:center;gap:8px;margin:0 4px 10px;font-size:13px;color:var(--mut)}
+.meta button{margin-left:auto;border:0;background:var(--card);box-shadow:var(--shadow);border-radius:999px;height:34px;padding:0 12px;display:flex;align-items:center;gap:6px;font-weight:700;font-size:13px;color:var(--ink)}
+.meta button svg{width:15px;height:15px}
+.hint{margin:0 4px 10px;font-size:13px;color:var(--mut)}
+.lc{padding:8px 16px 4px}
+.lc .h{display:flex;align-items:center;gap:10px;padding:6px 0 8px}
+.lc .h b{font-size:14px;color:var(--mut);font-weight:600}
+.alert{display:flex;gap:10px;background:var(--warn-bg);color:var(--ink);border-radius:14px;padding:12px 14px;margin:0 0 12px;font-size:14px}
+.alert svg{width:18px;height:18px;color:var(--warn);flex:none;margin-top:1px}
+.alert.ok{background:var(--ok-bg)}.alert.ok svg{color:var(--ok)}
+.alert b{display:block;margin-bottom:2px}
+.fl .row .d{font-size:15px}
+.fl .hm{display:flex;gap:16px;font-variant-numeric:tabular-nums}
+.fl .hm span{display:flex;flex-direction:column;align-items:flex-end;font-size:17px;font-weight:800}
+.fl .hm small{font-size:11px;font-weight:600;color:var(--mut)}
+.fl h3{font-size:15px;margin:6px 0 4px}
+
+/* trafic */
+.tr{display:flex;gap:12px;padding:14px 16px;border-top:1px solid var(--line);align-items:flex-start}
+.card .tr:first-child{border-top:0}
+.tr .x{flex:1;min-width:0;font-size:14px;color:var(--mut)}
+.tr .x b{display:block;color:var(--ink);font-size:15px;margin-bottom:2px}
+.dot{width:10px;height:10px;border-radius:50%;margin-top:9px;flex:none;background:var(--warn)}
+.okline{display:flex;flex-wrap:wrap;gap:6px;padding:14px 16px}
+
+/* réglages */
+.field{padding:14px 16px;border-top:1px solid var(--line)}
+.card .field:first-child{border-top:0}
+.field label{display:block;font-weight:700;font-size:15px;margin-bottom:4px}
+.field p{margin:0 0 10px;font-size:13px;color:var(--mut)}
+.field input[type=text],.field input[type=password],.field select{width:100%;height:46px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font-size:16px;padding:0 12px}
+.sw{display:flex;align-items:center;gap:12px}
+.sw{margin:0!important}.sw span{flex:1}.sw small{display:block;font-weight:400;font-size:13px;color:var(--mut);margin-top:2px}
+.sw input{width:48px;height:28px;appearance:none;-webkit-appearance:none;background:var(--soft);border-radius:999px;position:relative;transition:background .2s;flex:none;margin:0}
+.sw input::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:left .2s}
+.sw input:checked{background:var(--acc)}.sw input:checked::after{left:23px}
+.btn{width:100%;height:50px;border:0;border-radius:14px;background:var(--acc);color:var(--acc-ink);font-weight:800;font-size:16px}
+.note{font-size:12px;color:var(--mut);text-align:center;margin:18px 10px}
+
+/* barre d'onglets */
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--bar);border-top:1px solid var(--line);display:flex;padding:6px 6px calc(6px + env(safe-area-inset-bottom));backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.tabs button{flex:1;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;font-size:11px;font-weight:700;color:var(--mut);border-radius:12px}
+.tabs svg{width:24px;height:24px}
+.tabs button.on{color:var(--acc)}
+.tabs button.on .ic{background:color-mix(in srgb,var(--acc) 14%,transparent)}
+.tabs .ic{width:52px;height:30px;border-radius:999px;display:grid;place-items:center}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
-<header><h1>Quai</h1><small id="clock"></small></header>
-<nav>
-  <button data-v="fav" class="on">Favoris</button>
-  <button data-v="search">Chercher</button>
-  <button data-v="traffic">Trafic</button>
-  <button data-v="set">Réglages</button>
-</nav>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-star" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3L2.9 9.5l6.3-.9z"/></symbol>
+  <symbol id="i-star-o" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3L2.9 9.5l6.3-.9z"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></g></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9.5 17h-19z"/><path d="M12 10v4.5M12 17.6v.1"/></g></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v2.6M12 18.9v2.6M4.6 4.6l1.8 1.8M17.6 17.6l1.8 1.8M2.5 12h2.6M18.9 12h2.6M4.6 19.4l1.8-1.8M17.6 6.4l1.8-1.8"/></g></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></g></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.4"/></g></symbol>
+  <symbol id="i-ok" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.8 2.8L16.5 9.5"/></g></symbol>
+</svg>
+
+<header class="top" id="top">
+  <button class="ib hide" id="backBtn" aria-label="Retour"><svg><use href="#i-back"/></svg></button>
+  <h1 id="title">Favoris</h1>
+  <span class="clock" id="clock"></span>
+  <button class="ib hide" id="starBtn" aria-label="Favori"><svg><use href="#i-star-o"/></svg></button>
+</header>
+
 <main>
+  <!-- FAVORIS -->
   <section id="v-fav">
-    <ul class="list" id="favList"></ul>
-    <p class="mut" id="favEmpty">Aucun arrêt favori. Va dans « Chercher », ouvre un arrêt et touche ☆.</p>
+    <div id="favList"></div>
+    <div class="empty" id="favEmpty">
+      <svg><use href="#i-star-o"/></svg>
+      <b>Pas encore de favoris</b>
+      Cherche ta station, choisis ta ligne et touche l'étoile.
+    </div>
   </section>
 
+  <!-- RECHERCHE -->
   <section id="v-search" class="hide">
     <div id="pSearch">
-      <form id="sForm" class="row"><input id="q" placeholder="Nom d'arrêt ou de gare" autocomplete="off"><button class="b p">OK</button></form>
-      <ul class="list" id="sList"></ul>
+      <form id="sForm" class="search"><svg><use href="#i-search"/></svg><input id="q" type="search" placeholder="Station, gare ou arrêt" autocomplete="off" enterkeyhint="search"></form>
+      <div class="sec" id="sHead"></div>
+      <div class="card" id="sList"></div>
     </div>
     <div id="cSearch" class="hide">
-      <div class="row">
-        <select id="cType">
-          <option value="metros">Métro</option><option value="rers">RER</option><option value="tramways">Tram</option>
-          <option value="buses">Bus</option><option value="noctiliens">Noctilien</option>
-        </select>
+      <div class="seg" id="cType">
+        <button data-t="metros" class="on">Métro</button><button data-t="rers">RER</button><button data-t="tramways">Tram</button><button data-t="buses">Bus</button><button data-t="noctiliens">Noctilien</button>
       </div>
-      <p class="mut" id="cPath" style="margin:10px 0 6px"></p>
-      <input id="cFilter" placeholder="Filtrer (ligne ou station)" autocomplete="off">
-      <ul class="list" id="cList"></ul>
+      <div class="search"><svg><use href="#i-search"/></svg><input id="cFilter" type="search" placeholder="Filtrer" autocomplete="off"></div>
+      <div class="sec" id="cPath"></div>
+      <div class="card" id="cList"></div>
     </div>
   </section>
 
+  <!-- STATION -->
   <section id="v-stop" class="hide">
-    <div class="row"><button class="b" id="back">← Retour</button><div class="t" style="flex:1"></div><button class="star" id="favBtn" aria-label="Favori">☆</button></div>
-    <h2 id="stopName"></h2>
-    <div id="chips" class="chips"></div>
-    <p class="mut" id="stopInfo"></p>
-    <p class="mut" id="favHint"></p>
+    <div class="seg chips" id="chips"></div>
+    <div class="meta"><span id="stopInfo"></span><button id="refresh"><svg><use href="#i-refresh"/></svg>Actualiser</button></div>
+    <p class="hint" id="favHint"></p>
     <div id="stopAlerts"></div>
-    <ul class="list" id="depList"></ul>
-    <button class="b" id="refresh">Actualiser</button>
+    <div id="depList"></div>
     <div id="firstLast"></div>
   </section>
 
+  <!-- TRAFIC -->
   <section id="v-traffic" class="hide">
-    <div class="row">
-      <select id="mode">
-        <option value="physical_mode:Metro">Métro</option>
-        <option value="physical_mode:RapidTransit">RER</option>
-        <option value="physical_mode:LocalTrain">Transilien</option>
-        <option value="physical_mode:Tramway">Tram</option>
-        <option value="physical_mode:Bus">Bus</option>
-      </select>
-      <button class="b p" id="tGo">Voir</button>
+    <div class="seg" id="mode">
+      <button data-m="physical_mode:Metro" class="on">Métro</button><button data-m="physical_mode:RapidTransit">RER</button><button data-m="physical_mode:LocalTrain">Transilien</button><button data-m="physical_mode:Tramway">Tram</button><button data-m="physical_mode:Bus">Bus</button>
     </div>
     <div id="tList"></div>
   </section>
 
+  <!-- RÉGLAGES -->
   <section id="v-set" class="hide">
-    <h2>Source des données</h2>
-    <select id="src">
-      <option value="p">PRIM Île-de-France Mobilités (clé gratuite, recommandé)</option>
-      <option value="c">API communautaire RATP (sans clé, non maintenue)</option>
-    </select>
-    <p class="mut">L'API communautaire (pgrimaud/horaires-ratp-api) ne demande rien mais n'est plus mise à jour depuis 2021. Garde PRIM, plus fiable.</p>
-    <h2>Clé API PRIM</h2>
-    <p class="mut">Gratuite sur prim.iledefrance-mobilites.fr (compte → « Mon jeton d'API »). Elle reste uniquement sur ce téléphone.</p>
-    <input id="key" placeholder="Colle ta clé ici">
-    <h2>Adresse de l'API</h2>
-    <p class="mut">Laisse par défaut. Si les requêtes sont bloquées, mets l'adresse de ton relais (voir README).</p>
-    <input id="base">
-    <p><button class="b p" id="save">Enregistrer</button> <span class="mut" id="saved"></span></p>
-    <h2>Économie</h2>
-    <label class="row mut"><input type="checkbox" id="auto" style="width:auto"> Actualiser tout seul chaque minute</label>
+    <div class="sec">Données</div>
+    <div class="card">
+      <div class="field">
+        <label for="src">Source</label>
+        <select id="src">
+          <option value="p">PRIM Île-de-France Mobilités (recommandé)</option>
+          <option value="c">API communautaire RATP (sans clé, non maintenue)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="key">Clé API PRIM</label>
+        <p>Gratuite sur prim.iledefrance-mobilites.fr → Mon jeton d'API. Elle reste uniquement sur ce téléphone.</p>
+        <input id="key" type="password" placeholder="Colle ta clé ici" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="base">Adresse de l'API</label>
+        <p>À laisser par défaut, sauf si tu utilises un relais (voir README).</p>
+        <input id="base" type="text" autocomplete="off">
+      </div>
+    </div>
+    <div class="sec">Économie</div>
+    <div class="card">
+      <div class="field"><label class="sw"><span>Actualiser tout seul chaque minute<small>Utilise plus de batterie et de quota</small></span><input type="checkbox" id="auto"></label></div>
+    </div>
+    <button class="btn" id="save">Enregistrer</button>
+    <p class="note" id="saved">Données : Île-de-France Mobilités (PRIM). Quai n'est pas une app officielle de la RATP ni d'IDFM.</p>
   </section>
 </main>
+
+<nav class="tabs" id="tabs">
+  <button data-v="fav" class="on"><span class="ic"><svg><use href="#i-star"/></svg></span>Favoris</button>
+  <button data-v="search"><span class="ic"><svg><use href="#i-search"/></svg></span>Chercher</button>
+  <button data-v="traffic"><span class="ic"><svg><use href="#i-alert"/></svg></span>Trafic</button>
+  <button data-v="set"><span class="ic"><svg><use href="#i-gear"/></svg></span>Réglages</button>
+</nav>
 
 <script>
 (function(){
 var DEF_BASE='https://prim.iledefrance-mobilites.fr/marketplace/v2/navitia';
+var C_BASE='https://api-ratp.pierre-grimaud.fr/v4';
 var $=function(id){return document.getElementById(id)};
 function load(k,d){try{var v=localStorage.getItem('quai_'+k);return v===null?d:JSON.parse(v)}catch(e){return d}}
 function store(k,v){try{localStorage.setItem('quai_'+k,JSON.stringify(v))}catch(e){}}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function ico(id){return '<svg><use href="#i-'+id+'"/></svg>'}
+function clean(v){return String(v).replace(/[^\w:.\-]/g,'')}
 
-var C_BASE='https://api-ratp.pierre-grimaud.fr/v4';
 var cfg={src:load('src','p'),key:load('key',''),base:load('base',DEF_BASE),auto:load('auto',false)};
-function capi(path){
-  return fetch(C_BASE+path,{headers:{Accept:'application/json'}}).then(function(r){
-    if(!r.ok)throw new Error('API communautaire : erreur '+r.status+'. Essaie la source PRIM dans Réglages.');return r.json();
-  },function(){throw new Error('API communautaire injoignable. Passe sur PRIM dans Réglages.')});
-}
 var favs=load('favs',[]);
-var cur=null,timer=null,lastView='fav';
+var cur=null,curLine=null,curLines={},lineOrder=[],timer=null,lastView='fav';
+var TITLES={fav:'Favoris',search:'Chercher',traffic:'Trafic',set:'Réglages'};
+var TNAME={metros:'Métro',rers:'RER',tramways:'Tram',buses:'Bus',noctiliens:'Noctilien'};
 
+/* ---------- API ---------- */
 function api(path){
   if(!cfg.key)return Promise.reject(new Error('Ajoute ta clé API dans Réglages.'));
-  return fetch(cfg.base.replace(/\/$/,'')+path,{headers:{apikey:cfg.key,Accept:'application/json'}})
-    .then(function(r){if(r.status===401||r.status===403)throw new Error('Clé refusée ('+r.status+'). Vérifie-la et ton abonnement à l\'API.');if(r.status===429)throw new Error('Quota du jour atteint.');if(!r.ok)throw new Error('Erreur '+r.status);return r.json()});
+  return fetch(cfg.base.replace(/\/$/,'')+path,{headers:{apikey:cfg.key,Accept:'application/json'}}).then(function(r){
+    if(r.status===401||r.status===403)throw new Error('Clé refusée ('+r.status+'). Vérifie ta clé et ton abonnement à l\'API.');
+    if(r.status===429)throw new Error('Quota du jour atteint.');
+    if(!r.ok)throw new Error('Erreur '+r.status);return r.json();
+  },function(){throw new Error('Réseau indisponible.')});
 }
-function err(el,e){el.innerHTML='<div class="alert">'+esc(e.message||'Réseau indisponible')+'</div>'}
+function capi(path){
+  return fetch(C_BASE+path,{headers:{Accept:'application/json'}}).then(function(r){
+    if(!r.ok)throw new Error('API communautaire : erreur '+r.status+'. Passe sur PRIM dans Réglages.');return r.json();
+  },function(){throw new Error('API communautaire injoignable. Passe sur PRIM dans Réglages.')});
+}
+function errBox(e){return '<div class="alert">'+ico('alert')+'<div>'+esc(e&&e.message||'Erreur')+'</div></div>'}
 
-/* navigation */
+/* ---------- temps & lignes ---------- */
+function parseNav(s){return new Date(+s.substr(0,4),+s.substr(4,2)-1,+s.substr(6,2),+s.substr(9,2),+s.substr(11,2),+s.substr(13,2))}
+function mins(s){return Math.round((parseNav(s)-Date.now())/60000)}
+function hhmm(s){return s.substr(9,2)+':'+s.substr(11,2)}
+function badge(di,big){var bg=di.color?'#'+di.color:'#777',fg=di.text_color?'#'+di.text_color:'#fff';return '<span class="l'+(big?' lg':'')+'" style="background:'+esc(bg)+';color:'+esc(fg)+'">'+esc(di.code||'?')+'</span>'}
+function modeName(di){var m=di.commercial_mode||di.physical_mode||'';return m==='Metro'?'Métro':m}
+function cleanDir(d){return String(d||'').replace(/\s*\([^)]*\)\s*$/,'')}
+function stripHtml(s){var d=document.createElement('div');d.innerHTML=String(s).replace(/<script[\s\S]*?<\/script>/gi,'');return (d.textContent||'').replace(/\s+/g,' ').trim().substr(0,400)}
+function timeHtml(sdt,nx){
+  var m=mins(sdt.departure_date_time);
+  return (m<=0?'<span class="n now">À quai</span>':'<span class="n">'+m+'<i>min</i></span>')+(nx?'<span class="nx">'+Math.max(0,mins(nx.departure_date_time))+' min</span>':'');
+}
+function groupDeps(list){
+  var groups={},order=[];
+  (list||[]).forEach(function(x){
+    var di=x.display_informations||{},k=(di.code||'')+'|'+(di.direction||'');
+    var lid=x.route&&x.route.line&&x.route.line.id;
+    if(!lid)(di.links||[]).forEach(function(l){if(l.type==='line')lid=l.id});
+    if(!groups[k]){groups[k]={di:di,lid:lid,t:[]};order.push(k)}
+    if(groups[k].t.length<2)groups[k].t.push(x.stop_date_time);
+  });
+  order.sort(function(a,b){return groups[a].t[0].departure_date_time<groups[b].t[0].departure_date_time?-1:1});
+  return order.map(function(k){return groups[k]});
+}
+function depPath(stopId,line,count){return (line?'/lines/'+clean(line.id):'')+'/stop_areas/'+clean(stopId)+'/departures?count='+count+'&data_freshness=realtime&disable_geojson=true'}
+
+/* ---------- navigation ---------- */
 function show(v){
   ['fav','search','stop','traffic','set'].forEach(function(x){$('v-'+x).className=x===v?'':'hide'});
-  var bs=document.querySelectorAll('nav button');
-  for(var i=0;i<bs.length;i++)bs[i].className=bs[i].getAttribute('data-v')===v?'on':'';
-  if(v!=='stop'){lastView=v;stopTimer()}
+  var bs=$('tabs').querySelectorAll('button');
+  for(var i=0;i<bs.length;i++)bs[i].className=bs[i].getAttribute('data-v')===(v==='stop'?lastView:v)?'on':'';
+  var sub=v==='stop';
+  $('top').className='top'+(sub?' sub':'');
+  $('backBtn').className='ib'+(sub?'':' hide');$('starBtn').className='ib flat'+(sub?'':' hide');
+  $('clock').className='clock'+(sub?' hide':'');
+  if(!sub){$('title').textContent=TITLES[v];lastView=v;stopTimer()}
   if(v==='fav')renderFavs();
   if(v==='search'){$('pSearch').className=cfg.src==='p'?'':'hide';$('cSearch').className=cfg.src==='c'?'':'hide';if(cfg.src==='c'&&!cLines.length)cLoadLines()}
+  if(v==='traffic'&&!$('tList').innerHTML)loadTraffic();
+  window.scrollTo(0,0);
 }
+$('tabs').addEventListener('click',function(e){var b=e.target.closest('button');if(b)show(b.getAttribute('data-v'))});
+$('backBtn').addEventListener('click',function(){show(lastView)});
 
-/* recherche — API communautaire : mode → ligne → station */
-var cLines=[],cStations=[],cLine=null;
-var TNAME={metros:'Métro',rers:'RER',tramways:'Tram',buses:'Bus',noctiliens:'Noctilien'};
-function cLoadLines(){
-  cLine=null;$('cFilter').value='';$('cPath').textContent='Choisis une ligne';
-  $('cList').innerHTML='<li class="mut">Chargement…</li>';
-  capi('/lines/'+$('cType').value).then(function(d){
-    var r=d.result||{};cLines=r[$('cType').value]||[];cRender();
-  }).catch(function(e){cLines=[];err($('cList'),e)});
-}
-function cRender(){
-  var f=$('cFilter').value.trim().toLowerCase(),t=$('cType').value;
-  if(!cLine){
-    var ls=cLines.filter(function(l){return !f||String(l.code).toLowerCase().indexOf(f)===0||String(l.name).toLowerCase().indexOf(f)>=0}).slice(0,80);
-    $('cList').innerHTML=ls.map(function(l){return '<li data-l="'+esc(l.code)+'"><span class="l">'+esc(l.code)+'</span><span class="t">'+esc(l.directions||l.name)+'</span><span class="mut">›</span></li>'}).join('')||'<li class="mut">Aucune ligne.</li>';
-  }else{
-    var ss=cStations.filter(function(s){return !f||s.name.toLowerCase().indexOf(f)>=0});
-    $('cList').innerHTML='<li data-back="1" class="mut">← Toutes les lignes</li>'+ss.map(function(s,i){return '<li data-s="'+cStations.indexOf(s)+'"><span class="t">'+esc(s.name)+'</span><span class="mut">›</span></li>'}).join('');
-  }
-}
-$('cType').addEventListener('change',cLoadLines);
-$('cFilter').addEventListener('input',cRender);
-$('cList').addEventListener('click',function(e){
-  var li=e.target.closest('li');if(!li)return;var t=$('cType').value;
-  if(li.hasAttribute('data-back')){cLine=null;$('cFilter').value='';$('cPath').textContent='Choisis une ligne';cRender();return}
-  if(li.hasAttribute('data-l')){
-    cLine=li.getAttribute('data-l');$('cFilter').value='';$('cPath').textContent=TNAME[t]+' '+cLine+' · choisis ta station';
-    $('cList').innerHTML='<li class="mut">Chargement…</li>';
-    capi('/stations/'+t+'/'+encodeURIComponent(cLine)).then(function(d){cStations=(d.result||{}).stations||[];cRender()}).catch(function(e){err($('cList'),e)});
-    return;
-  }
-  if(li.hasAttribute('data-s')){
-    var s=cStations[+li.getAttribute('data-s')];
-    openStop({src:'c',type:t,code:cLine,slug:s.slug,id:'c:'+t+':'+cLine+':'+s.slug,name:TNAME[t]+' '+cLine+' · '+s.name});
-  }
-});
-function cLoadDeps(){
-  $('stopInfo').textContent='Chargement…';$('stopAlerts').innerHTML='';
-  capi('/schedules/'+cur.type+'/'+encodeURIComponent(cur.code)+'/'+encodeURIComponent(cur.slug)+'/A+R').then(function(d){
-    var groups={},order=[];
-    ((d.result||{}).schedules||[]).forEach(function(x){var k=x.destination||'';if(!groups[k]){groups[k]=[];order.push(k)}if(groups[k].length<2)groups[k].push(x.message)});
-    $('depList').innerHTML=order.length?'<li class="lc"><div class="lh"><span class="l">'+esc(cur.code)+'</span><b>'+esc(TNAME[cur.type]||'')+'</b></div>'+order.map(function(k){var g=groups[k];
-      return '<div class="dr"><span class="d">'+esc(k)+'</span><span class="tm"><span class="n" style="font-size:20px">'+esc(g[0])+'</span>'+(g[1]?'<span class="nx">'+esc(g[1])+'</span>':'')+'</span></div>'}).join('')+'</li>':'<li class="mut">Pas d\'horaires disponibles pour le moment.</li>';
-    $('stopInfo').textContent='Mis à jour à '+new Date().toTimeString().substr(0,5)+(cfg.auto?' · auto':'');
-  }).catch(function(e){$('stopInfo').textContent='';err($('depList'),e)});
-}
-function cTraffic(){
-  var el=$('tList'),map={'physical_mode:Metro':'metros','physical_mode:RapidTransit':'rers','physical_mode:Tramway':'tramways'},k=map[$('mode').value];
-  if(!k){el.innerHTML='<div class="alert">L\'API communautaire ne donne le trafic que pour Métro, RER et Tram. Pour le reste, passe sur PRIM.</div>';return}
-  el.innerHTML='<p class="mut">Chargement…</p>';
-  capi('/traffic').then(function(d){
-    var ls=(d.result||{})[k]||[];
-    el.innerHTML=ls.map(function(l){var ok=l.slug==='normal';
-      return '<div class="alert'+(ok?' ok':'')+'"><span class="l">'+esc(l.line)+'</span> <b>'+esc(l.title||'')+'</b>'+(ok?'':'<p>'+esc(l.message||'')+'</p>')+'</div>'}).join('')||'<p class="mut">Aucune donnée.</p>';
-  }).catch(function(e){err(el,e)});
-}
-document.querySelector('nav').addEventListener('click',function(e){var v=e.target.getAttribute('data-v');if(v)show(v)});
-
-/* favoris */
-function renderFavs(){
-  $('favList').innerHTML=favs.map(function(f,i){return '<li data-i="'+i+'">'+(f.line?badge(f.line):'')+'<span class="t">'+esc(f.name)+'</span><span class="mut">›</span></li>'}).join('');
-  $('favEmpty').style.display=favs.length?'none':'';
-}
-$('favList').addEventListener('click',function(e){var li=e.target.closest('li');if(li)openStop(favs[+li.getAttribute('data-i')])});
+/* ---------- favoris ---------- */
 function favKey(o,line){return o.src==='c'?o.id:o.id+'|'+(line?line.id:'*')}
 function keyOf(f){return f.key||favKey(f,f.line)}
 function isFav(k){for(var i=0;i<favs.length;i++)if(keyOf(favs[i])===k)return i;return -1}
+function stationName(f){return f.src==='c'?String(f.name).replace(/^.*·\s*/,''):cleanDir(f.name)}
+function renderFavs(){
+  $('favEmpty').className=favs.length?'empty hide':'empty';
+  $('favList').innerHTML=favs.map(function(f,i){
+    var b=f.line?badge(f.line):(f.src==='c'?'<span class="l">'+esc(f.code)+'</span>':'');
+    return '<div class="card fav" data-i="'+i+'"><div class="h">'+b+'<b>'+esc(stationName(f))+'</b>'+ico('next')+'</div><div id="fv'+i+'"><div class="msg">Chargement…</div></div></div>';
+  }).join('');
+  favs.slice(0,8).forEach(loadFavPreview);
+}
+function loadFavPreview(f,i){
+  var box=$('fv'+i);if(!box)return;
+  if(f.src==='c'){
+    capi('/schedules/'+f.type+'/'+encodeURIComponent(f.code)+'/'+encodeURIComponent(f.slug)+'/A+R').then(function(d){
+      var seen={},rows=[];((d.result||{}).schedules||[]).forEach(function(x){if(!seen[x.destination]){seen[x.destination]=1;rows.push(x)}});
+      box.innerHTML=rows.slice(0,3).map(function(x){return '<div class="row"><span class="d">'+esc(x.destination)+'</span><span class="t"><span class="nx">'+esc(x.message)+'</span></span></div>'}).join('')||'<div class="msg">Pas d\'horaires pour le moment.</div>';
+    }).catch(function(e){box.innerHTML='<div class="msg">'+esc(e.message)+'</div>'});
+    return;
+  }
+  api(depPath(f.id,f.line,f.line?8:12)).then(function(d){
+    var g=groupDeps(d.departures).slice(0,f.line?2:3);
+    box.innerHTML=g.map(function(x){return '<div class="row">'+(f.line?'':badge(x.di))+'<span class="d">'+esc(cleanDir(x.di.direction))+'</span><span class="t">'+timeHtml(x.t[0],x.t[1])+'</span></div>'}).join('')||'<div class="msg">Aucun départ prochainement.</div>';
+  }).catch(function(e){box.innerHTML='<div class="msg">'+esc(e.message)+'</div>'});
+}
+$('favList').addEventListener('click',function(e){var c=e.target.closest('.fav');if(c)openStop(favs[+c.getAttribute('data-i')])});
 function curKey(){return favKey(cur,curLine)}
 function updStar(){
-  var on=isFav(curKey())>=0;$('favBtn').textContent=on?'★':'☆';
-  $('favHint').textContent=cur.src==='c'?'':(curLine?(on?'Ligne '+curLine.code+' en favori à cet arrêt.':'☆ = garder seulement la ligne '+curLine.code+' ici.'):'Choisis une ligne pour la mettre seule en favori.');
+  var on=isFav(curKey())>=0;
+  $('starBtn').className='ib flat'+(on?' on':'');$('starBtn').innerHTML=ico(on?'star':'star-o');
+  $('favHint').textContent=cur.src==='c'?'':(curLine?(on?'Ligne '+curLine.code+' enregistrée dans tes favoris.':'Touche l\'étoile pour garder seulement la ligne '+curLine.code+' ici.'):(lineOrder.length>1?'Choisis une ligne pour la mettre seule en favori.':''));
 }
-$('favBtn').addEventListener('click',function(){
+$('starBtn').addEventListener('click',function(){
   var k=curKey(),i=isFav(k);
   if(i>=0)favs.splice(i,1);
   else favs.push({src:cur.src,id:cur.id,name:cur.name,type:cur.type,code:cur.code,slug:cur.slug,line:curLine,key:k});
   store('favs',favs);updStar();
 });
 
-/* recherche */
-var results=[];
-$('sForm').addEventListener('submit',function(e){
-  e.preventDefault();var q=$('q').value.trim();if(q.length<2)return;
-  $('sList').innerHTML='<li class="mut">Recherche…</li>';
-  api('/places?q='+encodeURIComponent(q)+'&type[]=stop_area&count=10&disable_geojson=true').then(function(d){
-    results=(d.places||[]).map(function(p){return{src:'p',id:p.id,name:p.name}});
-    $('sList').innerHTML=results.length?results.map(function(p,i){return '<li data-i="'+i+'"><span class="t">'+esc(p.name)+'</span><span class="mut">›</span></li>'}).join(''):'<li class="mut">Aucun arrêt trouvé.</li>';
-  }).catch(function(e){err($('sList'),e)});
-});
-$('sList').addEventListener('click',function(e){var li=e.target.closest('li');if(li&&li.hasAttribute('data-i'))openStop(results[+li.getAttribute('data-i')])});
-
-/* prochains passages */
-function parseNav(s){return new Date(+s.substr(0,4),+s.substr(4,2)-1,+s.substr(6,2),+s.substr(9,2),+s.substr(11,2),+s.substr(13,2))}
-function mins(s){return Math.round((parseNav(s)-Date.now())/60000)}
-function hhmm(s){return s.substr(9,2)+':'+s.substr(11,2)}
-function badge(di){var bg=di.color?'#'+di.color:'#888',fg=di.text_color?'#'+di.text_color:'#fff';return '<span class="l" style="background:'+esc(bg)+';color:'+esc(fg)+'">'+esc(di.code||di.commercial_mode||'?')+'</span>'}
-
-var curLine=null,curLines={},lineOrder=[];
-function openStop(s){
-  cur=s;curLine=s.line||null;curLines={};lineOrder=[];if(curLine){curLines[curLine.id]=curLine;lineOrder.push(curLine.id)}
-  show('stop');$('stopName').textContent=s.name;$('firstLast').innerHTML='';renderChips();updStar();
-  loadDeps();stopTimer();if(cfg.auto)timer=setInterval(function(){if(!document.hidden)loadDeps()},60000);
+/* ---------- recherche PRIM ---------- */
+var results=[],sT=null;
+function doSearch(){
+  var q=$('q').value.trim();if(q.length<2){$('sList').innerHTML='';$('sHead').textContent='';return}
+  $('sHead').textContent='Recherche…';
+  api('/places?q='+encodeURIComponent(q)+'&type[]=stop_area&count=12&disable_geojson=true').then(function(d){
+    results=(d.places||[]).map(function(p){var sa=p.stop_area||{},ad=(sa.administrative_regions||[])[0];return{src:'p',id:p.id,name:p.name,city:ad?ad.name:''}});
+    $('sHead').textContent=results.length?'Stations':'Aucune station trouvée';
+    $('sList').innerHTML=results.map(function(p,i){return '<button class="res" data-i="'+i+'"><span class="pin">'+ico('pin')+'</span><span><b>'+esc(cleanDir(p.name))+'</b><small>'+esc(p.city||'')+'</small></span>'+ico('next')+'</button>'}).join('');
+  }).catch(function(e){$('sHead').textContent='';$('sList').innerHTML=errBox(e)});
 }
-function modeName(di){var m=(di.commercial_mode||di.physical_mode||'');return m==='Metro'?'Métro':m}
-function cleanDir(d){return String(d||'').replace(/\s*\([^)]*\)\s*$/,'')}
+$('sForm').addEventListener('submit',function(e){e.preventDefault();$('q').blur();doSearch()});
+$('q').addEventListener('input',function(){clearTimeout(sT);sT=setTimeout(doSearch,450)});
+$('sList').addEventListener('click',function(e){var b=e.target.closest('.res');if(b)openStop(results[+b.getAttribute('data-i')])});
+
+/* ---------- recherche communautaire ---------- */
+var cLines=[],cStations=[],cLine=null,cT='metros';
+function cLoadLines(){
+  cLine=null;$('cFilter').value='';$('cPath').textContent='Lignes';$('cList').innerHTML='<div class="empty">Chargement…</div>';
+  capi('/lines/'+cT).then(function(d){cLines=(d.result||{})[cT]||[];cRender()}).catch(function(e){cLines=[];$('cList').innerHTML=errBox(e)});
+}
+function cRender(){
+  var f=$('cFilter').value.trim().toLowerCase();
+  if(!cLine){
+    $('cList').innerHTML=cLines.filter(function(l){return !f||String(l.code).toLowerCase().indexOf(f)===0||String(l.name).toLowerCase().indexOf(f)>=0}).slice(0,80).map(function(l){return '<button class="res" data-l="'+esc(l.code)+'"><span class="l">'+esc(l.code)+'</span><span><b>'+esc(l.directions||l.name)+'</b></span>'+ico('next')+'</button>'}).join('')||'<div class="empty">Aucune ligne.</div>';
+  }else{
+    $('cList').innerHTML='<button class="res" data-back="1"><span class="pin">'+ico('back')+'</span><span><b>Toutes les lignes</b></span></button>'+cStations.filter(function(s){return !f||s.name.toLowerCase().indexOf(f)>=0}).map(function(s){return '<button class="res" data-s="'+cStations.indexOf(s)+'"><span class="pin">'+ico('pin')+'</span><span><b>'+esc(s.name)+'</b></span>'+ico('next')+'</button>'}).join('');
+  }
+}
+$('cType').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;cT=b.getAttribute('data-t');var bs=$('cType').querySelectorAll('button');for(var i=0;i<bs.length;i++)bs[i].className=bs[i]===b?'on':'';cLoadLines()});
+$('cFilter').addEventListener('input',cRender);
+$('cList').addEventListener('click',function(e){
+  var b=e.target.closest('.res');if(!b)return;
+  if(b.hasAttribute('data-back')){cLine=null;$('cFilter').value='';$('cPath').textContent='Lignes';cRender();return}
+  if(b.hasAttribute('data-l')){
+    cLine=b.getAttribute('data-l');$('cFilter').value='';$('cPath').textContent=TNAME[cT]+' '+cLine+' · stations';$('cList').innerHTML='<div class="empty">Chargement…</div>';
+    capi('/stations/'+cT+'/'+encodeURIComponent(cLine)).then(function(d){cStations=(d.result||{}).stations||[];cRender()}).catch(function(e){$('cList').innerHTML=errBox(e)});return;
+  }
+  if(b.hasAttribute('data-s')){var s=cStations[+b.getAttribute('data-s')];openStop({src:'c',type:cT,code:cLine,slug:s.slug,id:'c:'+cT+':'+cLine+':'+s.slug,name:TNAME[cT]+' '+cLine+' · '+s.name})}
+});
+
+/* ---------- station ---------- */
+function openStop(s){
+  cur=s;curLine=s.line||null;curLines={};lineOrder=[];
+  if(curLine){curLines[curLine.id]=curLine;lineOrder.push(curLine.id)}
+  show('stop');$('title').textContent=stationName(s);
+  $('depList').innerHTML='';$('stopAlerts').innerHTML='';$('firstLast').innerHTML='';
+  renderChips();updStar();loadDeps();
+  stopTimer();if(cfg.auto)timer=setInterval(function(){if(!document.hidden)loadDeps()},60000);
+}
 function stopTimer(){if(timer){clearInterval(timer);timer=null}}
+function stamp(){$('stopInfo').innerHTML='<span class="live"></span>Mis à jour à '+new Date().toTimeString().substr(0,5)+(cfg.auto?' · auto':'')}
 function loadDeps(){
   if(cur.src==='c')return cLoadDeps();
   $('stopInfo').textContent='Chargement…';
-  var clean=function(v){return String(v).replace(/[^\w:.\-]/g,'')};
-  var path=(curLine?'/lines/'+clean(curLine.id):'')+'/stop_areas/'+clean(cur.id)+'/departures?count='+(curLine?12:30)+'&data_freshness=realtime&disable_geojson=true';
-  api(path).then(function(d){
-    var groups={},order=[];
-    (d.departures||[]).forEach(function(x){
-      var di=x.display_informations||{},k=(di.code||'')+'|'+(di.direction||'');
-      var lid=x.route&&x.route.line&&x.route.line.id;
-      if(!lid)(di.links||[]).forEach(function(l){if(l.type==='line')lid=l.id});
-      if(lid&&!curLines[lid]){curLines[lid]={id:lid,code:di.code,color:di.color,text_color:di.text_color,commercial_mode:di.commercial_mode};lineOrder.push(lid)}
-      if(!groups[k]){groups[k]={di:di,t:[]};order.push(k)}
-      if(groups[k].t.length<2)groups[k].t.push(x.stop_date_time);
-    });
-    order.sort(function(x,y){return groups[x].t[0].departure_date_time<groups[y].t[0].departure_date_time?-1:1});
-    var byLine={},lo=[];
-    order.forEach(function(k){var g=groups[k],c=g.di.code||'?';if(!byLine[c]){byLine[c]={di:g.di,rows:[]};lo.push(c)}byLine[c].rows.push(g)});
-    $('depList').innerHTML=lo.length?lo.map(function(c){var L=byLine[c];
-      return '<li class="lc"><div class="lh">'+badge(L.di)+'<b>'+esc(modeName(L.di))+'</b></div>'+L.rows.map(function(g){
-        var a=g.t[0],m=mins(a.departure_date_time),nx=g.t[1];
-        var live=a.data_freshness==='realtime'?'<span class="live" title="Temps réel"></span>':'';
-        return '<div class="dr"><span class="d">'+esc(cleanDir(g.di.direction))+'<small>'+live+(a.data_freshness==='realtime'?'Temps réel':'Horaire prévu')+' · '+hhmm(a.departure_date_time)+'</small></span><span class="tm">'+(m<=0?'<span class="n now">À quai</span>':'<span class="n">'+m+'<i>min</i></span>')+(nx?'<span class="nx">'+Math.max(0,mins(nx.departure_date_time))+' min</span>':'')+'</span></div>';
-      }).join('')+'</li>';
-    }).join(''):'<li class="mut">Aucun départ prévu prochainement.</li>';
-    var al=(d.disruptions||[]).filter(function(x){return x.status==='active'}).slice(0,3);
-    $('stopAlerts').innerHTML=al.map(function(x){var m=(x.messages||[])[0];return '<div class="alert">'+esc(m?stripHtml(m.text):(x.cause||'Perturbation'))+'</div>'}).join('');
-    $('stopInfo').textContent='Mis à jour à '+new Date().toTimeString().substr(0,5)+(cfg.auto?' · auto':'');
-    renderChips();
-    if(!$('firstLast').innerHTML)loadFirstLast();
-  }).catch(function(e){$('stopInfo').textContent='';err($('depList'),e)});
-}
-function serviceDayStart(){
-  var d=new Date();if(d.getHours()<4)d.setDate(d.getDate()-1);
-  var p=function(x){return ('0'+x).slice(-2)};return ''+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'T040000';
-}
-function dtOf(x){return typeof x==='string'?x:(x&&(x.date_time||x.base_date_time))||''}
-function loadFirstLast(){
-  var clean=function(v){return String(v).replace(/[^\w:.\-]/g,'')};
   var me=cur;
-  var path=(curLine?'/lines/'+clean(curLine.id):'')+'/stop_areas/'+clean(cur.id)+'/stop_schedules?from_datetime='+serviceDayStart()+'&items_per_schedule=1&data_freshness=base_schedule&count=40&disable_geojson=true';
-  $('firstLast').innerHTML='<p class="mut">Premier et dernier passage…</p>';
-  api(path).then(function(d){
+  api(depPath(cur.id,curLine,curLine?12:30)).then(function(d){
     if(me!==cur)return;
-    var seen={},rows=[];
-    (d.stop_schedules||[]).forEach(function(x){
-      var di=x.display_informations||{},f=dtOf(x.first_datetime),l=dtOf(x.last_datetime);
-      if(!f&&!l)return;var k=(di.code||'')+'|'+cleanDir(di.direction);if(seen[k])return;seen[k]=1;
-      rows.push({di:di,f:f,l:l});
+    var gs=groupDeps(d.departures),byLine={},lo=[];
+    gs.forEach(function(g){
+      if(g.lid&&!curLines[g.lid]){curLines[g.lid]={id:g.lid,code:g.di.code,color:g.di.color,text_color:g.di.text_color};lineOrder.push(g.lid)}
+      var c=g.di.code||'?';if(!byLine[c]){byLine[c]={di:g.di,rows:[]};lo.push(c)}byLine[c].rows.push(g);
     });
-    rows.sort(function(a,b){return String(a.di.code).localeCompare(String(b.di.code),'fr',{numeric:true})});
-    $('firstLast').innerHTML=rows.length?'<div class="lc" style="list-style:none;display:block;background:var(--card);border-radius:16px;padding:12px 14px 4px"><h3>Premier et dernier passage aujourd\'hui</h3>'+rows.map(function(r){
-      return '<div class="fl">'+badge(r.di)+'<span class="d">'+esc(cleanDir(r.di.direction))+'</span><span class="h"><span><small>Premier</small>'+(r.f?hhmm(r.f):'–')+'</span><span><small>Dernier</small>'+(r.l?hhmm(r.l):'–')+'</span></span></div>'}).join('')+'</div>':'';
-  }).catch(function(){if(me===cur)$('firstLast').innerHTML='<p class="mut">Premier et dernier passage indisponibles.</p>'});
+    $('depList').innerHTML=lo.length?lo.map(function(c){var L=byLine[c];
+      return '<div class="card lc"><div class="h">'+badge(L.di,1)+'<b>'+esc(modeName(L.di))+'</b></div>'+L.rows.map(function(g){
+        var a=g.t[0],rt=a.data_freshness==='realtime';
+        return '<div class="row"><span class="d">'+esc(cleanDir(g.di.direction))+'<small>'+(rt?'<span class="live"></span>Temps réel':'Horaire prévu')+' · '+hhmm(a.departure_date_time)+'</small></span><span class="t">'+timeHtml(a,g.t[1])+'</span></div>';
+      }).join('')+'</div>';
+    }).join(''):'<div class="card empty"><b>Aucun départ</b>Pas de passage prévu prochainement.</div>';
+    var al=(d.disruptions||[]).filter(function(x){return x.status==='active'}).slice(0,3);
+    $('stopAlerts').innerHTML=al.map(function(x){var m=(x.messages||[])[0];return '<div class="alert">'+ico('alert')+'<div>'+esc(m?stripHtml(m.text):(x.cause||'Perturbation'))+'</div></div>'}).join('');
+    stamp();renderChips();updStar();
+    if(!$('firstLast').innerHTML)loadFirstLast();
+  }).catch(function(e){if(me===cur){$('stopInfo').textContent='';$('depList').innerHTML=errBox(e)}});
 }
 function renderChips(){
-  if(cur.src==='c'||lineOrder.length<1){$('chips').innerHTML='';return}
-  $('chips').innerHTML='<button data-l=""'+(curLine?'':' class="on"')+'>Toutes</button>'+lineOrder.map(function(id){var l=curLines[id],bg=l.color?'#'+l.color:'#888',fg=l.text_color?'#'+l.text_color:'#fff';
+  if(cur.src==='c'||lineOrder.length<2&&!curLine){$('chips').innerHTML='';$('chips').className='hide';return}
+  $('chips').className='seg chips';
+  $('chips').innerHTML='<button data-l="" class="all'+(curLine?'':' on')+'">Toutes</button>'+lineOrder.map(function(id){var l=curLines[id],bg=l.color?'#'+l.color:'#777',fg=l.text_color?'#'+l.text_color:'#fff';
     return '<button data-l="'+esc(id)+'"'+(curLine&&curLine.id===id?' class="on"':'')+' style="background:'+esc(bg)+';color:'+esc(fg)+'">'+esc(l.code||'?')+'</button>'}).join('');
 }
 $('chips').addEventListener('click',function(e){
   var b=e.target.closest('button');if(!b)return;var id=b.getAttribute('data-l');
-  curLine=id?curLines[id]:null;renderChips();updStar();$('firstLast').innerHTML='';loadDeps();
+  curLine=id?curLines[id]:null;$('firstLast').innerHTML='';renderChips();updStar();loadDeps();
 });
 $('refresh').addEventListener('click',loadDeps);
-$('back').addEventListener('click',function(){show(lastView)});
-function stripHtml(s){var d=document.createElement('div');d.innerHTML=String(s).replace(/<script[\s\S]*?<\/script>/gi,'');return (d.textContent||'').replace(/\s+/g,' ').trim().substr(0,400)}
+function serviceDayStart(){var d=new Date();if(d.getHours()<4)d.setDate(d.getDate()-1);var p=function(x){return ('0'+x).slice(-2)};return ''+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'T040000'}
+function dtOf(x){return typeof x==='string'?x:(x&&(x.date_time||x.base_date_time))||''}
+function loadFirstLast(){
+  var me=cur,path=(curLine?'/lines/'+clean(curLine.id):'')+'/stop_areas/'+clean(cur.id)+'/stop_schedules?from_datetime='+serviceDayStart()+'&items_per_schedule=1&data_freshness=base_schedule&count=40&disable_geojson=true';
+  $('firstLast').innerHTML='<p class="mut" style="margin:16px 4px">Premier et dernier passage…</p>';
+  api(path).then(function(d){
+    if(me!==cur)return;var seen={},rows=[];
+    (d.stop_schedules||[]).forEach(function(x){var di=x.display_informations||{},f=dtOf(x.first_datetime),l=dtOf(x.last_datetime);if(!f&&!l)return;var k=(di.code||'')+'|'+cleanDir(di.direction);if(seen[k])return;seen[k]=1;rows.push({di:di,f:f,l:l})});
+    rows.sort(function(a,b){return String(a.di.code).localeCompare(String(b.di.code),'fr',{numeric:true})});
+    $('firstLast').innerHTML=rows.length?'<div class="sec">Premier et dernier passage aujourd\'hui</div><div class="card lc fl">'+rows.map(function(r,i){
+      return '<div class="row"'+(i?'':' style="border-top:0"')+'>'+badge(r.di)+'<span class="d">'+esc(cleanDir(r.di.direction))+'</span><span class="hm"><span><small>Premier</small>'+(r.f?hhmm(r.f):'–')+'</span><span><small>Dernier</small>'+(r.l?hhmm(r.l):'–')+'</span></span></div>'}).join('')+'</div>':'';
+  }).catch(function(){if(me===cur)$('firstLast').innerHTML='<p class="mut" style="margin:16px 4px">Premier et dernier passage indisponibles.</p>'});
+}
+function cLoadDeps(){
+  $('stopInfo').textContent='Chargement…';var me=cur;
+  capi('/schedules/'+cur.type+'/'+encodeURIComponent(cur.code)+'/'+encodeURIComponent(cur.slug)+'/A+R').then(function(d){
+    if(me!==cur)return;var groups={},order=[];
+    ((d.result||{}).schedules||[]).forEach(function(x){var k=x.destination||'';if(!groups[k]){groups[k]=[];order.push(k)}if(groups[k].length<2)groups[k].push(x.message)});
+    $('depList').innerHTML=order.length?'<div class="card lc"><div class="h"><span class="l lg">'+esc(cur.code)+'</span><b>'+esc(TNAME[cur.type]||'')+'</b></div>'+order.map(function(k){var g=groups[k];
+      return '<div class="row"><span class="d">'+esc(k)+'</span><span class="t"><span class="n" style="font-size:18px">'+esc(g[0])+'</span>'+(g[1]?'<span class="nx">'+esc(g[1])+'</span>':'')+'</span></div>'}).join('')+'</div>':'<div class="card empty"><b>Pas d\'horaires</b>Rien de disponible pour le moment.</div>';
+    stamp();updStar();
+  }).catch(function(e){if(me===cur){$('stopInfo').textContent='';$('depList').innerHTML=errBox(e)}});
+}
 
-/* trafic */
-$('tGo').addEventListener('click',function(){
-  if(cfg.src==='c')return cTraffic();
-  var el=$('tList');el.innerHTML='<p class="mut">Chargement…</p>';
-  api('/physical_modes/'+$('mode').value+'/traffic_reports?count=100&disable_geojson=true').then(function(d){
+/* ---------- trafic ---------- */
+var tMode='physical_mode:Metro';
+$('mode').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;tMode=b.getAttribute('data-m');var bs=$('mode').querySelectorAll('button');for(var i=0;i<bs.length;i++)bs[i].className=bs[i]===b?'on':'';loadTraffic()});
+function loadTraffic(){
+  var el=$('tList');el.innerHTML='<div class="empty">Chargement…</div>';
+  if(cfg.src==='c')return cTraffic(el);
+  api('/physical_modes/'+tMode+'/traffic_reports?count=100&disable_geojson=true').then(function(d){
     var dis={};(d.disruptions||[]).forEach(function(x){dis[x.id]=x});
-    var now=Date.now(),rows=[];
     var lines=[];(d.traffic_reports||[]).forEach(function(tr){lines=lines.concat(tr.lines||[])});
+    var rows=[],seen={};
     lines.forEach(function(ln){
-      var msgs=[];
-      (ln.links||[]).forEach(function(l){var x=dis[l.id];if(x&&x.status==='active'){var m=(x.messages||[])[0];msgs.push(m?stripHtml(m.text):'Perturbation')}});
-      if(msgs.length)rows.push('<div class="alert"><p>'+badge({code:ln.code,color:ln.color,text_color:ln.text_color})+' <b>'+esc(ln.name||'')+'</b></p>'+msgs.slice(0,2).map(function(m){return '<p>'+esc(m)+'</p>'}).join('')+'</div>');
+      var msgs=[];(ln.links||[]).forEach(function(l){var x=dis[l.id];if(x&&x.status==='active'){var m=(x.messages||[])[0];var t=m?stripHtml(m.text):'Perturbation';if(msgs.indexOf(t)<0)msgs.push(t)}});
+      if(msgs.length&&!seen[ln.id]){seen[ln.id]=1;rows.push({ln:ln,msgs:msgs})}
     });
-    el.innerHTML=rows.length?rows.join(''):'<div class="alert ok">Trafic normal sur ce mode (aucune perturbation active).</div>';
-  }).catch(function(e){err(el,e)});
-});
+    rows.sort(function(a,b){return String(a.ln.code).localeCompare(String(b.ln.code),'fr',{numeric:true})});
+    el.innerHTML=rows.length?'<div class="card">'+rows.map(function(r){
+      return '<div class="tr">'+badge({code:r.ln.code,color:r.ln.color,text_color:r.ln.text_color},1)+'<div class="x"><b>'+esc(r.ln.name||'Ligne '+r.ln.code)+'</b>'+r.msgs.slice(0,2).map(esc).join('<br><br>')+'</div></div>'}).join('')+'</div>'
+      :'<div class="alert ok">'+ico('ok')+'<div><b>Trafic normal</b>Aucune perturbation en cours sur ce mode.</div></div>';
+  }).catch(function(e){el.innerHTML=errBox(e)});
+}
+function cTraffic(el){
+  var map={'physical_mode:Metro':'metros','physical_mode:RapidTransit':'rers','physical_mode:Tramway':'tramways'},k=map[tMode];
+  if(!k){el.innerHTML=errBox({message:'L\'API communautaire ne couvre que Métro, RER et Tram.'});return}
+  capi('/traffic').then(function(d){
+    var ls=(d.result||{})[k]||[],bad=ls.filter(function(l){return l.slug!=='normal'}),ok=ls.filter(function(l){return l.slug==='normal'});
+    el.innerHTML=(bad.length?'<div class="card">'+bad.map(function(l){return '<div class="tr"><span class="l lg">'+esc(l.line)+'</span><div class="x"><b>'+esc(l.title||'')+'</b>'+esc(l.message||'')+'</div></div>'}).join('')+'</div>':'<div class="alert ok">'+ico('ok')+'<div><b>Trafic normal</b>Aucune perturbation en cours.</div></div>')
+      +(ok.length&&bad.length?'<div class="sec">Trafic normal</div><div class="card okline">'+ok.map(function(l){return '<span class="l">'+esc(l.line)+'</span>'}).join('')+'</div>':'');
+  }).catch(function(e){el.innerHTML=errBox(e)});
+}
 
-/* réglages */
+/* ---------- réglages ---------- */
 $('src').value=cfg.src;$('key').value=cfg.key;$('base').value=cfg.base;$('auto').checked=cfg.auto;
 $('save').addEventListener('click',function(){
-  cfg.src=$('src').value;cLines=[];cfg.key=$('key').value.trim();cfg.base=$('base').value.trim()||DEF_BASE;cfg.auto=$('auto').checked;
+  cfg.src=$('src').value;cfg.key=$('key').value.trim();cfg.base=$('base').value.trim()||DEF_BASE;cfg.auto=$('auto').checked;
   store('src',cfg.src);store('key',cfg.key);store('base',cfg.base);store('auto',cfg.auto);
-  $('saved').textContent='Enregistré ✓';setTimeout(function(){$('saved').textContent=''},2000);
+  cLines=[];$('tList').innerHTML='';
+  $('save').textContent='Enregistré ✓';setTimeout(function(){$('save').textContent='Enregistrer'},1800);
 });
 
-/* horloge */
+/* ---------- démarrage ---------- */
 function tick(){$('clock').textContent=new Date().toTimeString().substr(0,5)}
 tick();setInterval(tick,30000);
-
-if(cfg.src==='p'&&!cfg.key)show('set');else renderFavs();
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&lastView==='fav'&&$('v-fav').className==='')renderFavs()});
+if(cfg.src==='p'&&!cfg.key)show('set');else show('fav');
 if('serviceWorker' in navigator){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
 })();
 </script>
