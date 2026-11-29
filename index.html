@@ -56,6 +56,8 @@ main{padding:4px 16px 24px;max-width:640px;margin:0 auto}
 .n i{font-style:normal;font-size:13px;font-weight:600;margin-left:2px;color:var(--mut);letter-spacing:0}
 .n.now.app{color:var(--warn)}
 .n.now{font-size:17px;color:var(--ok)}
+.row .t .n.now{font-size:15px!important;letter-spacing:0;white-space:nowrap}
+@media(max-width:400px){.row .d{font-size:15px}.row .t .n.now{font-size:14px!important}.fav .row .n{font-size:20px}}
 .cd{display:flex;align-items:center;gap:8px}
 .nx{font-size:13px;font-weight:700;color:var(--mut);background:var(--soft);border-radius:7px;padding:4px 7px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .term{display:flex;align-items:center;gap:4px;font-style:normal;font-size:13px;font-weight:700;color:var(--warn);margin-top:3px}
@@ -69,9 +71,9 @@ main{padding:4px 16px 24px;max-width:640px;margin:0 auto}
 .fav .h svg{width:18px;height:18px;color:var(--mut)}
 .row{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
 .fav .h+.row,.lc .h+.row{border-top:0}
-.row .d{flex:1;min-width:0;font-weight:600;font-size:16px;line-height:1.25}
+.row .d{flex:1;min-width:0;font-weight:600;font-size:16px;line-height:1.25;overflow-wrap:break-word}
 .row .d small{display:block;font-weight:400;font-size:13px;color:var(--mut);margin-top:2px}
-.row .t{display:flex;align-items:center;gap:8px}
+.row .t{display:flex;align-items:center;gap:8px;flex:none}
 .fav .row .n{font-size:22px}
 .fav .msg{padding:10px 0 12px;color:var(--mut);font-size:14px;border-top:1px solid var(--line)}
 
@@ -758,7 +760,7 @@ function goTxt(ts,w){
   return 'Trop tard pour les prochains';
 }
 function goHtml(g,w){if(!w)return '';var ts=g.t.map(function(x){return x.departure_date_time});return '<small class="go" data-go="'+esc(ts.join(','))+'" data-w="'+w+'">'+ico('walk')+'<span>'+goTxt(ts,w)+'</span></small>'}
-function termNote(g){var h=g.h&&g.h[0];return h&&h!==g.dir?'<em class="term">'+ico('alert')+'Terminus '+esc(h)+'</em>':''}
+function termNote(g){var h=g.h&&g.h[0];return h&&norm(h)!==norm(g.dir)&&!isBranch(h,g.dir,{})?'<em class="term">'+ico('alert')+'Terminus '+esc(h)+'</em>':''}
 function cleanDir(d){return String(d||'').replace(/\s*\([^)]*\)\s*$/,'')}
 function stripHtml(s){var d=document.createElement('div');d.innerHTML=String(s).replace(/<script[\s\S]*?<\/script>/gi,'');return (d.textContent||'').replace(/\s+/g,' ').trim().substr(0,400)}
 /* les minutes sont recalculées toutes les 15 s à partir de l'heure de passage : aucune requête */
@@ -942,7 +944,7 @@ function renderFavs(){
     var many=byStop[f.id].length>1||!f.line;
     depsFor(f.id,many?null:f.line).then(function(d){paintFav(f,i,f.line&&many?filterLine(d,f.line.id):d)},function(e){var b=$('fv'+i);if(b)b.innerHTML='<div class="msg">'+(e.eco?'Mode éco : touche ↻ en haut pour charger.':esc(e.message))+'</div>'});
     /* le soir seulement : dernier passage (1 requête par station et par jour) */
-    if(isEvening())firstLastFor(f.id,f.line).then(function(rows){var sn=lastSoon(rows),bx=$('fn'+i);if(!bx||!sn.length)return;
+    if(isEvening())firstLastFor(f.id,f.line).then(function(rows){var fd=fDirs(f),nm=fDirNames(f);if(fd.length){var fr=rows.filter(function(r){var nr=norm(r.dir);return fd.indexOf(nr)>=0||nm.some(function(n){return isBranch(r.dir,n,{})||isBranch(n,r.dir,{})})});if(fr.length)rows=fr;else return}var sn=lastSoon(rows),bx=$('fn'+i);if(!bx||!sn.length)return;
       bx.innerHTML='<div class="night-row">'+ico('moon')+'<span>Dernier '+esc(sn[0].di.code||'')+' direction '+esc(sn[0].dir)+' à '+hhmm(sn[0].l)+' · <b data-lt="'+esc(sn[0].l)+'">dans '+mins(sn[0].l)+' min</b></span></div>'}).catch(function(){});
   });
   order.slice(8).forEach(function(j){var bx=$('fv'+j);if(bx)bx.innerHTML='<div class="msg">Touche pour voir les horaires.</div>'});
