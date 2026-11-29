@@ -1,6 +1,6 @@
 // Garde l'interface en cache pour qu'elle s'ouvre même avec un réseau faible.
 // Les horaires (API) ne sont jamais mis en cache : ils doivent rester frais.
-var CACHE = 'quai-v3';
+var CACHE = 'quai-v4';
 var SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg'];
 
 self.addEventListener('install', function (e) {

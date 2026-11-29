@@ -41,6 +41,10 @@ button.p{background:var(--brand);color:#fff;border-color:var(--brand)}
 h2{font-size:18px;margin:16px 0 6px}
 .hide{display:none}
 .rt{color:#2e7d32}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+.chips button{border:2px solid transparent;border-radius:8px;padding:6px 10px;min-height:40px;min-width:44px;font-weight:700;font-size:14px;background:var(--card);color:var(--ink)}
+.chips button.on{border-color:var(--ink)}
+#favHint{margin:0 0 6px}
 </style>
 </head>
 <body>
@@ -78,7 +82,9 @@ h2{font-size:18px;margin:16px 0 6px}
   <section id="v-stop" class="hide">
     <div class="row"><button class="b" id="back">← Retour</button><div class="t" style="flex:1"></div><button class="star" id="favBtn" aria-label="Favori">☆</button></div>
     <h2 id="stopName"></h2>
+    <div id="chips" class="chips"></div>
     <p class="mut" id="stopInfo"></p>
+    <p class="mut" id="favHint"></p>
     <div id="stopAlerts"></div>
     <ul class="list" id="depList"></ul>
     <button class="b" id="refresh">Actualiser</button>
@@ -212,14 +218,23 @@ document.querySelector('nav').addEventListener('click',function(e){var v=e.targe
 
 /* favoris */
 function renderFavs(){
-  $('favList').innerHTML=favs.map(function(f,i){return '<li data-i="'+i+'"><span class="t">'+esc(f.name)+'</span><span class="mut">›</span></li>'}).join('');
+  $('favList').innerHTML=favs.map(function(f,i){return '<li data-i="'+i+'">'+(f.line?badge(f.line):'')+'<span class="t">'+esc(f.name)+'</span><span class="mut">›</span></li>'}).join('');
   $('favEmpty').style.display=favs.length?'none':'';
 }
 $('favList').addEventListener('click',function(e){var li=e.target.closest('li');if(li)openStop(favs[+li.getAttribute('data-i')])});
-function isFav(id){for(var i=0;i<favs.length;i++)if(favs[i].id===id)return i;return -1}
+function favKey(o,line){return o.src==='c'?o.id:o.id+'|'+(line?line.id:'*')}
+function keyOf(f){return f.key||favKey(f,f.line)}
+function isFav(k){for(var i=0;i<favs.length;i++)if(keyOf(favs[i])===k)return i;return -1}
+function curKey(){return favKey(cur,curLine)}
+function updStar(){
+  var on=isFav(curKey())>=0;$('favBtn').textContent=on?'★':'☆';
+  $('favHint').textContent=cur.src==='c'?'':(curLine?(on?'Ligne '+curLine.code+' en favori à cet arrêt.':'☆ = garder seulement la ligne '+curLine.code+' ici.'):'Choisis une ligne pour la mettre seule en favori.');
+}
 $('favBtn').addEventListener('click',function(){
-  var i=isFav(cur.id);if(i>=0)favs.splice(i,1);else favs.push(cur);
-  store('favs',favs);$('favBtn').textContent=isFav(cur.id)>=0?'★':'☆';
+  var k=curKey(),i=isFav(k);
+  if(i>=0)favs.splice(i,1);
+  else favs.push({src:cur.src,id:cur.id,name:cur.name,type:cur.type,code:cur.code,slug:cur.slug,line:curLine,key:k});
+  store('favs',favs);updStar();
 });
 
 /* recherche */
@@ -240,19 +255,25 @@ function mins(s){return Math.round((parseNav(s)-Date.now())/60000)}
 function hhmm(s){return s.substr(9,2)+':'+s.substr(11,2)}
 function badge(di){var bg=di.color?'#'+di.color:'#888',fg=di.text_color?'#'+di.text_color:'#fff';return '<span class="l" style="background:'+esc(bg)+';color:'+esc(fg)+'">'+esc(di.code||di.commercial_mode||'?')+'</span>'}
 
+var curLine=null,curLines={},lineOrder=[];
 function openStop(s){
-  cur=s;show('stop');
-  $('stopName').textContent=s.name;$('favBtn').textContent=isFav(s.id)>=0?'★':'☆';
+  cur=s;curLine=s.line||null;curLines={};lineOrder=[];if(curLine){curLines[curLine.id]=curLine;lineOrder.push(curLine.id)}
+  show('stop');$('stopName').textContent=s.name;renderChips();updStar();
   loadDeps();stopTimer();if(cfg.auto)timer=setInterval(function(){if(!document.hidden)loadDeps()},60000);
 }
 function stopTimer(){if(timer){clearInterval(timer);timer=null}}
 function loadDeps(){
   if(cur.src==='c')return cLoadDeps();
   $('stopInfo').textContent='Chargement…';
-  api('/stop_areas/'+String(cur.id).replace(/[^\w:.\-]/g,'')+'/departures?count=30&data_freshness=realtime&disable_geojson=true').then(function(d){
+  var clean=function(v){return String(v).replace(/[^\w:.\-]/g,'')};
+  var path=(curLine?'/lines/'+clean(curLine.id):'')+'/stop_areas/'+clean(cur.id)+'/departures?count='+(curLine?12:30)+'&data_freshness=realtime&disable_geojson=true';
+  api(path).then(function(d){
     var groups={},order=[];
     (d.departures||[]).forEach(function(x){
       var di=x.display_informations||{},k=(di.code||'')+'|'+(di.direction||'');
+      var lid=x.route&&x.route.line&&x.route.line.id;
+      if(!lid)(di.links||[]).forEach(function(l){if(l.type==='line')lid=l.id});
+      if(lid&&!curLines[lid]){curLines[lid]={id:lid,code:di.code,color:di.color,text_color:di.text_color,commercial_mode:di.commercial_mode};lineOrder.push(lid)}
       if(!groups[k]){groups[k]={di:di,t:[]};order.push(k)}
       if(groups[k].t.length<2)groups[k].t.push(x.stop_date_time);
     });
@@ -264,8 +285,18 @@ function loadDeps(){
     var al=(d.disruptions||[]).filter(function(x){return x.status==='active'}).slice(0,3);
     $('stopAlerts').innerHTML=al.map(function(x){var m=(x.messages||[])[0];return '<div class="alert">'+esc(m?stripHtml(m.text):(x.cause||'Perturbation'))+'</div>'}).join('');
     $('stopInfo').textContent='Mis à jour à '+new Date().toTimeString().substr(0,5)+(cfg.auto?' · auto':'');
+    renderChips();
   }).catch(function(e){$('stopInfo').textContent='';err($('depList'),e)});
 }
+function renderChips(){
+  if(cur.src==='c'||lineOrder.length<1){$('chips').innerHTML='';return}
+  $('chips').innerHTML='<button data-l=""'+(curLine?'':' class="on"')+'>Toutes</button>'+lineOrder.map(function(id){var l=curLines[id],bg=l.color?'#'+l.color:'#888',fg=l.text_color?'#'+l.text_color:'#fff';
+    return '<button data-l="'+esc(id)+'"'+(curLine&&curLine.id===id?' class="on"':'')+' style="background:'+esc(bg)+';color:'+esc(fg)+'">'+esc(l.code||'?')+'</button>'}).join('');
+}
+$('chips').addEventListener('click',function(e){
+  var b=e.target.closest('button');if(!b)return;var id=b.getAttribute('data-l');
+  curLine=id?curLines[id]:null;renderChips();updStar();loadDeps();
+});
 $('refresh').addEventListener('click',loadDeps);
 $('back').addEventListener('click',function(){show(lastView)});
 function stripHtml(s){var d=document.createElement('div');d.innerHTML=String(s).replace(/<script[\s\S]*?<\/script>/gi,'');return (d.textContent||'').replace(/\s+/g,' ').trim().substr(0,400)}
