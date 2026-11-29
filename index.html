@@ -497,6 +497,11 @@ html.oled[data-theme=dark]{--bg:#000;--card:#0c0e0d;--soft:#181b19;--line:#1c201
 .mapl.live{gap:8px}.ldot{flex:none;display:inline-block;width:10px;height:10px;border-radius:50%;background:#e11d48;box-shadow:0 0 0 0 rgba(225,29,72,.6);animation:lp 1.6s infinite}
 @keyframes lp{70%{box-shadow:0 0 0 8px rgba(225,29,72,0)}100%{box-shadow:0 0 0 0 rgba(225,29,72,0)}}
 .trw{background:none;border:0}
+ol.pl{position:relative}
+.ptr{position:absolute;left:15px;width:30px;height:30px;margin-top:-15px;border:0;padding:0;background:none;display:grid;place-items:center;z-index:2;transition:top 1s linear}
+.ptr svg{width:26px;height:26px;fill:#fff;stroke:var(--c);stroke-width:3;paint-order:stroke;stroke-linejoin:round;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
+.ptr.q svg{animation:pq 1.4s ease-in-out infinite}@keyframes pq{50%{transform:scale(1.2)}}
+@media (prefers-reduced-motion:reduce){.ptr{transition:none}.ptr.q svg{animation:none}}
 .trn{width:30px;height:30px;display:grid;place-items:center;transition:transform .4s}
 .trn svg{width:26px;height:26px;fill:var(--c);stroke:#111;stroke-width:1.8;stroke-linejoin:round;filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))}
 .lgt{display:block;color:var(--ink)}
@@ -1783,7 +1788,8 @@ function loadPlan(i){
     if(me!==curPlan)return;var st=d.st||[],l=curPlan.l,col=l.color?'#'+l.color:'#777',here=norm(curPlan.here);curPlan.st=st;
     if(!st.length){$('lnPlan').innerHTML='<p class="mut" style="padding:16px">Plan indisponible pour ce sens.</p>';return}
     $('lnPlan').innerHTML='<ol class="pl" style="--lc:'+esc(col)+'">'+st.map(function(x,k){var cls=(norm(x.n)===here?'here ':'')+(curPlan.del[norm(x.n)]?'off ':'')+(k===0||k===st.length-1?'end':'');
-      return '<li class="'+cls+'"'+(x.id?' data-sa="'+esc(x.id)+'" data-n="'+esc(x.n)+'"':'')+'><i></i><span><u>'+esc(x.n)+'</u>'+(curPlan.del[norm(x.n)]?'<small>Non desservie</small>':'')+'</span>'+(x.id?ico('next'):'')+'</li>'}).join('')+'</ol><p class="mut" style="padding:0 16px 12px">'+st.length+' stations</p>';
+      return '<li class="'+cls+'"'+(x.id?' data-sa="'+esc(x.id)+'" data-n="'+esc(x.n)+'"':'')+'><i></i><span><u>'+esc(x.n)+'</u>'+(curPlan.del[norm(x.n)]?'<small>Non desservie</small>':'')+'</span>'+(x.id?ico('next'):'')+'</li>'}).join('')+'</ol><p class="mut" style="padding:0 16px 12px">'+st.length+' stations<br><span id="lnCount"></span></p>';
+    planLive(r,i,me);
     var h=document.querySelector('#lnPlan li.here');if(h){var y=h.getBoundingClientRect().top+window.pageYOffset-window.innerHeight/2;window.scrollTo(0,Math.max(0,y))}
     /* correspondances : 1 requête par sens, gardée 7 jours ; rien n'est affiché si l'API ne les fournit pas */
     cached(api,'/routes/'+encodeURIComponent(r.id)+'/stop_areas?depth=2&count=200&disable_geojson=true',7*DAY,true,false,function(d){
@@ -1800,12 +1806,37 @@ $('lnMap').addEventListener('click',function(){var st=(curPlan&&curPlan.st||[]).
 /* ---------- trains en direct : positions estimées depuis les horaires temps réel de la ligne ----------
    Les métros n'envoient pas de GPS public. On prend la grille horaire de chaque sens (1 requête par sens,
    gardée 3 min) et on place chaque rame entre ses deux arrêts selon l'heure : l'animation ne coûte aucune requête. */
-var LIVE=null;
+var LIVE=null,PLIVE=null;
+/* rames sur le plan en liste : 1 requête pour le sens affiché (gardée 3 min), redessinée toutes les 5 s sans réseau */
+function planLive(r,i,me){
+  clearInterval(PLIVE);var data=null,col=me.l.color?'#'+me.l.color:'#777';
+  function draw(){
+    var ol=document.querySelector('#lnPlan ol.pl');if(me!==curPlan||!ol||$('v-line').className){clearInterval(PLIVE);return}
+    var lis=ol.querySelectorAll('li'),idx={};for(var k=0;k<lis.length;k++){var n=lis[k].getAttribute('data-n')||lis[k].textContent;idx[norm(n)]=lis[k]}
+    var old=ol.querySelectorAll('.ptr');for(var k=0;k<old.length;k++)old[k].remove();
+    if(!data)return;var ps=trainPos([data],now()),cnt=0;
+    ps.forEach(function(p){var a=idx[norm(p.fn)],b=idx[norm(p.next)];if(!a||!b)return;
+      var ya=a.offsetTop+a.offsetHeight/2,yb=b.offsetTop+b.offsetHeight/2;cnt++;
+      var d=document.createElement('button');d.className='ptr'+(p.q?' q':'');d.style.top=(ya+(yb-ya)*p.g)+'px';d.style.setProperty('--c',col);
+      d.setAttribute('aria-label',p.q?'Rame à quai à '+p.from:'Rame vers '+p.next);
+      d.innerHTML='<svg viewBox="0 0 24 24"><path d="M12 21 4 5h16z"/></svg>';
+      d.onclick=function(e){e.stopPropagation();toast(p.q?'À quai à '+p.from:'Vers '+p.next+' · '+Math.max(0,Math.round((p.at-now())/60000))+' min')};
+      ol.appendChild(d)});
+    var c=$('lnCount');if(c)c.textContent=cnt?cnt+' rame'+(cnt>1?'s':'')+' en circulation dans ce sens · positions estimées':'';
+  }
+  function load(f){routeLive(r,i,null,f).then(function(d){if(me!==curPlan)return;data=d;draw()})}
+  load(false);
+  PLIVE=setInterval(function(){if(document.hidden)return;if(me.__t&&Date.now()-me.__t>3*60000){me.__t=Date.now();load(false)}draw()},ecoOn()?15000:5000);me.__t=Date.now();
+}
 function stopLive(){if(LIVE){clearInterval(LIVE.anim);clearInterval(LIVE.ref);LIVE=null}}
 function liveSchedules(force){
   var l=curPlan.l,dt=new Date(now()-50*60000),p=function(v){return ('0'+v).slice(-2)};
   var from=''+dt.getFullYear()+p(dt.getMonth()+1)+p(dt.getDate())+'T'+p(dt.getHours())+p(dt.getMinutes())+'00';
-  return Promise.all(curPlan.rs.slice(0,4).map(function(r,ri){
+  return Promise.all(curPlan.rs.slice(0,4).map(function(r,ri){return routeLive(r,ri,from,force)}));
+}
+function routeLive(r,ri,from,force){
+  if(!from){var dt=new Date(now()-50*60000),p=function(v){return ('0'+v).slice(-2)};from=''+dt.getFullYear()+p(dt.getMonth()+1)+p(dt.getDate())+'T'+p(dt.getHours())+p(dt.getMinutes())+'00'}
+  {
     var path='/routes/'+encodeURIComponent(r.id)+'/route_schedules?from_datetime='+from+'&items_per_schedule=45&depth=1&data_freshness=realtime&disable_geojson=true';
     return cached(api,path,3*60000,false,force,function(d){
       var t=((d.route_schedules||[])[0]||{}).table||{},rows=t.rows||[],n=(t.headers||[]).length||(((rows[0]||{}).date_times)||[]).length,st=[],tr=[];
@@ -1813,7 +1844,7 @@ function liveSchedules(force){
       for(var k=0;k<n;k++){var v=[];rows.forEach(function(x,i){var s2=dtOf((x.date_times||[])[k]);if(s2&&st[i].c)v.push([i,s2])});if(v.length>1)tr.push(v)}
       return{st:st,tr:tr,dir:r.dir,ri:ri};
     }).catch(function(){return{st:[],tr:[],dir:r.dir,ri:ri}});
-  }));
+  }
 }
 function trainPos(rt,t){
   var out=[];rt.forEach(function(r){r.tr.forEach(function(v){
@@ -1823,7 +1854,7 @@ function trainPos(rt,t){
     /* ~25 s à quai, puis déplacement */
     var g=(t-a[1])<25000?0:Math.min(1,(t-a[1]-25000)/Math.max(1,b[1]-a[1]-25000));
     var ang=Math.atan2((B[1]-A[1])*Math.cos(A[0]*Math.PI/180),B[0]-A[0])*180/Math.PI;
-    out.push({ang:ang,ll:[A[0]+(B[0]-A[0])*g,A[1]+(B[1]-A[1])*g],dir:r.dir,ri:r.ri,next:r.st[b[0]].n,at:b[1],q:g===0,from:r.st[a[0]].n});
+    out.push({g:g,fn:r.st[a[0]].n,ang:ang,ll:[A[0]+(B[0]-A[0])*g,A[1]+(B[1]-A[1])*g],dir:r.dir,ri:r.ri,next:r.st[b[0]].n,at:b[1],q:g===0,from:r.st[a[0]].n});
   })});return out;
 }
 $('lnLive').addEventListener('click',function(){
