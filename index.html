@@ -249,7 +249,7 @@ function stopTimer(){if(timer){clearInterval(timer);timer=null}}
 function loadDeps(){
   if(cur.src==='c')return cLoadDeps();
   $('stopInfo').textContent='Chargement…';
-  api('/stop_areas/'+encodeURIComponent(cur.id)+'/departures?count=30&data_freshness=realtime&disable_geojson=true').then(function(d){
+  api('/stop_areas/'+String(cur.id).replace(/[^\w:.\-]/g,'')+'/departures?count=30&data_freshness=realtime&disable_geojson=true').then(function(d){
     var groups={},order=[];
     (d.departures||[]).forEach(function(x){
       var di=x.display_informations||{},k=(di.code||'')+'|'+(di.direction||'');
@@ -274,11 +274,12 @@ function stripHtml(s){var d=document.createElement('div');d.innerHTML=String(s).
 $('tGo').addEventListener('click',function(){
   if(cfg.src==='c')return cTraffic();
   var el=$('tList');el.innerHTML='<p class="mut">Chargement…</p>';
-  api('/line_reports/physical_modes/'+encodeURIComponent($('mode').value)+'/line_reports?count=100&disable_geojson=true').then(function(d){
+  api('/physical_modes/'+$('mode').value+'/traffic_reports?count=100&disable_geojson=true').then(function(d){
     var dis={};(d.disruptions||[]).forEach(function(x){dis[x.id]=x});
     var now=Date.now(),rows=[];
-    (d.line_reports||[]).forEach(function(r){
-      var ln=r.line||{},msgs=[];
+    var lines=[];(d.traffic_reports||[]).forEach(function(tr){lines=lines.concat(tr.lines||[])});
+    lines.forEach(function(ln){
+      var msgs=[];
       (ln.links||[]).forEach(function(l){var x=dis[l.id];if(x&&x.status==='active'){var m=(x.messages||[])[0];msgs.push(m?stripHtml(m.text):'Perturbation')}});
       if(msgs.length)rows.push('<div class="alert"><p>'+badge({code:ln.code,color:ln.color,text_color:ln.text_color})+' <b>'+esc(ln.name||'')+'</b></p>'+msgs.slice(0,2).map(function(m){return '<p>'+esc(m)+'</p>'}).join('')+'</div>');
     });
