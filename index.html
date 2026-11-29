@@ -1825,20 +1825,27 @@ function planLive(r,i,me){
     var c=$('lnCount');if(c)c.textContent=cnt?cnt+' rame'+(cnt>1?'s':'')+' en circulation dans ce sens · positions estimées':'';
   }
   function load(f){routeLive(r,i,null,f).then(function(d){if(me!==curPlan)return;data=d;draw()})}
-  load(false);
-  PLIVE=setInterval(function(){if(document.hidden)return;if(me.__t&&Date.now()-me.__t>3*60000){me.__t=Date.now();load(false)}draw()},ecoOn()?15000:5000);me.__t=Date.now();
+  function start(){load(false);me.__t=Date.now();
+    PLIVE=setInterval(function(){if(document.hidden)return;if(!ecoOn()&&Date.now()-me.__t>LIVE_TTL){me.__t=Date.now();load(false)}draw()},ecoOn()?15000:5000)}
+  /* mode éco : rien n'est chargé tout seul, sauf si c'est déjà en cache */
+  if(ecoOn()&&!cacheEntry('p'+livePath(r))){var c=$('lnCount');if(c)c.innerHTML='<button class="mapl" id="lnShowT" style="height:34px;margin:4px 0 0">Afficher les rames (1 requête)</button>';
+    setTimeout(function(){var b=$('lnShowT');if(b)b.onclick=function(){b.remove();start()}},0)}
+  else start();
 }
 function stopLive(){if(LIVE){clearInterval(LIVE.anim);clearInterval(LIVE.ref);LIVE=null}}
 function liveSchedules(force){
-  var l=curPlan.l,dt=new Date(now()-50*60000),p=function(v){return ('0'+v).slice(-2)};
-  var from=''+dt.getFullYear()+p(dt.getMonth()+1)+p(dt.getDate())+'T'+p(dt.getHours())+p(dt.getMinutes())+'00';
+  var from=liveFrom();
   return Promise.all(curPlan.rs.slice(0,4).map(function(r,ri){return routeLive(r,ri,from,force)}));
 }
+/* heure de départ arrondie au quart d'heure : la même requête sert au plan et à la carte, et reste en cache */
+function liveFrom(){var dt=new Date(Math.floor((now()-60*60000)/(15*60000))*15*60000),p=function(v){return ('0'+v).slice(-2)};return ''+dt.getFullYear()+p(dt.getMonth()+1)+p(dt.getDate())+'T'+p(dt.getHours())+p(dt.getMinutes())+'00'}
+function livePath(r,from){return '/routes/'+encodeURIComponent(r.id)+'/route_schedules?from_datetime='+(from||liveFrom())+'&items_per_schedule=50&depth=1&data_freshness=realtime&disable_geojson=true'}
+var LIVE_TTL=5*60000;
 function routeLive(r,ri,from,force){
-  if(!from){var dt=new Date(now()-50*60000),p=function(v){return ('0'+v).slice(-2)};from=''+dt.getFullYear()+p(dt.getMonth()+1)+p(dt.getDate())+'T'+p(dt.getHours())+p(dt.getMinutes())+'00'}
+  from=from||liveFrom();
   {
-    var path='/routes/'+encodeURIComponent(r.id)+'/route_schedules?from_datetime='+from+'&items_per_schedule=45&depth=1&data_freshness=realtime&disable_geojson=true';
-    return cached(api,path,3*60000,false,force,function(d){
+    var path=livePath(r,from);
+    return cached(api,path,ecoOn()?30*60000:LIVE_TTL,false,force,function(d){
       var t=((d.route_schedules||[])[0]||{}).table||{},rows=t.rows||[],n=(t.headers||[]).length||(((rows[0]||{}).date_times)||[]).length,st=[],tr=[];
       rows.forEach(function(x){var sp=x.stop_point||{},sa=sp.stop_area||{},c=sp.coord||sa.coord;st.push({n:cleanDir(sa.name||sp.name),c:c&&c.lat?[+c.lat,+c.lon]:null})});
       for(var k=0;k<n;k++){var v=[];rows.forEach(function(x,i){var s2=dtOf((x.date_times||[])[k]);if(s2&&st[i].c)v.push([i,s2])});if(v.length>1)tr.push(v)}
@@ -1886,7 +1893,8 @@ $('lnLive').addEventListener('click',function(){
         draw()})}
       refresh(false);
       me.anim=setInterval(function(){if(!document.hidden)draw()},ecoOn()?5000:1000);
-      me.ref=setInterval(function(){if(!document.hidden)refresh(false)},3*60000);
+      /* les horaires reçus couvrent l'heure suivante : l'animation continue même sans rafraîchir ; en mode éco, pas de rafraîchissement */
+      if(!ecoOn())me.ref=setInterval(function(){if(!document.hidden)refresh(false)},LIVE_TTL);
     }});
 });
 $('lnDirs').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;var bs=$('lnDirs').querySelectorAll('button');for(var i=0;i<bs.length;i++)bs[i].className=bs[i]===b?'on':'';loadPlan(+b.getAttribute('data-r'))});

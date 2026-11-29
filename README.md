@@ -79,4 +79,4 @@ Données : Île-de-France Mobilités (PRIM). Quai n'est pas une app officielle d
 - **Partager mes favoris** : un lien à envoyer ; en l'ouvrant, on choisit d'ajouter ou de remplacer (la clé API n'est jamais incluse).
 - **Guide de démarrage** au premier lancement (revoir dans Réglages).
 - **Couleur au choix** : 6 couleurs dans Réglages → Affichage.
-- **Trains en direct** : depuis le plan d'une ligne, une carte montre chaque rame qui avance. Les positions sont estimées d'après les horaires temps réel, car les métros n'envoient pas de GPS public. Ça coûte 1 requête par sens toutes les 3 min, et 0 pour l'animation.
+- **Trains en direct** : depuis le plan d'une ligne, une carte montre chaque rame qui avance. Les positions sont estimées d'après les horaires temps réel, car les métros n'envoient pas de GPS public. Ça coûte 1 requête par sens toutes les 5 min, partagée entre le plan et la carte, et 0 pour l'animation. En mode éco, rien n'est chargé sans ton accord.
