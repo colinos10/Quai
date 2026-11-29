@@ -12,7 +12,7 @@
 :root{--bg:#fff;--ink:#111;--mut:#666;--line:#e3e3e3;--brand:#0d3b2e;--acc:#ffcc00;--warn:#b42318;--card:#f6f6f4}
 @media(prefers-color-scheme:dark){:root{--bg:#121212;--ink:#eee;--mut:#9a9a9a;--line:#2a2a2a;--card:#1c1c1c}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,Roboto,Arial,sans-serif}
+body{margin:0;overflow-x:hidden;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,Roboto,Arial,sans-serif}
 header{background:var(--brand);color:#fff;padding:12px 16px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:2}
 header h1{font-size:20px;margin:0;flex:1}
 header small{opacity:.75;font-size:13px}
@@ -45,16 +45,22 @@ h2{font-size:18px;margin:16px 0 6px}
 .chips button{border:2px solid transparent;border-radius:8px;padding:6px 10px;min-height:40px;min-width:44px;font-weight:700;font-size:14px;background:var(--card);color:var(--ink)}
 .chips button.on{border-color:var(--ink)}
 #favHint{margin:0 0 6px}
-/* Tableau des départs : style panneau de quai, gros chiffres lisibles d'un coup d'oeil */
-#depList{margin:10px 0}
-#depList li.dep{background:#101820;color:#fff;border:0;border-radius:12px;margin:0 0 10px;padding:14px 14px;gap:12px}
-#depList li.dep .l{min-width:46px;font-size:20px;padding:6px 8px;border-radius:8px}
-#depList li.dep .dir{font-size:17px;font-weight:600;line-height:1.25}
-#depList li.dep .min{font-size:34px;line-height:1;color:#ffcc00;font-variant-numeric:tabular-nums}
-#depList li.dep .min span{font-size:16px;font-weight:600;margin-left:2px}
-#depList li.dep .min small{color:#c9d1d9;font-size:15px;margin-top:6px}
-#depList li.dep.now .min{color:#7CFC9A}
-#depList li.dep .rt{color:#7CFC9A}
+/* Départs : une carte par ligne, une rangée par direction, minutes en gros */
+#depList{margin:12px 0;padding:0;list-style:none}
+.list li.lc{display:block;background:var(--card);border:0;border-radius:16px;padding:4px 14px 2px;margin:0 0 12px}
+.lc .dr:first-of-type{border-top:0}
+.lc .lh{display:flex;align-items:center;gap:10px;padding:8px 0 6px}
+.lc .lh .l{min-width:40px;font-size:18px;padding:5px 8px;border-radius:9px}
+.lc .lh b{font-size:15px;color:var(--mut);font-weight:600}
+.dr{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.dr .d{flex:1;min-width:0;font-size:17px;font-weight:600;line-height:1.25}
+.dr .d small{display:block;font-weight:400;font-size:13px;color:var(--mut);margin-top:2px}
+.tm{display:flex;align-items:baseline;gap:8px;white-space:nowrap}
+.tm .n{font-size:30px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.5px}
+.tm .n i{font-style:normal;font-size:14px;font-weight:600;margin-left:2px;color:var(--mut)}
+.tm .n.now{font-size:18px;color:#1f9d55}
+.tm .nx{font-size:14px;font-weight:700;color:var(--mut);background:var(--bg);border-radius:8px;padding:4px 7px;font-variant-numeric:tabular-nums}
+.live{display:inline-block;width:8px;height:8px;border-radius:50%;background:#1f9d55;margin-right:6px;vertical-align:1px}
 </style>
 </head>
 <body>
@@ -209,8 +215,8 @@ function cLoadDeps(){
   capi('/schedules/'+cur.type+'/'+encodeURIComponent(cur.code)+'/'+encodeURIComponent(cur.slug)+'/A+R').then(function(d){
     var groups={},order=[];
     ((d.result||{}).schedules||[]).forEach(function(x){var k=x.destination||'';if(!groups[k]){groups[k]=[];order.push(k)}if(groups[k].length<2)groups[k].push(x.message)});
-    $('depList').innerHTML=order.length?order.map(function(k){var g=groups[k];
-      return '<li class="dep"><span class="l">'+esc(cur.code)+'</span><span class="t dir">'+esc(k)+'</span><span class="min">'+esc(g[0])+(g[1]?'<small>puis '+esc(g[1])+'</small>':'')+'</span></li>'}).join(''):'<li class="mut">Pas d\'horaires disponibles pour le moment.</li>';
+    $('depList').innerHTML=order.length?'<li class="lc"><div class="lh"><span class="l">'+esc(cur.code)+'</span><b>'+esc(TNAME[cur.type]||'')+'</b></div>'+order.map(function(k){var g=groups[k];
+      return '<div class="dr"><span class="d">'+esc(k)+'</span><span class="tm"><span class="n" style="font-size:20px">'+esc(g[0])+'</span>'+(g[1]?'<span class="nx">'+esc(g[1])+'</span>':'')+'</span></div>'}).join('')+'</li>':'<li class="mut">Pas d\'horaires disponibles pour le moment.</li>';
     $('stopInfo').textContent='Mis à jour à '+new Date().toTimeString().substr(0,5)+(cfg.auto?' · auto':'');
   }).catch(function(e){$('stopInfo').textContent='';err($('depList'),e)});
 }
@@ -271,6 +277,8 @@ function openStop(s){
   show('stop');$('stopName').textContent=s.name;renderChips();updStar();
   loadDeps();stopTimer();if(cfg.auto)timer=setInterval(function(){if(!document.hidden)loadDeps()},60000);
 }
+function modeName(di){var m=(di.commercial_mode||di.physical_mode||'');return m==='Metro'?'Métro':m}
+function cleanDir(d){return String(d||'').replace(/\s*\([^)]*\)\s*$/,'')}
 function stopTimer(){if(timer){clearInterval(timer);timer=null}}
 function loadDeps(){
   if(cur.src==='c')return cLoadDeps();
@@ -288,10 +296,14 @@ function loadDeps(){
       if(groups[k].t.length<2)groups[k].t.push(x.stop_date_time);
     });
     order.sort(function(x,y){return groups[x].t[0].departure_date_time<groups[y].t[0].departure_date_time?-1:1});
-    $('depList').innerHTML=order.length?order.map(function(k){
-      var g=groups[k],a=g.t[0],m=mins(a.departure_date_time),next=g.t[1];
-      var rt=a.data_freshness==='realtime'?' <span class="rt" title="Temps réel">●</span>':'';
-      return '<li class="dep'+(m<=0?' now':'')+'">'+badge(g.di)+'<span class="t dir">'+esc(g.di.direction)+rt+'</span><span class="min">'+(m<=0?'À quai':m+'<span>min</span>')+'<small>'+(next?'puis '+Math.max(0,mins(next.departure_date_time))+' min':hhmm(a.departure_date_time))+'</small></span></li>';
+    var byLine={},lo=[];
+    order.forEach(function(k){var g=groups[k],c=g.di.code||'?';if(!byLine[c]){byLine[c]={di:g.di,rows:[]};lo.push(c)}byLine[c].rows.push(g)});
+    $('depList').innerHTML=lo.length?lo.map(function(c){var L=byLine[c];
+      return '<li class="lc"><div class="lh">'+badge(L.di)+'<b>'+esc(modeName(L.di))+'</b></div>'+L.rows.map(function(g){
+        var a=g.t[0],m=mins(a.departure_date_time),nx=g.t[1];
+        var live=a.data_freshness==='realtime'?'<span class="live" title="Temps réel"></span>':'';
+        return '<div class="dr"><span class="d">'+esc(cleanDir(g.di.direction))+'<small>'+live+(a.data_freshness==='realtime'?'Temps réel':'Horaire prévu')+' · '+hhmm(a.departure_date_time)+'</small></span><span class="tm">'+(m<=0?'<span class="n now">À quai</span>':'<span class="n">'+m+'<i>min</i></span>')+(nx?'<span class="nx">'+Math.max(0,mins(nx.departure_date_time))+' min</span>':'')+'</span></div>';
+      }).join('')+'</li>';
     }).join(''):'<li class="mut">Aucun départ prévu prochainement.</li>';
     var al=(d.disruptions||[]).filter(function(x){return x.status==='active'}).slice(0,3);
     $('stopAlerts').innerHTML=al.map(function(x){var m=(x.messages||[])[0];return '<div class="alert">'+esc(m?stripHtml(m.text):(x.cause||'Perturbation'))+'</div>'}).join('');
