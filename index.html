@@ -101,10 +101,10 @@ h2{font-size:18px;margin:16px 0 6px}
   <section id="v-set" class="hide">
     <h2>Source des données</h2>
     <select id="src">
-      <option value="c">API communautaire RATP (sans clé)</option>
-      <option value="p">PRIM Île-de-France Mobilités (clé gratuite)</option>
+      <option value="p">PRIM Île-de-France Mobilités (clé gratuite, recommandé)</option>
+      <option value="c">API communautaire RATP (sans clé, non maintenue)</option>
     </select>
-    <p class="mut">L'API communautaire (pgrimaud/horaires-ratp-api) ne demande rien mais n'est plus mise à jour depuis 2021. Si elle ne répond pas, passe sur PRIM.</p>
+    <p class="mut">L'API communautaire (pgrimaud/horaires-ratp-api) ne demande rien mais n'est plus mise à jour depuis 2021. Garde PRIM, plus fiable.</p>
     <h2>Clé API PRIM</h2>
     <p class="mut">Gratuite sur prim.iledefrance-mobilites.fr (compte → « Mon jeton d'API »). Elle reste uniquement sur ce téléphone.</p>
     <input id="key" placeholder="Colle ta clé ici">
@@ -126,7 +126,7 @@ function store(k,v){try{localStorage.setItem('quai_'+k,JSON.stringify(v))}catch(
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 
 var C_BASE='https://api-ratp.pierre-grimaud.fr/v4';
-var cfg={src:load('src','c'),key:load('key',''),base:load('base',DEF_BASE),auto:load('auto',false)};
+var cfg={src:load('src','p'),key:load('key',''),base:load('base',DEF_BASE),auto:load('auto',false)};
 function capi(path){
   return fetch(C_BASE+path,{headers:{Accept:'application/json'}}).then(function(r){
     if(!r.ok)throw new Error('API communautaire : erreur '+r.status+'. Essaie la source PRIM dans Réglages.');return r.json();

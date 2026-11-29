@@ -3,8 +3,8 @@
 Prochains passages en temps réel, infos trafic et arrêts favoris. Zéro librairie, ~20 Ko au total : ça tourne sur les vieux téléphones Android et iPhone.
 
 ## 0. Deux sources de données (au choix dans Réglages)
-- **API communautaire RATP** (par défaut, sans clé) : https://github.com/pgrimaud/horaires-ratp-api — Métro, RER, Tram, Bus, Noctilien. Plus mise à jour depuis 2021, et les horaires des RER C, D et E n'y marchent pas. Réservée à un usage perso, pas commercial.
-- **PRIM Île-de-France Mobilités** (clé gratuite) : la source officielle, plus fiable. Voir étape 1.
+- **API communautaire RATP** (sans clé, en secours) : https://github.com/pgrimaud/horaires-ratp-api — Métro, RER, Tram, Bus, Noctilien. Plus mise à jour depuis 2021, et les horaires des RER C, D et E n'y marchent pas. Réservée à un usage perso, pas commercial.
+- **PRIM Île-de-France Mobilités** (par défaut, clé gratuite) : la source officielle, plus fiable. Voir étape 1.
 
 ## 1. Avoir une clé API PRIM (gratuit, si tu choisis PRIM)
 1. Crée un compte sur https://prim.iledefrance-mobilites.fr
