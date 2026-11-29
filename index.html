@@ -594,6 +594,7 @@ html.oled[data-theme=dark]{--bg:#000;--card:#0c0e0d;--soft:#181b19;--line:#1c201
     <div class="card">
       <div class="field"><label class="sw"><span>Noir pur (écran OLED)<small>En mode sombre, fond 100 % noir : les pixels s'éteignent, ça économise la batterie.</small></span><input type="checkbox" id="oled"></label></div>
       <div class="field"><label class="sw"><span>Annonces vocales<small>Dans le suivi de trajet, Quai annonce à voix haute (dans tes écouteurs s'ils sont connectés). Le bouton 🔊 marche toujours.</small></span><input type="checkbox" id="voice"></label></div>
+      <div class="field"><label class="sw"><span>Favoris du moment en haut<small>Le matin « Boulot », le soir « Maison » passent en premier. Coupé automatiquement si tu réordonnes tes favoris à la main.</small></span><input type="checkbox" id="autoTop"></label></div>
       <div class="field"><div class="sw"><span>Taille du texte</span><select id="zoom" style="width:auto"><option value="1">Normale</option><option value="1.12">Grande</option><option value="1.25">Très grande</option></select></div></div>
     </div>
     <div class="sec">Sauvegarde</div>
@@ -902,7 +903,8 @@ function sidOf(f){if(!f.sid){f.sid=Math.random().toString(36).substr(2,6);store(
 /* le matin les favoris « matin » (ou nommés Boulot, Travail…) passent en haut, le soir ceux « soir » (Maison…) */
 function favWhen(f){if(f.when)return f.when;var l=String(f.label||'');return /boulot|travail|taf|bureau|job|[ée]cole|fac|lyc[ée]e|cr[eè]che/i.test(l)?'am':/maison|domicile|home|chez moi/i.test(l)?'pm':''}
 function dayPart(){var h=new Date().getHours();return h>=4&&h<12?'am':h>=15||h<4?'pm':''}
-function favOrder(){var dp=dayPart(),idx=favs.map(function(f,i){return i});if(!dp)return idx;return idx.sort(function(a,b){var sa=favWhen(favs[a])===dp?0:1,sb=favWhen(favs[b])===dp?0:1;return sa-sb||a-b})}
+function autoTop(){return load('autoTop',true)}
+function favOrder(){var dp=autoTop()?dayPart():'',idx=favs.map(function(f,i){return i});if(!dp)return idx;return idx.sort(function(a,b){var sa=favWhen(favs[a])===dp?0:1,sb=favWhen(favs[b])===dp?0:1;return sa-sb||a-b})}
 var favForce=false;
 function ecoOn(){return !!load('eco',false)||lowBat}
 function renderFavs(){
@@ -914,7 +916,7 @@ function renderFavs(){
   if(ordering){$('favBanner').innerHTML='';$('favCount').textContent='Maintiens et fais glisser';return renderOrder()}
   if(editing){$('favBanner').innerHTML='';return renderEdit()}
   favAlerts={};paintBanner();
-  var order=favOrder(),dp=dayPart();
+  var order=favOrder(),dp=autoTop()?dayPart():'';
   $('favList').innerHTML=order.map(function(i){var f=favs[i];
     var b=f.line?badge(f.line):(f.src==='c'?'<span class="l">'+esc(f.code)+'</span>':'');
     var tag=dp&&favWhen(f)===dp?'<span class="tag">'+(dp==='am'?'Ce matin':'Ce soir')+'</span>':'';
@@ -991,7 +993,7 @@ $('favList').addEventListener('click',function(e){
   var b=e.target.closest('button[data-a]');if(!b)return;var i=+b.getAttribute('data-i'),a=b.getAttribute('data-a'),f=favs[i];
   if(a==='link'){shareOrCopy(location.origin+location.pathname+'#fav-'+sidOf(f));toast('Lien copié : ouvre-le dans Chrome puis ⋮ → Ajouter à l\'écran d\'accueil');return}
   if(a==='del'){if(b.getAttribute('data-sure')){favs.splice(i,1)}else{b.setAttribute('data-sure','1');b.innerHTML=ico('trash')+'Confirmer';return}}
-  else{var j=a==='up'?i-1:i+1;if(j<0||j>=favs.length)return;favs[i]=favs[j];favs[j]=f}
+  else{var j=a==='up'?i-1:i+1;if(j<0||j>=favs.length)return;favs[i]=favs[j];favs[j]=f;if(autoTop()){store('autoTop',false);$('autoTop').checked=false}}
   store('favs',favs);if(!favs.length)editing=false;renderFavs();
 });
 function loadFavPreview(f,i){
@@ -1085,7 +1087,9 @@ function odEnd(){
   o.row.classList.remove('lift');o.row.style.cssText='';
   var order=[].slice.call($('ordList').querySelectorAll('.or')).map(function(x){return +x.getAttribute('data-i')});
   var changed=order.some(function(v,k){return v!==k});
-  if(changed){favs=order.map(function(k){return favs[k]});store('favs',favs);try{navigator.vibrate&&navigator.vibrate(10)}catch(x){}}
+  if(changed){favs=order.map(function(k){return favs[k]});store('favs',favs);try{navigator.vibrate&&navigator.vibrate(10)}catch(x){}
+    /* ordre choisi à la main : on coupe le tri automatique matin/soir pour qu'il ne le défasse pas */
+    if(autoTop()){store('autoTop',false);$('autoTop').checked=false;toast('Ordre enregistré. Le tri automatique matin/soir est coupé (Réglages pour le remettre).')}}
   renderOrder();
 }
 document.addEventListener('pointerup',function(e){if(od&&e.pointerId===od.id)odEnd()});
@@ -1853,6 +1857,7 @@ try{navigator.getBattery&&navigator.getBattery().then(function(b){
 })}catch(x){}
 $('oled').addEventListener('change',function(){store('oled',$('oled').checked);applyOled()});
 $('voice').checked=load('voice',true);$('voice').addEventListener('change',function(){store('voice',$('voice').checked);if($('voice').checked)say('Annonces vocales activées.')});
+$('autoTop').checked=autoTop();$('autoTop').addEventListener('change',function(){store('autoTop',$('autoTop').checked)});
 function applyZoom(){var z=+load('zoom',1)||1;try{document.body.style.zoom=z===1?'':z}catch(e){}$('zoom').value=String(z)}
 $('zoom').addEventListener('change',function(){store('zoom',+$('zoom').value);applyZoom()});
 function b64e(t){return btoa(unescape(encodeURIComponent(t)))}
