@@ -14,7 +14,7 @@ Prochains passages en temps réel, infos trafic et arrêts favoris. Zéro librai
 - **Sauvegarde** des favoris et trajets par code, **taille du texte** réglable
 - **Pars dans X min** selon ton temps de marche, **retards**, **trains supprimés** et **numéro de voie**
 - **Arrêts desservis** par un train (touche un départ), **suivi de trajet** avec vibration avant de descendre
-- **Mode Ordre** : glisser-déposer des favoris (la ligne suit le doigt, emplacement visible, défilement automatique)
+- **Mode Ordre** : glisser-déposer des favoris et bouton 👁 pour **masquer** un favori sans le supprimer (0 requête tant qu'il est masqué) ; (la ligne suit le doigt, emplacement visible, défilement automatique)
 - **Appui long** sur un favori ou un trajet enregistré pour le modifier ; **plusieurs sens** par favori
 - **Horloge recalée** sur l'heure du serveur, départ (RER/trains) ou arrivée (métro/bus/tram) comme sur les écrans
 - **Position dans le train** (voiture conseillée pour la sortie ou la correspondance) d'après les données RATP « Positionnement dans la rame » (Licence Ouverte 2.0), fichier `rame.json`
