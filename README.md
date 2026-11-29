@@ -1,0 +1,42 @@
+# Quai — l'app transports légère pour l'Île-de-France
+
+Prochains passages en temps réel, infos trafic et arrêts favoris. Zéro librairie, ~20 Ko au total : ça tourne sur les vieux téléphones Android et iPhone.
+
+## 0. Deux sources de données (au choix dans Réglages)
+- **API communautaire RATP** (par défaut, sans clé) : https://github.com/pgrimaud/horaires-ratp-api — Métro, RER, Tram, Bus, Noctilien. Plus mise à jour depuis 2021, et les horaires des RER C, D et E n'y marchent pas. Réservée à un usage perso, pas commercial.
+- **PRIM Île-de-France Mobilités** (clé gratuite) : la source officielle, plus fiable. Voir étape 1.
+
+## 1. Avoir une clé API PRIM (gratuit, si tu choisis PRIM)
+1. Crée un compte sur https://prim.iledefrance-mobilites.fr
+2. Abonne-toi à ces deux API :
+   - **Calculateur Île-de-France Mobilités – Accès générique (Navitia)** → recherche d'arrêts + prochains passages
+   - **Île-de-France Mobilités – Messages Info Trafic** → onglet Trafic
+3. Va dans ton compte → « Mon jeton d'API » et copie la clé.
+
+Quota gratuit : environ 1 000 requêtes par jour. L'actualisation auto (1 par minute) est désactivée par défaut pour l'économiser.
+
+## 2. Mettre l'app en ligne (GitHub Pages, gratuit)
+1. Crée un dépôt GitHub, par exemple `quai`.
+2. Envoie-y `index.html`, `manifest.webmanifest`, `sw.js`, `icon.svg`.
+3. Settings → Pages → Source : branche `main`, dossier `/ (root)`.
+4. Ouvre `https://<ton-pseudo>.github.io/quai/` sur le téléphone.
+5. Menu du navigateur → « Ajouter à l'écran d'accueil ».
+
+Au premier lancement, l'app ouvre Réglages : colle ta clé et touche Enregistrer.
+
+## 3. Si les horaires ne chargent pas (« Réseau indisponible »)
+Certains navigateurs bloquent les appels directs à l'API (CORS). Dans ce cas :
+1. Crée un Worker sur https://dash.cloudflare.com (Workers & Pages → Create → Hello World).
+2. Remplace le code par celui de `proxy-worker.js` et déploie.
+3. Dans Quai → Réglages → Adresse de l'API, mets `https://<ton-worker>.workers.dev`.
+
+## Fichiers
+| Fichier | Rôle |
+|---|---|
+| index.html | Toute l'app (HTML + CSS + JS) |
+| manifest.webmanifest | Permet l'installation sur l'écran d'accueil |
+| sw.js | Garde l'interface en cache (pas les horaires) |
+| icon.svg | Icône |
+| proxy-worker.js | Relais optionnel, à mettre sur Cloudflare |
+
+Données : Île-de-France Mobilités (PRIM). Quai n'est pas une app officielle de la RATP ni d'IDFM.

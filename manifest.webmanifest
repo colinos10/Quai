@@ -1,0 +1,13 @@
+{
+  "name": "Quai",
+  "short_name": "Quai",
+  "description": "Prochains passages, trafic et arrêts favoris en Île-de-France, version légère.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0d3b2e",
+  "theme_color": "#0d3b2e",
+  "lang": "fr",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

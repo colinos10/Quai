@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0d3b2e">
+<title>Quai</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+/* Quai : version lite, polices système, zéro librairie, zéro image lourde */
+:root{--bg:#fff;--ink:#111;--mut:#666;--line:#e3e3e3;--brand:#0d3b2e;--acc:#ffcc00;--warn:#b42318;--card:#f6f6f4}
+@media(prefers-color-scheme:dark){:root{--bg:#121212;--ink:#eee;--mut:#9a9a9a;--line:#2a2a2a;--card:#1c1c1c}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,Roboto,Arial,sans-serif}
+header{background:var(--brand);color:#fff;padding:12px 16px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:2}
+header h1{font-size:20px;margin:0;flex:1}
+header small{opacity:.75;font-size:13px}
+nav{display:flex;border-bottom:1px solid var(--line);background:var(--bg);position:sticky;top:48px;z-index:2}
+nav button{flex:1;border:0;background:none;color:var(--mut);padding:12px 4px;font-size:15px;border-bottom:3px solid transparent}
+nav button.on{color:var(--ink);border-color:var(--acc);font-weight:600}
+main{padding:12px 16px 40px;max-width:640px;margin:0 auto}
+input,select{width:100%;font-size:16px;padding:11px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+button.b{font-size:15px;padding:10px 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-height:44px}
+button.p{background:var(--brand);color:#fff;border-color:var(--brand)}
+.row{display:flex;gap:8px;align-items:center}
+.list{list-style:none;margin:12px 0;padding:0}
+.list li{border-bottom:1px solid var(--line);padding:12px 2px;display:flex;align-items:center;gap:10px}
+.list li .t{flex:1}
+.list li:active{background:var(--card)}
+.l{display:inline-block;min-width:34px;text-align:center;font-weight:700;font-size:14px;padding:3px 6px;border-radius:5px;background:#888;color:#fff}
+.dir{font-size:15px}
+.min{font-weight:700;font-size:18px;white-space:nowrap;text-align:right}
+.min small{display:block;font-weight:400;font-size:13px;color:var(--mut)}
+.mut{color:var(--mut);font-size:14px}
+.star{border:0;background:none;font-size:24px;color:var(--acc);padding:4px 8px;min-width:44px;min-height:44px}
+.alert{background:#fdecea;color:#5a1610;border-left:4px solid var(--warn);padding:10px 12px;border-radius:6px;margin:8px 0;font-size:14px}
+@media(prefers-color-scheme:dark){.alert{background:#3a1512;color:#f6d5d1}}
+.ok{border-left-color:#2e7d32;background:#e8f5e9;color:#123d14}
+@media(prefers-color-scheme:dark){.ok{background:#14301a;color:#cfe9d1}}
+h2{font-size:18px;margin:16px 0 6px}
+.hide{display:none}
+.rt{color:#2e7d32}
+</style>
+</head>
+<body>
+<header><h1>Quai</h1><small id="clock"></small></header>
+<nav>
+  <button data-v="fav" class="on">Favoris</button>
+  <button data-v="search">Chercher</button>
+  <button data-v="traffic">Trafic</button>
+  <button data-v="set">Réglages</button>
+</nav>
+<main>
+  <section id="v-fav">
+    <ul class="list" id="favList"></ul>
+    <p class="mut" id="favEmpty">Aucun arrêt favori. Va dans « Chercher », ouvre un arrêt et touche ☆.</p>
+  </section>
+
+  <section id="v-search" class="hide">
+    <div id="pSearch">
+      <form id="sForm" class="row"><input id="q" placeholder="Nom d'arrêt ou de gare" autocomplete="off"><button class="b p">OK</button></form>
+      <ul class="list" id="sList"></ul>
+    </div>
+    <div id="cSearch" class="hide">
+      <div class="row">
+        <select id="cType">
+          <option value="metros">Métro</option><option value="rers">RER</option><option value="tramways">Tram</option>
+          <option value="buses">Bus</option><option value="noctiliens">Noctilien</option>
+        </select>
+      </div>
+      <p class="mut" id="cPath" style="margin:10px 0 6px"></p>
+      <input id="cFilter" placeholder="Filtrer (ligne ou station)" autocomplete="off">
+      <ul class="list" id="cList"></ul>
+    </div>
+  </section>
+
+  <section id="v-stop" class="hide">
+    <div class="row"><button class="b" id="back">← Retour</button><div class="t" style="flex:1"></div><button class="star" id="favBtn" aria-label="Favori">☆</button></div>
+    <h2 id="stopName"></h2>
+    <p class="mut" id="stopInfo"></p>
+    <div id="stopAlerts"></div>
+    <ul class="list" id="depList"></ul>
+    <button class="b" id="refresh">Actualiser</button>
+  </section>
+
+  <section id="v-traffic" class="hide">
+    <div class="row">
+      <select id="mode">
+        <option value="physical_mode:Metro">Métro</option>
+        <option value="physical_mode:RapidTransit">RER</option>
+        <option value="physical_mode:LocalTrain">Transilien</option>
+        <option value="physical_mode:Tramway">Tram</option>
+        <option value="physical_mode:Bus">Bus</option>
+      </select>
+      <button class="b p" id="tGo">Voir</button>
+    </div>
+    <div id="tList"></div>
+  </section>
+
+  <section id="v-set" class="hide">
+    <h2>Source des données</h2>
+    <select id="src">
+      <option value="c">API communautaire RATP (sans clé)</option>
+      <option value="p">PRIM Île-de-France Mobilités (clé gratuite)</option>
+    </select>
+    <p class="mut">L'API communautaire (pgrimaud/horaires-ratp-api) ne demande rien mais n'est plus mise à jour depuis 2021. Si elle ne répond pas, passe sur PRIM.</p>
+    <h2>Clé API PRIM</h2>
+    <p class="mut">Gratuite sur prim.iledefrance-mobilites.fr (compte → « Mon jeton d'API »). Elle reste uniquement sur ce téléphone.</p>
+    <input id="key" placeholder="Colle ta clé ici">
+    <h2>Adresse de l'API</h2>
+    <p class="mut">Laisse par défaut. Si les requêtes sont bloquées, mets l'adresse de ton relais (voir README).</p>
+    <input id="base">
+    <p><button class="b p" id="save">Enregistrer</button> <span class="mut" id="saved"></span></p>
+    <h2>Économie</h2>
+    <label class="row mut"><input type="checkbox" id="auto" style="width:auto"> Actualiser tout seul chaque minute</label>
+  </section>
+</main>
+
+<script>
+(function(){
+var DEF_BASE='https://prim.iledefrance-mobilites.fr/marketplace/v2/navitia';
+var $=function(id){return document.getElementById(id)};
+function load(k,d){try{var v=localStorage.getItem('quai_'+k);return v===null?d:JSON.parse(v)}catch(e){return d}}
+function store(k,v){try{localStorage.setItem('quai_'+k,JSON.stringify(v))}catch(e){}}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+
+var C_BASE='https://api-ratp.pierre-grimaud.fr/v4';
+var cfg={src:load('src','c'),key:load('key',''),base:load('base',DEF_BASE),auto:load('auto',false)};
+function capi(path){
+  return fetch(C_BASE+path,{headers:{Accept:'application/json'}}).then(function(r){
+    if(!r.ok)throw new Error('API communautaire : erreur '+r.status+'. Essaie la source PRIM dans Réglages.');return r.json();
+  },function(){throw new Error('API communautaire injoignable. Passe sur PRIM dans Réglages.')});
+}
+var favs=load('favs',[]);
+var cur=null,timer=null,lastView='fav';
+
+function api(path){
+  if(!cfg.key)return Promise.reject(new Error('Ajoute ta clé API dans Réglages.'));
+  return fetch(cfg.base.replace(/\/$/,'')+path,{headers:{apikey:cfg.key,Accept:'application/json'}})
+    .then(function(r){if(r.status===401||r.status===403)throw new Error('Clé refusée ('+r.status+'). Vérifie-la et ton abonnement à l\'API.');if(r.status===429)throw new Error('Quota du jour atteint.');if(!r.ok)throw new Error('Erreur '+r.status);return r.json()});
+}
+function err(el,e){el.innerHTML='<div class="alert">'+esc(e.message||'Réseau indisponible')+'</div>'}
+
+/* navigation */
+function show(v){
+  ['fav','search','stop','traffic','set'].forEach(function(x){$('v-'+x).className=x===v?'':'hide'});
+  var bs=document.querySelectorAll('nav button');
+  for(var i=0;i<bs.length;i++)bs[i].className=bs[i].getAttribute('data-v')===v?'on':'';
+  if(v!=='stop'){lastView=v;stopTimer()}
+  if(v==='fav')renderFavs();
+  if(v==='search'){$('pSearch').className=cfg.src==='p'?'':'hide';$('cSearch').className=cfg.src==='c'?'':'hide';if(cfg.src==='c'&&!cLines.length)cLoadLines()}
+}
+
+/* recherche — API communautaire : mode → ligne → station */
+var cLines=[],cStations=[],cLine=null;
+var TNAME={metros:'Métro',rers:'RER',tramways:'Tram',buses:'Bus',noctiliens:'Noctilien'};
+function cLoadLines(){
+  cLine=null;$('cFilter').value='';$('cPath').textContent='Choisis une ligne';
+  $('cList').innerHTML='<li class="mut">Chargement…</li>';
+  capi('/lines/'+$('cType').value).then(function(d){
+    var r=d.result||{};cLines=r[$('cType').value]||[];cRender();
+  }).catch(function(e){cLines=[];err($('cList'),e)});
+}
+function cRender(){
+  var f=$('cFilter').value.trim().toLowerCase(),t=$('cType').value;
+  if(!cLine){
+    var ls=cLines.filter(function(l){return !f||String(l.code).toLowerCase().indexOf(f)===0||String(l.name).toLowerCase().indexOf(f)>=0}).slice(0,80);
+    $('cList').innerHTML=ls.map(function(l){return '<li data-l="'+esc(l.code)+'"><span class="l">'+esc(l.code)+'</span><span class="t">'+esc(l.directions||l.name)+'</span><span class="mut">›</span></li>'}).join('')||'<li class="mut">Aucune ligne.</li>';
+  }else{
+    var ss=cStations.filter(function(s){return !f||s.name.toLowerCase().indexOf(f)>=0});
+    $('cList').innerHTML='<li data-back="1" class="mut">← Toutes les lignes</li>'+ss.map(function(s,i){return '<li data-s="'+cStations.indexOf(s)+'"><span class="t">'+esc(s.name)+'</span><span class="mut">›</span></li>'}).join('');
+  }
+}
+$('cType').addEventListener('change',cLoadLines);
+$('cFilter').addEventListener('input',cRender);
+$('cList').addEventListener('click',function(e){
+  var li=e.target.closest('li');if(!li)return;var t=$('cType').value;
+  if(li.hasAttribute('data-back')){cLine=null;$('cFilter').value='';$('cPath').textContent='Choisis une ligne';cRender();return}
+  if(li.hasAttribute('data-l')){
+    cLine=li.getAttribute('data-l');$('cFilter').value='';$('cPath').textContent=TNAME[t]+' '+cLine+' · choisis ta station';
+    $('cList').innerHTML='<li class="mut">Chargement…</li>';
+    capi('/stations/'+t+'/'+encodeURIComponent(cLine)).then(function(d){cStations=(d.result||{}).stations||[];cRender()}).catch(function(e){err($('cList'),e)});
+    return;
+  }
+  if(li.hasAttribute('data-s')){
+    var s=cStations[+li.getAttribute('data-s')];
+    openStop({src:'c',type:t,code:cLine,slug:s.slug,id:'c:'+t+':'+cLine+':'+s.slug,name:TNAME[t]+' '+cLine+' · '+s.name});
+  }
+});
+function cLoadDeps(){
+  $('stopInfo').textContent='Chargement…';$('stopAlerts').innerHTML='';
+  capi('/schedules/'+cur.type+'/'+encodeURIComponent(cur.code)+'/'+encodeURIComponent(cur.slug)+'/A+R').then(function(d){
+    var groups={},order=[];
+    ((d.result||{}).schedules||[]).forEach(function(x){var k=x.destination||'';if(!groups[k]){groups[k]=[];order.push(k)}if(groups[k].length<2)groups[k].push(x.message)});
+    $('depList').innerHTML=order.length?order.map(function(k){var g=groups[k];
+      return '<li><span class="l">'+esc(cur.code)+'</span><span class="t dir">'+esc(k)+'</span><span class="min">'+esc(g[0])+(g[1]?'<small>puis '+esc(g[1])+'</small>':'')+'</span></li>'}).join(''):'<li class="mut">Pas d\'horaires disponibles pour le moment.</li>';
+    $('stopInfo').textContent='Mis à jour à '+new Date().toTimeString().substr(0,5)+(cfg.auto?' · auto':'');
+  }).catch(function(e){$('stopInfo').textContent='';err($('depList'),e)});
+}
+function cTraffic(){
+  var el=$('tList'),map={'physical_mode:Metro':'metros','physical_mode:RapidTransit':'rers','physical_mode:Tramway':'tramways'},k=map[$('mode').value];
+  if(!k){el.innerHTML='<div class="alert">L\'API communautaire ne donne le trafic que pour Métro, RER et Tram. Pour le reste, passe sur PRIM.</div>';return}
+  el.innerHTML='<p class="mut">Chargement…</p>';
+  capi('/traffic').then(function(d){
+    var ls=(d.result||{})[k]||[];
+    el.innerHTML=ls.map(function(l){var ok=l.slug==='normal';
+      return '<div class="alert'+(ok?' ok':'')+'"><span class="l">'+esc(l.line)+'</span> <b>'+esc(l.title||'')+'</b>'+(ok?'':'<p>'+esc(l.message||'')+'</p>')+'</div>'}).join('')||'<p class="mut">Aucune donnée.</p>';
+  }).catch(function(e){err(el,e)});
+}
+document.querySelector('nav').addEventListener('click',function(e){var v=e.target.getAttribute('data-v');if(v)show(v)});
+
+/* favoris */
+function renderFavs(){
+  $('favList').innerHTML=favs.map(function(f,i){return '<li data-i="'+i+'"><span class="t">'+esc(f.name)+'</span><span class="mut">›</span></li>'}).join('');
+  $('favEmpty').style.display=favs.length?'none':'';
+}
+$('favList').addEventListener('click',function(e){var li=e.target.closest('li');if(li)openStop(favs[+li.getAttribute('data-i')])});
+function isFav(id){for(var i=0;i<favs.length;i++)if(favs[i].id===id)return i;return -1}
+$('favBtn').addEventListener('click',function(){
+  var i=isFav(cur.id);if(i>=0)favs.splice(i,1);else favs.push(cur);
+  store('favs',favs);$('favBtn').textContent=isFav(cur.id)>=0?'★':'☆';
+});
+
+/* recherche */
+var results=[];
+$('sForm').addEventListener('submit',function(e){
+  e.preventDefault();var q=$('q').value.trim();if(q.length<2)return;
+  $('sList').innerHTML='<li class="mut">Recherche…</li>';
+  api('/places?q='+encodeURIComponent(q)+'&type[]=stop_area&count=10&disable_geojson=true').then(function(d){
+    results=(d.places||[]).map(function(p){return{src:'p',id:p.id,name:p.name}});
+    $('sList').innerHTML=results.length?results.map(function(p,i){return '<li data-i="'+i+'"><span class="t">'+esc(p.name)+'</span><span class="mut">›</span></li>'}).join(''):'<li class="mut">Aucun arrêt trouvé.</li>';
+  }).catch(function(e){err($('sList'),e)});
+});
+$('sList').addEventListener('click',function(e){var li=e.target.closest('li');if(li&&li.hasAttribute('data-i'))openStop(results[+li.getAttribute('data-i')])});
+
+/* prochains passages */
+function parseNav(s){return new Date(+s.substr(0,4),+s.substr(4,2)-1,+s.substr(6,2),+s.substr(9,2),+s.substr(11,2),+s.substr(13,2))}
+function mins(s){return Math.round((parseNav(s)-Date.now())/60000)}
+function hhmm(s){return s.substr(9,2)+':'+s.substr(11,2)}
+function badge(di){var bg=di.color?'#'+di.color:'#888',fg=di.text_color?'#'+di.text_color:'#fff';return '<span class="l" style="background:'+esc(bg)+';color:'+esc(fg)+'">'+esc(di.code||di.commercial_mode||'?')+'</span>'}
+
+function openStop(s){
+  cur=s;show('stop');
+  $('stopName').textContent=s.name;$('favBtn').textContent=isFav(s.id)>=0?'★':'☆';
+  loadDeps();stopTimer();if(cfg.auto)timer=setInterval(function(){if(!document.hidden)loadDeps()},60000);
+}
+function stopTimer(){if(timer){clearInterval(timer);timer=null}}
+function loadDeps(){
+  if(cur.src==='c')return cLoadDeps();
+  $('stopInfo').textContent='Chargement…';
+  api('/stop_areas/'+encodeURIComponent(cur.id)+'/departures?count=30&data_freshness=realtime&disable_geojson=true').then(function(d){
+    var groups={},order=[];
+    (d.departures||[]).forEach(function(x){
+      var di=x.display_informations||{},k=(di.code||'')+'|'+(di.direction||'');
+      if(!groups[k]){groups[k]={di:di,t:[]};order.push(k)}
+      if(groups[k].t.length<2)groups[k].t.push(x.stop_date_time);
+    });
+    $('depList').innerHTML=order.length?order.map(function(k){
+      var g=groups[k],a=g.t[0],m=mins(a.departure_date_time),next=g.t[1];
+      var rt=a.data_freshness==='realtime'?' <span class="rt" title="Temps réel">●</span>':'';
+      return '<li>'+badge(g.di)+'<span class="t dir">'+esc(g.di.direction)+rt+'</span><span class="min">'+(m<=0?'À quai':m+' min')+'<small>'+(next?'puis '+Math.max(0,mins(next.departure_date_time))+' min':hhmm(a.departure_date_time))+'</small></span></li>';
+    }).join(''):'<li class="mut">Aucun départ prévu prochainement.</li>';
+    var al=(d.disruptions||[]).filter(function(x){return x.status==='active'}).slice(0,3);
+    $('stopAlerts').innerHTML=al.map(function(x){var m=(x.messages||[])[0];return '<div class="alert">'+esc(m?stripHtml(m.text):(x.cause||'Perturbation'))+'</div>'}).join('');
+    $('stopInfo').textContent='Mis à jour à '+new Date().toTimeString().substr(0,5)+(cfg.auto?' · auto':'');
+  }).catch(function(e){$('stopInfo').textContent='';err($('depList'),e)});
+}
+$('refresh').addEventListener('click',loadDeps);
+$('back').addEventListener('click',function(){show(lastView)});
+function stripHtml(s){var d=document.createElement('div');d.innerHTML=String(s).replace(/<script[\s\S]*?<\/script>/gi,'');return (d.textContent||'').replace(/\s+/g,' ').trim().substr(0,400)}
+
+/* trafic */
+$('tGo').addEventListener('click',function(){
+  if(cfg.src==='c')return cTraffic();
+  var el=$('tList');el.innerHTML='<p class="mut">Chargement…</p>';
+  api('/line_reports/physical_modes/'+encodeURIComponent($('mode').value)+'/line_reports?count=100&disable_geojson=true').then(function(d){
+    var dis={};(d.disruptions||[]).forEach(function(x){dis[x.id]=x});
+    var now=Date.now(),rows=[];
+    (d.line_reports||[]).forEach(function(r){
+      var ln=r.line||{},msgs=[];
+      (ln.links||[]).forEach(function(l){var x=dis[l.id];if(x&&x.status==='active'){var m=(x.messages||[])[0];msgs.push(m?stripHtml(m.text):'Perturbation')}});
+      if(msgs.length)rows.push('<div class="alert"><p>'+badge({code:ln.code,color:ln.color,text_color:ln.text_color})+' <b>'+esc(ln.name||'')+'</b></p>'+msgs.slice(0,2).map(function(m){return '<p>'+esc(m)+'</p>'}).join('')+'</div>');
+    });
+    el.innerHTML=rows.length?rows.join(''):'<div class="alert ok">Trafic normal sur ce mode (aucune perturbation active).</div>';
+  }).catch(function(e){err(el,e)});
+});
+
+/* réglages */
+$('src').value=cfg.src;$('key').value=cfg.key;$('base').value=cfg.base;$('auto').checked=cfg.auto;
+$('save').addEventListener('click',function(){
+  cfg.src=$('src').value;cLines=[];cfg.key=$('key').value.trim();cfg.base=$('base').value.trim()||DEF_BASE;cfg.auto=$('auto').checked;
+  store('src',cfg.src);store('key',cfg.key);store('base',cfg.base);store('auto',cfg.auto);
+  $('saved').textContent='Enregistré ✓';setTimeout(function(){$('saved').textContent=''},2000);
+});
+
+/* horloge */
+function tick(){$('clock').textContent=new Date().toTimeString().substr(0,5)}
+tick();setInterval(tick,30000);
+
+if(cfg.src==='p'&&!cfg.key)show('set');else renderFavs();
+if('serviceWorker' in navigator){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
+})();
+</script>
+</body>
+</html>
