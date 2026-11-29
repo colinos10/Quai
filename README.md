@@ -9,6 +9,9 @@ Prochains passages en temps réel, infos trafic et arrêts favoris. Zéro librai
 - **Station** : prochains passages par ligne, terminus modifié, premier/dernier passage, tous les horaires du jour, ascenseurs et escalators
 - **Trafic** : état de toutes les lignes, gravité, tronçon, période, cause, travaux à venir
 - **Hors ligne** : derniers horaires connus affichés sans réseau
+- **Minutes en direct** sans requête, **alerte dernier métro** le soir
+- **Favori selon l'heure** (Boulot le matin, Maison le soir), **partage** d'un trajet
+- **Sauvegarde** des favoris et trajets par code, **taille du texte** réglable
 
 ## Économie de quota et de batterie
 - Réponses gardées en cache (départs 30 s, trafic 2 min, recherche 7 jours, premier/dernier passage jusqu'à 4 h)
