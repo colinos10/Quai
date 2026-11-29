@@ -409,6 +409,20 @@ html.oled[data-theme=dark]{--bg:#000;--card:#0c0e0d;--soft:#181b19;--line:#1c201
 /* hors connexion */
 .netpill{flex:none;font-size:12px;font-weight:800;color:#fff;background:#6b7280;border-radius:999px;padding:5px 10px}
 .top.sub .netpill{order:3}
+
+/* cartes */
+.msheet{position:fixed;inset:0;z-index:25;background:var(--bg);display:flex;flex-direction:column}
+.mtop{display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;background:var(--bg);border-bottom:1px solid var(--line)}
+.mtop button{width:44px;height:44px;border:0;border-radius:50%;background:var(--card);color:var(--ink);display:grid;place-items:center;flex:none}
+.mtop button svg{width:22px;height:22px}
+.mtop div{min-width:0}.mtop b{display:block;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mtop small{display:block;font-size:13px;color:var(--mut)}
+#mapBox{flex:1;min-height:0;background:var(--soft)}
+.mtip{font:700 12px system-ui,sans-serif;border-radius:8px;padding:3px 7px}
+.mapn{float:right;display:inline-flex;align-items:center;gap:5px;border:0;background:var(--card);color:var(--ink);border-radius:999px;padding:4px 10px;font-weight:700;font-size:12px;box-shadow:var(--shadow)}
+.mapn svg{width:14px;height:14px;color:var(--acc)}
+.mapl{display:flex;align-items:center;gap:8px;border:0;background:none;color:var(--acc);font-weight:800;font-size:15px;height:40px;padding:0 4px;margin:0 0 8px}
+.mapl svg{width:18px;height:18px}
+.svr .fw{flex:1.4;margin:0 0 8px}
 </style>
 </head>
 <body>
@@ -437,6 +451,7 @@ html.oled[data-theme=dark]{--bg:#000;--card:#0c0e0d;--soft:#181b19;--line:#1c201
   <symbol id="i-spk" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 9.5a3.5 3.5 0 0 1 0 5"/></g></symbol>
   <symbol id="i-spk-on" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16.5 9.5a3.5 3.5 0 0 1 0 5M19 7a7 7 0 0 1 0 10"/></g></symbol>
   <symbol id="i-mic" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></g></symbol>
+  <symbol id="i-map" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></g></symbol>
   <symbol id="i-ok" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.8 2.8L16.5 9.5"/></g></symbol>
 </svg>
 
@@ -516,6 +531,7 @@ html.oled[data-theme=dark]{--bg:#000;--card:#0c0e0d;--soft:#181b19;--line:#1c201
   <!-- LIGNE -->
   <section id="v-line" class="hide">
     <div class="seg" id="lnDirs"></div>
+    <button class="mapl" id="lnMap"><svg><use href="#i-map"/></svg>Voir sur la carte</button>
     <div id="lnAlerts"></div>
     <div class="card ln" id="lnPlan"></div>
     <p class="note">Plan généré à partir des données Île-de-France Mobilités, toujours à jour. Touche une station pour voir ses horaires.</p>
@@ -586,6 +602,7 @@ html.oled[data-theme=dark]{--bg:#000;--card:#0c0e0d;--soft:#181b19;--line:#1c201
 </main>
 
 <div class="toast" id="toast"></div>
+<div class="msheet hide" id="mapSheet"><div class="mtop"><button id="mClose" aria-label="Fermer la carte"><svg><use href="#i-back"/></svg></button><div><b id="mTitle"></b><small id="mInfo"></small></div></div><div id="mapBox"></div></div>
 <div class="quai hide" id="quai"><div class="qtop"><div id="qHead"></div><button id="qSay" aria-label="Annoncer"><svg><use href="#i-spk"/></svg></button><button id="qClose" aria-label="Fermer">✕</button></div><div class="qdirs" id="qDirs"></div><div id="qBody"></div></div>
 <nav class="tabs" id="tabs">
   <button data-v="fav" class="on"><span class="ic"><svg><use href="#i-star"/></svg></span>Favoris</button>
@@ -1020,6 +1037,7 @@ function doSearch(){
 }
 $('sForm').addEventListener('submit',function(e){e.preventDefault();$('q').blur();doSearch()});
 $('q').addEventListener('input',function(){clearTimeout(sT);sT=setTimeout(doSearch,700)});
+document.addEventListener('click',function(e){if(!e.target.closest('.mapn'))return;showMap({title:'Près de moi',pts:results.filter(function(r){return r.c}).map(function(r){return{lat:r.c.lat,lon:r.c.lon,label:cleanDir(r.name),id:r.id,name:r.name}}),info:'Touche une station pour voir ses horaires'})});
 $('sList').addEventListener('click',function(e){var b=e.target.closest('.res');if(b)openStop(results[+b.getAttribute('data-i')])});
 
 /* ---------- près de moi : GPS basse précision (moins de batterie), position réutilisée 5 min ---------- */
@@ -1041,8 +1059,8 @@ $('nearBtn').addEventListener('click',function(){
     var lon=(+pos.lon).toFixed(3),lat=(+pos.lat).toFixed(3);
     return cached(api,'/coord/'+lon+';'+lat+'/places_nearby?type[]=stop_area&distance=800&count=12&depth=0&disable_geojson=true&disable_disruption=true',DAY,true);
   }).then(function(d){
-    results=(d.places_nearby||[]).map(function(p){return{src:'p',id:p.id,name:p.name,city:fmtDist(+p.distance||0)}});
-    $('sHead').textContent=results.length?'Stations à moins de 800 m':'Aucune station à moins de 800 m';
+    results=(d.places_nearby||[]).map(function(p){var c=coordOf(p);return{src:'p',id:p.id,name:p.name,city:fmtDist(+p.distance||0),c:c}});
+    $('sHead').innerHTML=results.length?'Stations à moins de 800 m <button class="mapn">'+ico('map')+'Carte</button>':'Aucune station à moins de 800 m';
     $('sList').innerHTML=results.map(function(p,i){return '<button class="res" data-i="'+i+'"><span class="pin">'+ico('loc')+'</span><span><b>'+esc(cleanDir(p.name))+'</b><small>'+esc(p.city)+' à pied</small></span>'+ico('next')+'</button>'}).join('');
   }).catch(function(e){$('sHead').textContent='';$('sList').innerHTML=errBox(e)});
 });
@@ -1132,6 +1150,7 @@ function shareOrCopy(txt){
   toast(txt);
 }
 $('tRes').addEventListener('click',function(e){
+  var mj=e.target.closest('.mapj');if(mj){e.preventDefault();journeyMap(lastJs[+mj.getAttribute('data-j')]);return}
   var sh=e.target.closest('.sh');if(sh){e.preventDefault();shareOrCopy(shareText(lastJs[+sh.getAttribute('data-j')]));return}
   var fw=e.target.closest('.fw');if(fw){e.preventDefault();startFollow(lastJs[+fw.getAttribute('data-j')]);return}
   var av=e.target.closest('.avd');if(av){e.preventDefault();var id=av.getAttribute('data-id');if(!avoid.some(function(a){return a.id===id}))avoid.push({id:id,code:av.getAttribute('data-c'),color:av.getAttribute('data-co'),text_color:av.getAttribute('data-tc')});curVia=null;findTrip();return}
@@ -1206,7 +1225,7 @@ function paintJourneys(js,age){
       }).join('');
       var isSaved=savedIdx(trip.from,trip.to,viaOf(j))>=0,usual=vk&&viaKey(viaOf(j))===vk;
       return '<details class="card jr'+(usual?' usual':'')+'"'+(ix?'':' open')+'><summary>'+(usual?'<span class="ut">'+ico('star')+'Ton trajet habituel</span>':'')+'<div class="jt"><span class="big">'+hhmm(j.departure_date_time)+' → '+hhmm(j.arrival_date_time)+'</span><span class="dd">'+dur(j.duration)+'</span></div><div class="jc">'+chain+'</div><small class="mut">'+(pts.length<2?'Direct':(pts.length-1)+' correspondance'+(pts.length>2?'s':''))+(j.durations&&j.durations.walking?' · '+dur(j.durations.walking)+' à pied':'')+'</small></summary><div class="steps">'+steps+
-        '<div class="svr"><button class="sv'+(isSaved?' on':'')+'" data-j="'+ix+'">'+ico(isSaved?'star':'star-o')+(isSaved?'Enregistré':'Enregistrer')+'</button><button class="sh" data-j="'+ix+'">'+ico('share')+'Partager</button></div><button class="fw" data-j="'+ix+'">'+ico('route')+'Suivre ce trajet</button></div></details>';
+        '<div class="svr"><button class="sv'+(isSaved?' on':'')+'" data-j="'+ix+'">'+ico(isSaved?'star':'star-o')+(isSaved?'Enregistré':'Enregistrer')+'</button><button class="sh" data-j="'+ix+'">'+ico('share')+'Partager</button></div><div class="svr"><button class="fw" data-j="'+ix+'">'+ico('route')+'Suivre ce trajet</button><button class="sh mapj" data-j="'+ix+'">'+ico('map')+'Carte</button></div></div></details>';
     }).join('')+(age?'<p class="note">Hors ligne · résultat '+ageTxt(age)+'</p>':'');
 }
 
@@ -1488,6 +1507,60 @@ function paintNet(){var off=navigator.onLine===false;$('netPill').className=off?
 window.addEventListener('offline',function(){paintNet();toast('Hors connexion : Quai utilise les horaires prévus du jour')});
 window.addEventListener('online',function(){paintNet();toast('Connexion retrouvée');if($('v-fav').className===''&&!editing)renderFavs();else if($('v-stop').className===''&&cur)loadDeps(true);prepareOffline()});
 
+/* ---------- cartes : bibliothèque et fonds de carte téléchargés uniquement quand on ouvre une carte ---------- */
+var LP=null,lmap=null;
+function loadLeaflet(){
+  if(window.L&&window.L.map)return Promise.resolve();if(LP)return LP;
+  /* deux sources possibles : si la première ne répond pas, on essaie la seconde */
+  var SRC=['https://unpkg.com/leaflet@1.9.4/dist/','https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/'];
+  function tryLoad(i,ok,ko){
+    if(i>=SRC.length){LP=null;ko(new Error('Carte indisponible (pas de réseau ?)'));return}
+    var c=document.createElement('link');c.rel='stylesheet';c.href=SRC[i]+'leaflet.css';document.head.appendChild(c);
+    var sc=document.createElement('script');sc.src=SRC[i]+'leaflet.js';sc.onload=function(){ok()};sc.onerror=function(){sc.remove();c.remove();tryLoad(i+1,ok,ko)};document.head.appendChild(sc);
+  }
+  LP=new Promise(function(ok,ko){tryLoad(0,ok,ko)});return LP;
+}
+function isDark(){return window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches}
+/* opt : {title, lines:[{c:[[lat,lon]...], color, dash}], pts:[{lat,lon,label,color,big,id,name}], me:true} */
+function showMap(opt){
+  $('mapSheet').className='msheet';$('mTitle').textContent=opt.title||'Carte';$('mInfo').textContent='Chargement de la carte…';
+  loadLeaflet().then(function(){
+    if(lmap){lmap.remove();lmap=null}
+    lmap=L.map('mapBox',{zoomControl:false,attributionControl:true,preferCanvas:true});
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/'+(isDark()?'dark_all':'rastertiles/voyager')+'/{z}/{x}/{y}{r}.png',{maxZoom:19,subdomains:'abcd',attribution:'© OpenStreetMap © CARTO'}).addTo(lmap);
+    L.control.zoom({position:'bottomright'}).addTo(lmap);
+    var b=[];
+    (opt.lines||[]).forEach(function(l){if(l.c.length<2)return;L.polyline(l.c,{color:l.color||'#0f7a55',weight:l.dash?4:6,opacity:.95,dashArray:l.dash?'2 8':null,lineCap:'round'}).addTo(lmap);b=b.concat(l.c)});
+    (opt.pts||[]).forEach(function(p){
+      var m=L.circleMarker([p.lat,p.lon],{radius:p.big?9:6,color:'#fff',weight:2,fillColor:p.color||'#0f7a55',fillOpacity:1}).addTo(lmap);
+      if(p.label)m.bindTooltip(p.label,{permanent:!!p.big,direction:'top',offset:[0,-8],className:'mtip'});
+      if(p.id)m.on('click',function(){closeMap();openStop({src:'p',id:p.id,name:p.name||p.label,line:null})});
+      b.push([p.lat,p.lon]);
+    });
+    function fit(){if(b.length)lmap.fitBounds(b,{padding:[40,40],maxZoom:16});else lmap.setView([48.8566,2.3522],12)}
+    fit();$('mInfo').textContent=opt.info||'';
+    if(opt.me!==false&&lastPos){L.circleMarker([+lastPos.lat,+lastPos.lon],{radius:8,color:'#fff',weight:3,fillColor:'#2563eb',fillOpacity:1}).addTo(lmap).bindTooltip('Toi',{direction:'top'})}
+    setTimeout(function(){lmap&&lmap.invalidateSize();fit()},250);
+  }).catch(function(e){$('mInfo').textContent=e.message});
+}
+function closeMap(){$('mapSheet').className='msheet hide';if(lmap){lmap.remove();lmap=null}}
+document.addEventListener('click',function(e){if(e.target.closest('#mClose'))closeMap()});
+function ll(c){return c?[c.lat,c.lon]:null}
+
+/* carte d'un trajet : segments colorés par ligne, pointillés pour la marche, gros points aux correspondances */
+function journeyMap(j){
+  var lines=[],pts=[],secs=j.sections||[],prev=null;
+  secs.forEach(function(x){
+    var a=coordOf(x.from)||prev,b=coordOf(x.to);if(b)prev=b;if(!a||!b)return;
+    var path=[ll(a)];(x.stop_date_times||[]).forEach(function(st){var c=coordOf({stop_point:st.stop_point});if(c)path.push(ll(c))});path.push(ll(b));
+    if(x.type==='public_transport'){var di=x.display_informations||{};lines.push({c:path,color:di.color?'#'+di.color:'#777'});
+      pts.push({lat:a.lat,lon:a.lon,label:(di.code?di.code+' · ':'')+cleanDir((x.from||{}).name),color:di.color?'#'+di.color:'#777',big:1})}
+    else if(x.duration>30)lines.push({c:path,color:'#888',dash:1});
+  });
+  var last=secs[secs.length-1],e=last&&coordOf(last.to);if(e)pts.push({lat:e.lat,lon:e.lon,label:'Arrivée',color:'#dc2626',big:1});
+  showMap({title:trip.from.name+' → '+trip.to.name,lines:lines,pts:pts,info:hhmm(j.departure_date_time)+' → '+hhmm(j.arrival_date_time)+' · '+dur(j.duration)});
+}
+
 /* ---------- arrêts desservis par un train : 1 requête quand on touche, gardée jusqu'à 4 h ---------- */
 $('depList').addEventListener('click',function(e){
   var r=e.target.closest('.row.tap');if(!r)return;var box=r.nextElementSibling;if(!box||!box.classList.contains('stops'))return;
@@ -1528,11 +1601,11 @@ function openLine(l,here){
 }
 function loadPlan(i){
   var r=curPlan.rs[i],me=curPlan;$('lnPlan').innerHTML='<p class="mut" style="padding:16px">Chargement…</p>';
-  cached(api,'/routes/'+encodeURIComponent(r.id)+'/route_schedules?depth=1&items_per_schedule=1&data_freshness=base_schedule&disable_geojson=true',7*DAY,true,false,function(d){
+  cached(api,'/routes/'+encodeURIComponent(r.id)+'/route_schedules?depth=1&items_per_schedule=1&data_freshness=base_schedule&disable_geojson=true&v=2',7*DAY,true,false,function(d){
     var rows=(((d.route_schedules||[])[0]||{}).table||{}).rows||[],out=[];
-    rows.forEach(function(x){var sp=x.stop_point||{},sa=sp.stop_area||{},n=cleanDir(sa.name||sp.name);if(n&&(!out.length||out[out.length-1].n!==n))out.push({n:n,id:sa.id||''})});return{st:out};
+    rows.forEach(function(x){var sp=x.stop_point||{},sa=sp.stop_area||{},n=cleanDir(sa.name||sp.name),c=sp.coord||sa.coord;if(n&&(!out.length||out[out.length-1].n!==n))out.push({n:n,id:sa.id||'',c:c&&c.lat?[+c.lat,+c.lon]:null})});return{st:out};
   }).then(function(d){
-    if(me!==curPlan)return;var st=d.st||[],l=curPlan.l,col=l.color?'#'+l.color:'#777',here=norm(curPlan.here);
+    if(me!==curPlan)return;var st=d.st||[],l=curPlan.l,col=l.color?'#'+l.color:'#777',here=norm(curPlan.here);curPlan.st=st;
     if(!st.length){$('lnPlan').innerHTML='<p class="mut" style="padding:16px">Plan indisponible pour ce sens.</p>';return}
     $('lnPlan').innerHTML='<ol class="pl" style="--lc:'+esc(col)+'">'+st.map(function(x,k){var cls=(norm(x.n)===here?'here ':'')+(curPlan.del[norm(x.n)]?'off ':'')+(k===0||k===st.length-1?'end':'');
       return '<li class="'+cls+'"'+(x.id?' data-sa="'+esc(x.id)+'" data-n="'+esc(x.n)+'"':'')+'><i></i><span><u>'+esc(x.n)+'</u>'+(curPlan.del[norm(x.n)]?'<small>Non desservie</small>':'')+'</span>'+(x.id?ico('next'):'')+'</li>'}).join('')+'</ol><p class="mut" style="padding:0 16px 12px">'+st.length+' stations</p>';
@@ -1547,6 +1620,8 @@ function loadPlan(i){
     },function(){});
   }).catch(function(e){if(me===curPlan)$('lnPlan').innerHTML=errBox(e)});
 }
+$('lnMap').addEventListener('click',function(){var st=(curPlan&&curPlan.st||[]).filter(function(x){return x.c});if(!st.length){toast('Carte indisponible pour ce sens');return}var l=curPlan.l,col=l.color?'#'+l.color:'#777',here=norm(curPlan.here);
+  showMap({title:$('title').textContent,lines:[{c:st.map(function(x){return x.c}),color:col}],pts:st.map(function(x,k){return{lat:x.c[0],lon:x.c[1],label:x.n,color:norm(x.n)===here?'#0f7a55':col,big:norm(x.n)===here||k===0||k===st.length-1,id:x.id,name:x.n}}),me:true,info:st.length+' stations · touche une station pour ses horaires'})});
 $('lnDirs').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;var bs=$('lnDirs').querySelectorAll('button');for(var i=0;i<bs.length;i++)bs[i].className=bs[i]===b?'on':'';loadPlan(+b.getAttribute('data-r'))});
 $('lnPlan').addEventListener('click',function(e){var li=e.target.closest('li[data-sa]');if(!li)return;var l=curPlan.l;lastView=lastView||'search';
   openStop({src:'p',id:li.getAttribute('data-sa'),name:li.getAttribute('data-n'),line:null});

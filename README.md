@@ -19,6 +19,7 @@ Prochains passages en temps réel, infos trafic et arrêts favoris. Zéro librai
 - **Position dans le train** (voiture conseillée pour la sortie ou la correspondance) d'après les données RATP « Positionnement dans la rame » (Licence Ouverte 2.0), fichier `rame.json`
 - **Éviter une ligne** et **trajet bis** quand une ligne favorite est perturbée, **recherche vocale**, **mode quai** plein écran
 - **Correspondances sur le plan**, **mode ultra-éco** (automatique sous 20 % de batterie)
+- **Cartes** (Leaflet + fonds © OpenStreetMap © CARTO, chargés seulement à l'ouverture) : trajet, stations près de moi, tracé d'une ligne
 - **Annonces vocales** (bouton 🔊, suivi vocal minute par minute, annonces pendant le suivi de trajet) : passent dans les écouteurs
 - **Plan de chaque ligne** généré depuis les données IDFM (toujours à jour), stations fermées barrées, accès aux horaires d'une station en un tap
 - **Noir pur** pour écrans OLED, raccourci **Mon trajet** (appui long sur l'icône) et liens directs vers un favori
