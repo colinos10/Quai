@@ -494,6 +494,10 @@ html.oled[data-theme=dark]{--bg:#000;--card:#0c0e0d;--soft:#181b19;--line:#1c201
 .mapr{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .mapl.live{gap:8px}.ldot{width:10px;height:10px;border-radius:50%;background:#e11d48;box-shadow:0 0 0 0 rgba(225,29,72,.6);animation:lp 1.6s infinite}
 @keyframes lp{70%{box-shadow:0 0 0 8px rgba(225,29,72,0)}100%{box-shadow:0 0 0 0 rgba(225,29,72,0)}}
+.trw{background:none;border:0}
+.trn{width:30px;height:30px;display:grid;place-items:center;transition:transform .4s}
+.trn svg{width:26px;height:26px;fill:var(--c);stroke:#111;stroke-width:1.8;stroke-linejoin:round;filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))}
+.lgt{display:block;color:var(--ink)}
 .lg{display:inline-block;width:11px;height:11px;border-radius:50%;border:2px solid #fff;vertical-align:-2px;margin-right:4px}.lg.b{border-color:#111}
 @media (prefers-reduced-motion:reduce){.ldot{animation:none}}
 </style>
@@ -1700,7 +1704,7 @@ function showMap(opt){
     var b=[];
     (opt.lines||[]).forEach(function(l){if(l.c.length<2)return;L.polyline(l.c,{color:l.color||'#0f7a55',weight:l.dash?4:6,opacity:.95,dashArray:l.dash?'2 8':null,lineCap:'round'}).addTo(lmap);b=b.concat(l.c)});
     (opt.pts||[]).forEach(function(p){
-      var m=L.circleMarker([p.lat,p.lon],{radius:p.big?9:6,color:'#fff',weight:2,fillColor:p.color||'#0f7a55',fillOpacity:1}).addTo(lmap);
+      var m=L.circleMarker([p.lat,p.lon],p.ring?{radius:p.big?7:4,color:p.color,weight:2.5,fillColor:'#fff',fillOpacity:1}:{radius:p.big?9:6,color:'#fff',weight:2,fillColor:p.color||'#0f7a55',fillOpacity:1}).addTo(lmap);
       if(p.label)m.bindTooltip(p.label,{permanent:!!p.big,direction:'top',offset:[0,-8],className:'mtip'});
       if(p.id)m.on('click',function(){closeMap();openStop({src:'p',id:p.id,name:p.name||p.label,line:null})});
       b.push([p.lat,p.lon]);
@@ -1816,7 +1820,8 @@ function trainPos(rt,t){
     var A=r.st[a[0]].c,B=r.st[b[0]].c,f=Math.min(1,Math.max(0,(t-a[1])/Math.max(1,b[1]-a[1])));
     /* ~25 s à quai, puis déplacement */
     var g=(t-a[1])<25000?0:Math.min(1,(t-a[1]-25000)/Math.max(1,b[1]-a[1]-25000));
-    out.push({ll:[A[0]+(B[0]-A[0])*g,A[1]+(B[1]-A[1])*g],dir:r.dir,ri:r.ri,next:r.st[b[0]].n,at:b[1],q:g===0,from:r.st[a[0]].n});
+    var ang=Math.atan2((B[1]-A[1])*Math.cos(A[0]*Math.PI/180),B[0]-A[0])*180/Math.PI;
+    out.push({ang:ang,ll:[A[0]+(B[0]-A[0])*g,A[1]+(B[1]-A[1])*g],dir:r.dir,ri:r.ri,next:r.st[b[0]].n,at:b[1],q:g===0,from:r.st[a[0]].n});
   })});return out;
 }
 $('lnLive').addEventListener('click',function(){
@@ -1824,7 +1829,7 @@ $('lnLive').addEventListener('click',function(){
   var l=curPlan.l,col=l.color?'#'+l.color:'#777',here=norm(curPlan.here),st=(curPlan.st||[]).filter(function(x){return x.c});
   stopLive();var me={};LIVE=me;
   showMap({title:$('title').textContent+' · en direct',lines:st.length?[{c:st.map(function(x){return x.c}),color:col}]:[],
-    pts:st.map(function(x,k){return{lat:x.c[0],lon:x.c[1],label:x.n,color:norm(x.n)===here?'#0f7a55':col,big:norm(x.n)===here,id:x.id,name:x.n}}),me:true,info:'Recherche des trains…',
+    pts:st.map(function(x,k){return{lat:x.c[0],lon:x.c[1],label:x.n,color:norm(x.n)===here?'#0f7a55':col,big:norm(x.n)===here,id:x.id,name:x.n,ring:1}}),me:true,info:'Recherche des trains…',
     ready:function(map){
       if(LIVE!==me)return;var layer=L.layerGroup().addTo(map),mk=[],rt=null;
       function draw(){
@@ -1832,14 +1837,19 @@ $('lnLive').addEventListener('click',function(){
         while(mk.length>ps.length)layer.removeLayer(mk.pop());
         ps.forEach(function(p,i){
           var tip=(p.q?'À quai à '+p.from:'Vers '+p.next+' · '+Math.max(0,Math.round((p.at-now())/60000))+' min')+'<br>→ '+esc(p.dir);
-          if(!mk[i]){mk[i]=L.circleMarker(p.ll,{radius:8,weight:3,fillOpacity:1}).addTo(layer);mk[i].bindTooltip('',{direction:'top',offset:[0,-8],className:'mtip'})}
-          mk[i].setLatLng(p.ll).setStyle({color:p.ri%2?'#111':'#fff',fillColor:col});mk[i].setTooltipContent(tip);
+          if(!mk[i]){mk[i]=L.marker(p.ll,{icon:L.divIcon({className:'trw',iconSize:[30,30],iconAnchor:[15,15],html:'<div class="trn" style="--c:'+esc(col)+'"><svg viewBox="0 0 24 24"><path d="M12 2 20 21 12 16.5 4 21z"/></svg></div>'}),zIndexOffset:1000}).addTo(layer);mk[i].bindTooltip('',{direction:'top',offset:[0,-14],className:'mtip'})}
+          mk[i].setLatLng(p.ll);mk[i].setTooltipContent(tip);
+          var el=mk[i].getElement&&mk[i].getElement(),a=Math.round(p.ang);if(el&&el.__a!==a){el.__a=a;el.firstChild.style.transform='rotate('+a+'deg)'}
         });
         var dirs={};ps.forEach(function(p){dirs[p.ri]=(dirs[p.ri]||0)+1});
-        $('mInfo').innerHTML=ps.length?rt.map(function(r){return dirs[r.ri]?'<span class="lg'+(r.ri%2?' b':'')+'" style="background:'+esc(col)+'"></span>'+dirs[r.ri]+' → '+esc(r.dir):''}).filter(Boolean).join(' · ')+' <small>· positions estimées d\'après les horaires</small>':'Aucun train en circulation en ce moment.';
+        $('mInfo').innerHTML=ps.length?'<b class="lgt">'+ps.length+' rame'+(ps.length>1?'s':'')+' en circulation</b>'+rt.map(function(r){return dirs[r.ri]?dirs[r.ri]+' → '+esc(r.dir.split(' - ')[0]):''}).filter(Boolean).join(' · ')+'<br><small>Positions estimées d\'après les horaires · la flèche indique le sens</small>':'Aucun train en circulation en ce moment.';
       }
       function refresh(force){liveSchedules(force).then(function(r){if(LIVE!==me)return;rt=r;
-        if(!st.length&&r[0]&&r[0].st.length){var c=r[0].st.filter(function(x){return x.c}).map(function(x){return x.c});L.polyline(c,{color:col,weight:6}).addTo(map);map.fitBounds(c,{padding:[40,40]})}
+        if(!me.drawn){me.drawn=1;var all=[],seenS={};st.forEach(function(x){seenS[norm(x.n)]=1});
+          r.forEach(function(x){var c=x.st.filter(function(y){return y.c});if(c.length<2)return;
+            L.polyline(c.map(function(y){return y.c}),{color:col,weight:6,opacity:.95,lineCap:'round'}).addTo(map);all=all.concat(c.map(function(y){return y.c}));
+            c.forEach(function(y){if(seenS[norm(y.n)])return;seenS[norm(y.n)]=1;L.circleMarker(y.c,{radius:4,color:col,weight:2.5,fillColor:'#fff',fillOpacity:1}).addTo(map).bindTooltip(y.n,{direction:'top',className:'mtip'})})});
+          if(all.length)map.fitBounds(all,{padding:[30,30]})}
         draw()})}
       refresh(false);
       me.anim=setInterval(function(){if(!document.hidden)draw()},ecoOn()?5000:1000);
