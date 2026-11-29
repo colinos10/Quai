@@ -427,13 +427,22 @@ html.oled[data-theme=dark]{--bg:#000;--card:#0c0e0d;--soft:#181b19;--line:#1c201
 /* glisser-déposer */
 .ed .h b{flex:1;min-width:0}
 .ed .h b small{font-weight:500;color:var(--mut);margin-left:4px}
-.drag{width:44px;height:44px;margin:-6px -8px -6px auto;border:0;background:none;color:var(--mut);display:grid;place-items:center;touch-action:none;cursor:grab;flex:none}
+.drag-old{width:44px;height:44px;margin:-6px -8px -6px auto;border:0;background:none;color:var(--mut);display:grid;place-items:center;touch-action:none;cursor:grab;flex:none}
 .drag svg{width:24px;height:24px}
 .ed{transition:transform .18s ease,box-shadow .3s}
 .sorting .ed>*:not(.h){display:none}
 .sorting .ed{padding:6px 16px;margin-bottom:12px}
 .sorting .ed .h{margin:0}
 .ed.dragging{transition:box-shadow .2s;position:relative;z-index:5;box-shadow:0 12px 30px rgba(0,0,0,.45),0 0 0 2px var(--acc);cursor:grabbing}
+
+/* mode Ordre */
+#orderBtn{margin-right:6px}
+#ordList{display:flex;flex-direction:column;gap:8px}
+.or{display:flex;align-items:center;gap:12px;min-height:60px;padding:8px 14px 8px 16px;background:var(--card);border-radius:16px;box-shadow:var(--shadow);touch-action:none;-webkit-user-select:none;user-select:none;cursor:grab}
+.or .ot{flex:1;min-width:0}.or .ot b{display:block;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.or .ot small{display:block;color:var(--mut);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.or>svg{width:24px;height:24px;color:var(--mut);flex:none}
+.or.lift{position:fixed;z-index:30;margin:0;box-shadow:0 14px 34px rgba(0,0,0,.5),0 0 0 2px var(--acc);transform:scale(1.03);cursor:grabbing;pointer-events:none}
+.oph{border:2px dashed var(--acc);border-radius:16px;background:color-mix(in srgb,var(--acc) 8%,transparent);box-sizing:border-box}
 </style>
 </head>
 <body>
@@ -481,7 +490,7 @@ html.oled[data-theme=dark]{--bg:#000;--card:#0c0e0d;--soft:#181b19;--line:#1c201
     <div class="followBox"></div>
     <div id="favBanner"></div>
     <div id="favTrips"></div>
-    <div class="favbar hide" id="favBar"><span class="mut" id="favCount"></span><button id="favRef" class="hide" aria-label="Actualiser les favoris">↻ Actualiser</button><button id="editBtn">Modifier</button></div>
+    <div class="favbar hide" id="favBar"><span class="mut" id="favCount"></span><button id="favRef" class="hide" aria-label="Actualiser les favoris">↻ Actualiser</button><button id="orderBtn">Ordre</button><button id="editBtn">Modifier</button></div>
     <div id="favList"></div>
     <div class="empty" id="favEmpty">
       <svg><use href="#i-star-o"/></svg>
@@ -887,7 +896,7 @@ function dirKey(a){return (a||[]).slice().sort().join(',')}
 function keyOf(f){return f.key||favKey(f,f.line,dirKey(fDirs(f)))}
 function isFav(k){for(var i=0;i<favs.length;i++)if(keyOf(favs[i])===k)return i;return -1}
 function stationName(f){return f.src==='c'?String(f.name).replace(/^.*·\s*/,''):cleanDir(f.name)}
-var editing=false,favAlerts={},knownDirs={};
+var editing=false,ordering=false,favAlerts={},knownDirs={};
 function favTitle(f){return f.label||stationName(f)}
 function sidOf(f){if(!f.sid){f.sid=Math.random().toString(36).substr(2,6);store('favs',favs)}return f.sid}
 /* le matin les favoris « matin » (ou nommés Boulot, Travail…) passent en haut, le soir ceux « soir » (Maison…) */
@@ -899,9 +908,10 @@ function ecoOn(){return !!load('eco',false)||lowBat}
 function renderFavs(){
   lastLoad=Date.now();
   $('favEmpty').className=favs.length?'empty hide':'empty';
-  $('favBar').className=favs.length?'favbar'+(editing?' editing':''):'favbar hide';$('favRef').className=ecoOn()&&!editing?'':'hide';
-  $('editBtn').textContent=editing?'Terminé':'Modifier';
+  $('favBar').className=favs.length?'favbar'+(editing||ordering?' editing':''):'favbar hide';$('favRef').className=ecoOn()&&!editing?'':'hide';
+  $('editBtn').textContent=editing||ordering?'Terminé':'Modifier';$('orderBtn').className=editing||ordering||favs.length<2?'hide':'';
   $('favCount').textContent=favs.length+' favori'+(favs.length>1?'s':'');
+  if(ordering){$('favBanner').innerHTML='';$('favCount').textContent='Maintiens et fais glisser';return renderOrder()}
   if(editing){$('favBanner').innerHTML='';return renderEdit()}
   favAlerts={};paintBanner();
   var order=favOrder(),dp=dayPart();
@@ -962,7 +972,7 @@ $('favBanner').addEventListener('click',function(e){if(e.target.closest('#toTraf
 function renderEdit(){
   $('favList').innerHTML=favs.map(function(f,i){
     var b=f.line?badge(f.line):(f.src==='c'?'<span class="l">'+esc(f.code)+'</span>':'');
-    return '<div class="card ed" data-i="'+i+'"><div class="h">'+b+'<b>'+esc(stationName(f))+(f.label?' <small>'+esc(f.label)+'</small>':'')+'</b><button class="drag" data-i="'+i+'" aria-label="Maintenir et glisser pour déplacer">'+ico('grip')+'</button></div>'+
+    return '<div class="card ed" data-i="'+i+'"><div class="h">'+b+'<b>'+esc(stationName(f))+(f.label?' <small>'+esc(f.label)+'</small>':'')+'</b></div>'+
       '<input class="lab" data-i="'+i+'" type="text" maxlength="30" placeholder="Nom perso (ex. Maison, Boulot)" value="'+esc(f.label||'')+'">'+
       '<label class="wh">Marche jusqu\'à la station <span class="wk2"><input class="walk" data-i="'+i+'" type="number" inputmode="numeric" min="0" max="60" placeholder="0" value="'+(f.walk||'')+'"> min</span></label>'+
       (f.line?(function(){var kn=knownDirs[keyOf(f)]||[],sel=fDirs(f);fDirNames(f).forEach(function(n){if(kn.indexOf(n)<0)kn=kn.concat([n])});
@@ -971,7 +981,8 @@ function renderEdit(){
       '<div class="eb"><button data-a="up" data-i="'+i+'"'+(i?'':' disabled')+' aria-label="Monter">'+ico('up')+'</button><button data-a="down" data-i="'+i+'"'+(i<favs.length-1?'':' disabled')+' aria-label="Descendre">'+ico('down')+'</button><button data-a="link" data-i="'+i+'">'+ico('share')+'Lien</button><button data-a="del" data-i="'+i+'" class="del">'+ico('trash')+'Supprimer</button></div></div>';
   }).join('');
 }
-$('editBtn').addEventListener('click',function(){editing=!editing;renderFavs()});
+$('editBtn').addEventListener('click',function(){if(ordering){ordering=false}else editing=!editing;renderFavs()});
+$('orderBtn').addEventListener('click',function(){ordering=true;editing=false;renderFavs()});
 $('favRef').addEventListener('click',function(){favForce=true;renderFavs()});
 $('favList').addEventListener('input',function(e){var t=e.target;if(t.className==='lab'){favs[+t.getAttribute('data-i')].label=t.value.trim()||undefined;store('favs',favs)}});
 $('favList').addEventListener('change',function(e){var t=e.target;if(t.className==='fdirck'){var i2=+t.getAttribute('data-i'),f=favs[i2],cks=document.querySelectorAll('.fdirck[data-i="'+i2+'"]:checked'),d=[],n=[];for(var c=0;c<cks.length;c++){d.push(cks[c].value);n.push(cks[c].getAttribute('data-n'))}delete f.dir;delete f.dirName;f.dirs=d.length?d:undefined;f.dirNames=d.length?n:undefined;f.key=favKey(f,f.line,dirKey(d));store('favs',favs)}if(t.className==='when'){favs[+t.getAttribute('data-i')].when=t.value||undefined;store('favs',favs)}if(t.className==='walk'){var v=Math.max(0,Math.min(60,parseInt(t.value,10)||0));favs[+t.getAttribute('data-i')].walk=v||undefined;store('favs',favs)}});
@@ -1036,40 +1047,49 @@ onLong($('favList'),'.fav',function(c){editFav(+c.getAttribute('data-i'))});
 onLong($('favTrips'),'.ftr',function(c){show('trip');setTimeout(function(){var b=document.querySelector('#tSaved .tx[data-a="ren"][data-i="'+c.getAttribute('data-i')+'"]');if(b){b.click();var r=b.closest?null:null;var row=document.querySelector('#tSaved .lab');if(row){row.scrollIntoView({block:'center'});row.focus()}}},50)});
 onLong($('tSaved'),'.tgo[data-k="s"]',function(c){var b=c.parentNode.querySelector('.tx[data-a="ren"]');if(b)b.click()});
 
-/* ---------- glisser-déposer pour réordonner les favoris (mode modification) ---------- */
-var dg=null;
-$('favList').addEventListener('pointerdown',function(e){
-  var h=e.target.closest('.drag');if(!h||!editing)return;e.preventDefault();
-  var card=h.closest('.ed'),cards=[].slice.call(document.querySelectorAll('#favList .ed'));
-  /* on replie toutes les fiches en simples lignes, puis on remet la fiche sous le doigt */
-  $('favList').classList.add('sorting');
-  var r0=card.getBoundingClientRect();window.scrollBy(0,(r0.top+r0.height/2)-e.clientY);
-  dg={card:card,from:cards.indexOf(card),to:cards.indexOf(card),cards:cards,y0:e.clientY,s0:window.pageYOffset,
-    mids:cards.map(function(c){var r=c.getBoundingClientRect();return r.top+window.pageYOffset+r.height/2}),h:card.getBoundingClientRect().height+12,id:e.pointerId};
-  try{h.setPointerCapture(e.pointerId)}catch(x){}
-  card.classList.add('dragging');try{navigator.vibrate&&navigator.vibrate(20)}catch(x){}
+/* ---------- mode Ordre : glisser-déposer (la ligne suit le doigt, un emplacement montre où elle tombera) ---------- */
+function renderOrder(){
+  $('favList').innerHTML='<div id="ordList">'+favs.map(function(f,i){
+    var b=f.line?badge(f.line):(f.src==='c'?'<span class="l">'+esc(f.code)+'</span>':'');
+    return '<div class="or" data-i="'+i+'">'+b+'<span class="ot"><b>'+esc(favTitle(f))+'</b>'+(f.label||fDirs(f).length?'<small>'+esc((f.label?stationName(f):'')+(fDirs(f).length?(f.label?' · ':'')+'→ '+fDirNames(f).join(', '):''))+'</small>':'')+'</span>'+ico('grip')+'</div>';
+  }).join('')+'</div>';
+}
+var od=null,odRaf=0;
+document.addEventListener('pointerdown',function(e){
+  var row=e.target.closest('#ordList .or');if(!row||e.button>0)return;e.preventDefault();
+  var r=row.getBoundingClientRect(),ph=document.createElement('div');ph.className='oph';ph.style.height=r.height+'px';
+  row.parentNode.insertBefore(ph,row);
+  row.classList.add('lift');row.style.width=r.width+'px';row.style.left=r.left+'px';row.style.top=r.top+'px';
+  od={row:row,ph:ph,dy:e.clientY-r.top,y:e.clientY,id:e.pointerId};
+  try{row.setPointerCapture(e.pointerId)}catch(x){}
+  try{navigator.vibrate&&navigator.vibrate(15)}catch(x){}
+  odRaf=requestAnimationFrame(odLoop);
 });
-function dgMove(y){
-  if(!dg)return;var dy=y-dg.y0+(window.pageYOffset-dg.s0);dg.card.style.transform='translateY('+dy+'px)';
-  var c=dg.mids[dg.from]+dy,to=dg.from;
-  dg.mids.forEach(function(m,k){if(k<dg.from&&c<m)to=Math.min(to,k);if(k>dg.from&&c>m)to=Math.max(to,k)});
-  if(to!==dg.to){dg.to=to;try{navigator.vibrate&&navigator.vibrate(8)}catch(x){}}
-  dg.cards.forEach(function(cd,k){if(cd===dg.card)return;var sh=0;if(dg.from<dg.to&&k>dg.from&&k<=dg.to)sh=-dg.h;if(dg.from>dg.to&&k<dg.from&&k>=dg.to)sh=dg.h;cd.style.transform=sh?'translateY('+sh+'px)':''});
-  /* défilement automatique près des bords */
-  if(y<120)window.scrollBy(0,-12);else if(y>window.innerHeight-140)window.scrollBy(0,12);
+function odPlace(){
+  var list=$('ordList'),rows=[].slice.call(list.querySelectorAll('.or:not(.lift)')),y=od.y,before=null;
+  for(var i=0;i<rows.length;i++){var rr=rows[i].getBoundingClientRect();if(y<rr.top+rr.height/2){before=rows[i];break}}
+  if(before){if(od.ph.nextSibling!==before)list.insertBefore(od.ph,before)}else if(list.lastChild!==od.ph)list.appendChild(od.ph);
 }
-$('favList').addEventListener('pointermove',function(e){if(dg&&e.pointerId===dg.id){e.preventDefault();dg.lastY=e.clientY;dgMove(e.clientY)}});
-function dgEnd(){
-  if(!dg)return;var d=dg;dg=null;
-  d.cards.forEach(function(cd){cd.style.transform=''});d.card.classList.remove('dragging');$('favList').classList.remove('sorting');
-  if(d.to!==d.from){var f=favs.splice(d.from,1)[0];favs.splice(d.to,0,f);store('favs',favs);try{navigator.vibrate&&navigator.vibrate(15)}catch(x){}}
-  renderFavs();
-  var nc=document.querySelector('.ed[data-i="'+d.to+'"]');if(nc){nc.classList.add('flash');setTimeout(function(){nc.classList.remove('flash')},900)}
+/* boucle d'animation : défilement automatique près des bords, la ligne reste sous le doigt */
+function odLoop(){
+  if(!od)return;var vh=window.innerHeight,edge=110,sp=0;
+  if(od.y<edge)sp=-Math.ceil((edge-od.y)/8);else if(od.y>vh-edge-70)sp=Math.ceil((od.y-(vh-edge-70))/8);
+  if(sp)window.scrollBy(0,sp);
+  od.row.style.top=(od.y-od.dy)+'px';odPlace();
+  odRaf=requestAnimationFrame(odLoop);
 }
-$('favList').addEventListener('pointerup',function(e){if(dg&&e.pointerId===dg.id)dgEnd()});
-$('favList').addEventListener('pointercancel',function(e){if(dg&&e.pointerId===dg.id)dgEnd()});
-/* pendant le défilement auto, on garde la carte sous le doigt */
-window.addEventListener('scroll',function(){if(dg&&dg.lastY!=null)dgMove(dg.lastY)},{passive:true});
+document.addEventListener('pointermove',function(e){if(od&&e.pointerId===od.id){e.preventDefault();od.y=e.clientY}},{passive:false});
+function odEnd(){
+  if(!od)return;cancelAnimationFrame(odRaf);var o=od;od=null;
+  o.ph.parentNode.insertBefore(o.row,o.ph);o.ph.remove();
+  o.row.classList.remove('lift');o.row.style.cssText='';
+  var order=[].slice.call($('ordList').querySelectorAll('.or')).map(function(x){return +x.getAttribute('data-i')});
+  var changed=order.some(function(v,k){return v!==k});
+  if(changed){favs=order.map(function(k){return favs[k]});store('favs',favs);try{navigator.vibrate&&navigator.vibrate(10)}catch(x){}}
+  renderOrder();
+}
+document.addEventListener('pointerup',function(e){if(od&&e.pointerId===od.id)odEnd()});
+document.addEventListener('pointercancel',function(e){if(od&&e.pointerId===od.id)odEnd()});
 
 /* ---------- recherche PRIM ---------- */
 var results=[],sT=null;
