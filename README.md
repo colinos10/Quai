@@ -29,6 +29,7 @@ Prochains passages en temps réel, infos trafic et arrêts favoris. Zéro librai
 2. Abonne-toi à ces deux API :
    - **Calculateur Île-de-France Mobilités – Accès générique (Navitia)** → recherche d'arrêts + prochains passages
    (cette seule API suffit : elle donne aussi les infos trafic)
+   - **Prochains passages (plateforme Île-de-France Mobilités) – requête unitaire** → minutes en vrai temps réel, comme les écrans en station (recommandé ; sinon Quai utilise les horaires du calculateur)
 3. Va dans ton compte → « Mon jeton d'API » et copie la clé.
 
 Quota gratuit : environ 1 000 requêtes par jour. L'actualisation auto (1 par minute) est désactivée par défaut pour l'économiser.

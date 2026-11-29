@@ -407,6 +407,7 @@ main{padding:4px 16px 24px;max-width:640px;margin:0 auto}
         <p>Gratuite sur prim.iledefrance-mobilites.fr → Mon jeton d'API. Elle reste uniquement sur ce téléphone.</p>
         <input id="key" type="password" placeholder="Colle ta clé ici" autocomplete="off">
       </div>
+      <div class="field"><label class="sw"><span>Temps réel précis<small id="rtState">API « Prochains passages » de PRIM (la source des écrans en station). Abonnement gratuit à activer sur PRIM.</small></span><input type="checkbox" id="rt"></label></div>
       <div class="field">
         <label for="base">Adresse de l'API</label>
         <p>À laisser par défaut, sauf si tu utilises un relais (voir README).</p>
@@ -457,7 +458,7 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){retur
 function ico(id){return '<svg><use href="#i-'+id+'"/></svg>'}
 function clean(v){return String(v).replace(/[^\w:.\-]/g,'')}
 
-var cfg={src:load('src','p'),key:load('key',''),base:load('base',DEF_BASE),auto:load('auto',false)};
+var cfg={src:load('src','p'),key:load('key',''),base:load('base',DEF_BASE),auto:load('auto',false),rt:load('rt',true)};
 var favs=load('favs',[]);
 var lastTouch=0;document.addEventListener('touchstart',function(){lastTouch=Date.now()},{passive:true});document.addEventListener('click',function(){lastTouch=Date.now()});
 var cur=null,curLine=null,curLines={},lineOrder=[],timer=null,lastView='fav';
@@ -472,6 +473,13 @@ function api(path){
     if(r.status===401||r.status===403)throw new Error('Clé refusée ('+r.status+'). Vérifie ta clé et ton abonnement à l\'API.');
     if(r.status===429)throw new Error('Quota du jour atteint.');
     if(!r.ok)throw new Error('Erreur '+r.status);return r.json();
+  },function(){throw new Error('Réseau indisponible.')});
+}
+function rootApi(path){
+  if(!cfg.key)return Promise.reject(new Error('Ajoute ta clé API dans Réglages.'));
+  countReq();
+  return fetch(cfg.base.replace(/\/v2\/navitia\/?$/,'').replace(/\/$/,'')+path,{headers:{apikey:cfg.key,Accept:'application/json'}}).then(function(r){
+    if(!r.ok){var e=new Error('Prochains passages : erreur '+r.status);e.status=r.status;throw e}return r.json();
   },function(){throw new Error('Réseau indisponible.')});
 }
 function capi(path){
@@ -526,7 +534,7 @@ function errBox(e){return '<div class="alert">'+ico('alert')+'<div>'+esc(e&&e.me
 
 /* ---------- temps & lignes ---------- */
 function parseNav(s){return new Date(+s.substr(0,4),+s.substr(4,2)-1,+s.substr(6,2),+s.substr(9,2),+s.substr(11,2),+s.substr(13,2))}
-function mins(s){return Math.round((parseNav(s)-Date.now())/60000)}
+function mins(s){return Math.floor((parseNav(s)-Date.now())/60000)}
 function hhmm(s){return s.substr(9,2)+':'+s.substr(11,2)}
 function badge(di,big){var bg=di.color?'#'+di.color:'#777',fg=di.text_color?'#'+di.text_color:'#fff';return '<span class="l'+(big?' lg':'')+'" style="background:'+esc(bg)+';color:'+esc(fg)+'">'+esc(di.code||'?')+'</span>'}
 function modeName(di){var m=di.commercial_mode||di.physical_mode||'';return m==='Metro'?'Métro':m}
@@ -561,7 +569,48 @@ function groupDeps(list){
   order.sort(function(a,b){return groups[a].t[0].departure_date_time<groups[b].t[0].departure_date_time?-1:1});
   return order.map(function(k){return groups[k]});
 }
+/* Prochains passages (SIRI) : la source des écrans en station. Activé par défaut, coupé pour la journée si l'API refuse. */
+function siriOn(){if(!cfg.rt)return false;var o=load('siriOff',null);return !(o&&o.d===new Date().toDateString())}
+function siriRef(stopId){var m=String(stopId).match(/^stop_area:IDFM:(\d+)$/);return m?'STIF:StopArea:SP:'+m[1]+':':null}
+function isoToNav(iso){var d=new Date(iso),p=function(v){return ('0'+v).slice(-2)};return ''+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'T'+p(d.getHours())+p(d.getMinutes())+p(d.getSeconds())}
+function sv(x){return x&&(x.value!==undefined?x.value:Array.isArray(x)?sv(x[0]):x)}
+function slimSiri(d){
+  var del=(((d.Siri||{}).ServiceDelivery||{}).StopMonitoringDelivery||[])[0]||{},out=[];
+  (del.MonitoredStopVisit||[]).forEach(function(v){
+    var j=v.MonitoredVehicleJourney||{},c=j.MonitoredCall||{};
+    var exp=c.ExpectedArrivalTime||c.ExpectedDepartureTime,aim=c.AimedArrivalTime||c.AimedDepartureTime,t=exp||aim;if(!t)return;
+    var lr=String(sv(j.LineRef)||''),m=lr.match(/STIF:Line::([^:]+):/);
+    out.push({lid:m?'line:IDFM:'+m[1]:lr,dir:sv(j.DirectionName),dest:sv(c.DestinationDisplay)||sv(j.DestinationName),t:isoToNav(t),rt:!!exp,at:c.VehicleAtStop===true,st:c.DepartureStatus||c.ArrivalStatus||''});
+  });
+  return{v:out};
+}
+function lineInfo(lid){return cached(api,'/lines/'+clean(lid)+'?depth=0&disable_geojson=true',7*DAY,true,false,function(d){var l=(d.lines||[])[0]||{};return{id:l.id,code:l.code,color:l.color,text_color:l.text_color,mode:(l.commercial_mode||{}).name}})}
 function depsFor(stopId,line,force){
+  var ref=siriRef(stopId);
+  if(ref&&siriOn()){
+    var nav=cached(api,depPath(stopId,null,30),6e5,true,false,slimDeps).catch(function(){return{departures:[],disruptions:[]}});
+    var rt=cached(rootApi,'/stop-monitoring?MonitoringRef='+encodeURIComponent(ref),TTL_DEP,true,force,slimSiri);
+    return Promise.all([nav,rt]).then(function(r){
+      var n=r[0],vs=(r[1].v||[]).filter(function(x){return x.st!=='cancelled'}),dict={};
+      (n.departures||[]).forEach(function(x){var di=x.display_informations||{},id=x.route&&x.route.line&&x.route.line.id;if(id&&!dict[id])dict[id]={code:di.code,color:di.color,text_color:di.text_color,commercial_mode:di.commercial_mode}});
+      if(!vs.length)return line?filterLine(n,line.id):n; /* rien côté temps réel : on garde Navitia */
+      var unknown=[];vs.forEach(function(x){if(!dict[x.lid]&&unknown.indexOf(x.lid)<0)unknown.push(x.lid)});
+      return Promise.all(unknown.slice(0,6).map(function(id){return lineInfo(id).then(function(l){dict[id]={code:l.code,color:l.color,text_color:l.text_color,commercial_mode:l.mode}},function(){})})).then(function(){
+        var deps=vs.filter(function(x){return dict[x.lid]}).map(function(x){var L=dict[x.lid];
+          return{display_informations:{code:L.code,color:L.color,text_color:L.text_color,commercial_mode:L.commercial_mode,direction:x.dest||x.dir,links:[{type:'line',id:x.lid}]},route:{line:{id:x.lid},direction:{name:x.dir||x.dest}},stop_date_time:{departure_date_time:x.at?isoToNav(new Date(Date.now()+30000).toISOString()):x.t,data_freshness:x.rt?'realtime':'base_schedule'}}});
+        deps.sort(function(a,b){return a.stop_date_time.departure_date_time<b.stop_date_time.departure_date_time?-1:1});
+        var out={departures:deps,disruptions:n.disruptions,__age:r[1].__age};
+        return line?filterLine(out,line.id):out;
+      });
+    },function(e){
+      /* abonnement absent ou refus : on coupe pour aujourd'hui et on repasse sur Navitia */
+      if(e.status===401||e.status===403||e.status===404)store('siriOff',{d:new Date().toDateString(),s:e.status});
+      return navDeps(stopId,line,force);
+    });
+  }
+  return navDeps(stopId,line,force);
+}
+function navDeps(stopId,line,force){
   var all=depPath(stopId,null,30);
   if(line&&!force){var a=cacheGet('p'+all);if(a)return Promise.resolve(filterLine(a,line.id))}
   if(line&&navigator.onLine===false){var o=cacheEntry('p'+all);if(o&&!cacheEntry('p'+depPath(stopId,line,12)))return Promise.resolve(filterLine(stale(o),line.id))}
@@ -584,7 +633,7 @@ function show(v){
   if(v==='fav')renderFavs();
   if(v==='search'){$('pSearch').className=cfg.src==='p'?'':'hide';$('cSearch').className=cfg.src==='c'?'':'hide';if(cfg.src==='c'&&!cLines.length)cLoadLines()}
   if(v==='traffic')loadTraffic();
-  if(v==='set')$('reqs').textContent=reqToday();
+  if(v==='set'){$('reqs').textContent=reqToday();var so=load('siriOff',null);$('rtState').textContent=!cfg.rt?'Désactivé : horaires du calculateur Navitia.':so&&so.d===new Date().toDateString()?'Indisponible aujourd\'hui (erreur '+so.s+'). Vérifie ton abonnement à « Prochains passages – requête unitaire » sur PRIM, puis touche Enregistrer.':'API « Prochains passages » de PRIM (la source des écrans en station). Abonnement gratuit à activer sur PRIM.'}
   window.scrollTo(0,0);
 }
 $('tabs').addEventListener('click',function(e){var b=e.target.closest('button');if(b)show(b.getAttribute('data-v'))});
@@ -921,7 +970,7 @@ function loadDeps(force){
     }).join(''):'<div class="card empty"><b>Aucun départ</b>Pas de passage prévu prochainement.</div>';
     var al=(d.disruptions||[]).filter(function(x){return x.status==='active'}).slice(0,3);
     $('stopAlerts').innerHTML=al.map(function(x){var m=(x.messages||[])[0];return '<div class="alert">'+ico('alert')+'<div>'+esc(m?stripHtml(m.text):(x.cause||'Perturbation'))+'</div></div>'}).join('');
-    if(d.__age){$('stopInfo').innerHTML='<span class="live off"></span>Hors ligne · horaires '+ageTxt(d.__age)}else stamp(cacheAge('p'+depPath(cur.id,curLine,curLine?12:30))<cacheAge('p'+depPath(cur.id,null,30))?cacheAge('p'+depPath(cur.id,curLine,curLine?12:30)):cacheAge('p'+depPath(cur.id,null,30)));renderChips();updStar();
+    if(d.__age){$('stopInfo').innerHTML='<span class="live off"></span>Hors ligne · horaires '+ageTxt(d.__age)}else stamp(siriRef(cur.id)&&siriOn()?cacheAge('p/stop-monitoring?MonitoringRef='+encodeURIComponent(siriRef(cur.id))):Math.min(cacheAge('p'+depPath(cur.id,curLine,curLine?12:30)),cacheAge('p'+depPath(cur.id,null,30))));renderChips();updStar();
     if(!$('firstLast').innerHTML)loadFirstLast();
   }).catch(function(e){if(me===cur){$('stopInfo').textContent='';$('depList').innerHTML=errBox(e)}});
 }
@@ -1101,9 +1150,9 @@ function cTraffic(el){
 }
 
 /* ---------- réglages ---------- */
-$('src').value=cfg.src;$('key').value=cfg.key;$('base').value=cfg.base;$('auto').checked=cfg.auto;
+$('src').value=cfg.src;$('rt').checked=cfg.rt;$('key').value=cfg.key;$('base').value=cfg.base;$('auto').checked=cfg.auto;
 $('save').addEventListener('click',function(){
-  cfg.src=$('src').value;cfg.key=$('key').value.trim();cfg.base=$('base').value.trim()||DEF_BASE;cfg.auto=$('auto').checked;
+  cfg.src=$('src').value;cfg.rt=$('rt').checked;store('rt',cfg.rt);try{localStorage.removeItem('quai_siriOff')}catch(x){}cfg.key=$('key').value.trim();cfg.base=$('base').value.trim()||DEF_BASE;cfg.auto=$('auto').checked;
   store('src',cfg.src);store('key',cfg.key);store('base',cfg.base);store('auto',cfg.auto);
   cLines=[];$('tList').innerHTML='';
   $('save').textContent='Enregistré ✓';setTimeout(function(){$('save').textContent='Enregistrer'},1800);
