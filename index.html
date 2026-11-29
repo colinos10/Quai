@@ -423,6 +423,17 @@ html.oled[data-theme=dark]{--bg:#000;--card:#0c0e0d;--soft:#181b19;--line:#1c201
 .mapl{display:flex;align-items:center;gap:8px;border:0;background:none;color:var(--acc);font-weight:800;font-size:15px;height:40px;padding:0 4px;margin:0 0 8px}
 .mapl svg{width:18px;height:18px}
 .svr .fw{flex:1.4;margin:0 0 8px}
+
+/* glisser-déposer */
+.ed .h b{flex:1;min-width:0}
+.ed .h b small{font-weight:500;color:var(--mut);margin-left:4px}
+.drag{width:44px;height:44px;margin:-6px -8px -6px auto;border:0;background:none;color:var(--mut);display:grid;place-items:center;touch-action:none;cursor:grab;flex:none}
+.drag svg{width:24px;height:24px}
+.ed{transition:transform .18s ease,box-shadow .3s}
+.sorting .ed>*:not(.h){display:none}
+.sorting .ed{padding:6px 16px;margin-bottom:12px}
+.sorting .ed .h{margin:0}
+.ed.dragging{transition:box-shadow .2s;position:relative;z-index:5;box-shadow:0 12px 30px rgba(0,0,0,.45),0 0 0 2px var(--acc);cursor:grabbing}
 </style>
 </head>
 <body>
@@ -452,6 +463,7 @@ html.oled[data-theme=dark]{--bg:#000;--card:#0c0e0d;--soft:#181b19;--line:#1c201
   <symbol id="i-spk-on" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16.5 9.5a3.5 3.5 0 0 1 0 5M19 7a7 7 0 0 1 0 10"/></g></symbol>
   <symbol id="i-mic" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></g></symbol>
   <symbol id="i-map" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></g></symbol>
+  <symbol id="i-grip" viewBox="0 0 24 24"><g fill="currentColor"><circle cx="9" cy="6" r="1.7"/><circle cx="15" cy="6" r="1.7"/><circle cx="9" cy="12" r="1.7"/><circle cx="15" cy="12" r="1.7"/><circle cx="9" cy="18" r="1.7"/><circle cx="15" cy="18" r="1.7"/></g></symbol>
   <symbol id="i-ok" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.8 2.8L16.5 9.5"/></g></symbol>
 </svg>
 
@@ -950,7 +962,7 @@ $('favBanner').addEventListener('click',function(e){if(e.target.closest('#toTraf
 function renderEdit(){
   $('favList').innerHTML=favs.map(function(f,i){
     var b=f.line?badge(f.line):(f.src==='c'?'<span class="l">'+esc(f.code)+'</span>':'');
-    return '<div class="card ed" data-i="'+i+'"><div class="h">'+b+'<b>'+esc(stationName(f))+'</b></div>'+
+    return '<div class="card ed" data-i="'+i+'"><div class="h">'+b+'<b>'+esc(stationName(f))+(f.label?' <small>'+esc(f.label)+'</small>':'')+'</b><button class="drag" data-i="'+i+'" aria-label="Maintenir et glisser pour déplacer">'+ico('grip')+'</button></div>'+
       '<input class="lab" data-i="'+i+'" type="text" maxlength="30" placeholder="Nom perso (ex. Maison, Boulot)" value="'+esc(f.label||'')+'">'+
       '<label class="wh">Marche jusqu\'à la station <span class="wk2"><input class="walk" data-i="'+i+'" type="number" inputmode="numeric" min="0" max="60" placeholder="0" value="'+(f.walk||'')+'"> min</span></label>'+
       (f.line?(function(){var kn=knownDirs[keyOf(f)]||[],sel=fDirs(f);fDirNames(f).forEach(function(n){if(kn.indexOf(n)<0)kn=kn.concat([n])});
@@ -1023,6 +1035,41 @@ function editFav(i){
 onLong($('favList'),'.fav',function(c){editFav(+c.getAttribute('data-i'))});
 onLong($('favTrips'),'.ftr',function(c){show('trip');setTimeout(function(){var b=document.querySelector('#tSaved .tx[data-a="ren"][data-i="'+c.getAttribute('data-i')+'"]');if(b){b.click();var r=b.closest?null:null;var row=document.querySelector('#tSaved .lab');if(row){row.scrollIntoView({block:'center'});row.focus()}}},50)});
 onLong($('tSaved'),'.tgo[data-k="s"]',function(c){var b=c.parentNode.querySelector('.tx[data-a="ren"]');if(b)b.click()});
+
+/* ---------- glisser-déposer pour réordonner les favoris (mode modification) ---------- */
+var dg=null;
+$('favList').addEventListener('pointerdown',function(e){
+  var h=e.target.closest('.drag');if(!h||!editing)return;e.preventDefault();
+  var card=h.closest('.ed'),cards=[].slice.call(document.querySelectorAll('#favList .ed'));
+  /* on replie toutes les fiches en simples lignes, puis on remet la fiche sous le doigt */
+  $('favList').classList.add('sorting');
+  var r0=card.getBoundingClientRect();window.scrollBy(0,(r0.top+r0.height/2)-e.clientY);
+  dg={card:card,from:cards.indexOf(card),to:cards.indexOf(card),cards:cards,y0:e.clientY,s0:window.pageYOffset,
+    mids:cards.map(function(c){var r=c.getBoundingClientRect();return r.top+window.pageYOffset+r.height/2}),h:card.getBoundingClientRect().height+12,id:e.pointerId};
+  try{h.setPointerCapture(e.pointerId)}catch(x){}
+  card.classList.add('dragging');try{navigator.vibrate&&navigator.vibrate(20)}catch(x){}
+});
+function dgMove(y){
+  if(!dg)return;var dy=y-dg.y0+(window.pageYOffset-dg.s0);dg.card.style.transform='translateY('+dy+'px)';
+  var c=dg.mids[dg.from]+dy,to=dg.from;
+  dg.mids.forEach(function(m,k){if(k<dg.from&&c<m)to=Math.min(to,k);if(k>dg.from&&c>m)to=Math.max(to,k)});
+  if(to!==dg.to){dg.to=to;try{navigator.vibrate&&navigator.vibrate(8)}catch(x){}}
+  dg.cards.forEach(function(cd,k){if(cd===dg.card)return;var sh=0;if(dg.from<dg.to&&k>dg.from&&k<=dg.to)sh=-dg.h;if(dg.from>dg.to&&k<dg.from&&k>=dg.to)sh=dg.h;cd.style.transform=sh?'translateY('+sh+'px)':''});
+  /* défilement automatique près des bords */
+  if(y<120)window.scrollBy(0,-12);else if(y>window.innerHeight-140)window.scrollBy(0,12);
+}
+$('favList').addEventListener('pointermove',function(e){if(dg&&e.pointerId===dg.id){e.preventDefault();dg.lastY=e.clientY;dgMove(e.clientY)}});
+function dgEnd(){
+  if(!dg)return;var d=dg;dg=null;
+  d.cards.forEach(function(cd){cd.style.transform=''});d.card.classList.remove('dragging');$('favList').classList.remove('sorting');
+  if(d.to!==d.from){var f=favs.splice(d.from,1)[0];favs.splice(d.to,0,f);store('favs',favs);try{navigator.vibrate&&navigator.vibrate(15)}catch(x){}}
+  renderFavs();
+  var nc=document.querySelector('.ed[data-i="'+d.to+'"]');if(nc){nc.classList.add('flash');setTimeout(function(){nc.classList.remove('flash')},900)}
+}
+$('favList').addEventListener('pointerup',function(e){if(dg&&e.pointerId===dg.id)dgEnd()});
+$('favList').addEventListener('pointercancel',function(e){if(dg&&e.pointerId===dg.id)dgEnd()});
+/* pendant le défilement auto, on garde la carte sous le doigt */
+window.addEventListener('scroll',function(){if(dg&&dg.lastY!=null)dgMove(dg.lastY)},{passive:true});
 
 /* ---------- recherche PRIM ---------- */
 var results=[],sT=null;
