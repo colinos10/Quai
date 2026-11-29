@@ -16,6 +16,9 @@ Prochains passages en temps réel, infos trafic et arrêts favoris. Zéro librai
 - **Arrêts desservis** par un train (touche un départ), **suivi de trajet** avec vibration avant de descendre
 - **Appui long** sur un favori ou un trajet enregistré pour le modifier ; **plusieurs sens** par favori
 - **Horloge recalée** sur l'heure du serveur, départ (RER/trains) ou arrivée (métro/bus/tram) comme sur les écrans
+- **Position dans le train** (voiture conseillée pour la sortie ou la correspondance) d'après les données RATP « Positionnement dans la rame » (Licence Ouverte 2.0), fichier `rame.json`
+- **Éviter une ligne** et **trajet bis** quand une ligne favorite est perturbée, **recherche vocale**, **mode quai** plein écran
+- **Correspondances sur le plan**, **mode ultra-éco** (automatique sous 20 % de batterie)
 - **Annonces vocales** (bouton 🔊, suivi vocal minute par minute, annonces pendant le suivi de trajet) : passent dans les écouteurs
 - **Plan de chaque ligne** généré depuis les données IDFM (toujours à jour), stations fermées barrées, accès aux horaires d'une station en un tap
 - **Noir pur** pour écrans OLED, raccourci **Mon trajet** (appui long sur l'icône) et liens directs vers un favori
@@ -63,6 +66,7 @@ Certains navigateurs bloquent les appels directs à l'API (CORS). Dans ce cas :
 | manifest.webmanifest | Permet l'installation sur l'écran d'accueil |
 | sw.js | Garde l'interface en cache (pas les horaires) |
 | icon.svg | Icône |
+| rame.json | Position dans le train (RATP / IDFM, Licence Ouverte 2.0) |
 | proxy-worker.js | Relais optionnel, à mettre sur Cloudflare |
 
 Données : Île-de-France Mobilités (PRIM). Quai n'est pas une app officielle de la RATP ni d'IDFM.
