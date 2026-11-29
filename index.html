@@ -720,7 +720,7 @@ function slimDeps(d){
   var cd=d.context&&d.context.current_datetime;if(cd&&!(siriOn()))setClock(parseNav(cd).getTime()+3e4);
   return{departures:(d.departures||[]).map(function(x){var di=x.display_informations||{},r=x.route||{},rd=r.direction||{},sd=x.stop_date_time||{};
       return{display_informations:{code:di.code,color:di.color,text_color:di.text_color,direction:di.direction,commercial_mode:di.commercial_mode,links:(di.links||[]).filter(function(l){return l.type==='line'}).map(function(l){return{type:'line',id:l.id}})},
-        route:{line:{id:r.line&&r.line.id},direction:{name:rd.name||(rd.stop_area&&rd.stop_area.name)}},stop_date_time:{departure_date_time:sd.departure_date_time,data_freshness:sd.data_freshness,q:sd.q,dep:sd.dep,vj:sd.vj||vjOf(x)}}}),
+        route:{line:{id:r.line&&r.line.id},direction:{name:rd.name||(rd.stop_area&&rd.stop_area.name)}},stop_date_time:{departure_date_time:sd.departure_date_time,data_freshness:sd.data_freshness,q:sd.q,dep:sd.dep,arr:sd.arr,vj:sd.vj||vjOf(x)}}}),
     disruptions:(d.disruptions||[]).map(slimDis)};
 }
 function slimDis(x){return{id:x.id,status:x.status,cause:x.cause,updated_at:x.updated_at,severity:{effect:(x.severity||{}).effect},application_periods:x.application_periods,
@@ -767,28 +767,30 @@ function stripHtml(s){var d=document.createElement('div');d.innerHTML=String(s).
 /* comme les écrans : « À quai » si le train est en station, « À l'approche » à moins d'1 min */
 function msTo(s){return parseNav(s)-now()}
 /* état du prochain train : 'gone' parti, 'quai' en station, 'app' à moins d'1 min, sinon minutes */
-function trainState(a,da,q){
-  if(!a)return 'gone';var ta=msTo(a),td=da?msTo(da):ta;
-  if(td<0)return 'gone';
-  if(q==='quai'&&ta<45e3)return 'quai';
-  if(ta<=0)return 'quai';            /* arrivé, pas encore reparti */
-  if(q==='app'||ta<60e3)return 'app';
+/* fenêtre « à quai » : de l'arrivée au départ ; si l'API donne la même heure (fréquent sur le métro), on compte 25 s d'arrêt */
+var DWELL=25e3;
+function quaiWin(a,da,ar){var tA=msTo(ar||a),tD=da?msTo(da):-1e15;if(tD<tA+5e3)tD=tA+DWELL;return{arr:tA,dep:tD}}
+function trainState(a,da,q,ar){
+  if(!a)return 'gone';var w=quaiWin(a,da,ar);
+  if(w.dep<0)return 'gone';
+  if(w.arr<=0||(q==='quai'&&w.arr<45e3))return 'quai';
+  if(q==='app'||w.arr<60e3)return 'app';
   return 'min';
 }
-function cdInner(a,b,q,da){
-  var st=trainState(a,da,q);
-  if(st==='gone'){a=b;b='';q='';da='';st=trainState(a,'',q)}
+function cdInner(a,b,q,da,ar){
+  var st=trainState(a,da,q,ar);
+  if(st==='gone'){a=b;b='';q='';da='';ar='';st=trainState(a,'',q,'')}
   if(!a||st==='gone')return '<span class="n now" style="color:var(--mut)">Parti</span>';
   var m=mins(a),main=st==='quai'?'<span class="n now">À quai</span>':st==='app'?'<span class="n now app">À l\'approche</span>':'<span class="n">'+m+'<i>min</i></span>';
   return main+(b?'<span class="nx">'+(mins(b)<1?'&lt;1':mins(b))+' min</span>':'');
 }
-function timeHtml(sdt,nx){var a=sdt.departure_date_time,b=nx?nx.departure_date_time:'',q=sdt.q||'',da=sdt.dep||'';return '<span class="cd" data-a="'+esc(a)+'" data-b="'+esc(b)+'" data-q="'+q+'" data-da="'+esc(da)+'">'+cdInner(a,b,q,da)+'</span>'}
+function timeHtml(sdt,nx){var a=sdt.departure_date_time,b=nx?nx.departure_date_time:'',q=sdt.q||'',da=sdt.dep||'',ar=sdt.arr||'';return '<span class="cd" data-a="'+esc(a)+'" data-b="'+esc(b)+'" data-q="'+q+'" data-da="'+esc(da)+'" data-ar="'+esc(ar)+'">'+cdInner(a,b,q,da,ar)+'</span>'}
 function liveTick(){
   if(document.hidden)return;
   var gs=document.querySelectorAll('.go');for(var z=0;z<gs.length;z++){var sp=gs[z].querySelector('span');if(sp)sp.textContent=goTxt(gs[z].getAttribute('data-go').split(','),+gs[z].getAttribute('data-w'))}
   followTick();
   var qs=document.querySelectorAll('.cd[data-q="quai"],.cd[data-q="app"]');for(var k=0;k<qs.length;k++){var c=qs[k];c._q=(c._q||0)+1;if(c._q>3)c.setAttribute('data-q','')}
-  var cs=document.querySelectorAll('.cd');for(var i=0;i<cs.length;i++){var h=cdInner(cs[i].getAttribute('data-a'),cs[i].getAttribute('data-b'),cs[i].getAttribute('data-q'),cs[i].getAttribute('data-da'));if(cs[i].innerHTML!==h)cs[i].innerHTML=h}
+  var cs=document.querySelectorAll('.cd');for(var i=0;i<cs.length;i++){var h=cdInner(cs[i].getAttribute('data-a'),cs[i].getAttribute('data-b'),cs[i].getAttribute('data-q'),cs[i].getAttribute('data-da'),cs[i].getAttribute('data-ar'));if(cs[i].innerHTML!==h)cs[i].innerHTML=h}
   var ls=document.querySelectorAll('[data-lt]');for(var j=0;j<ls.length;j++){var m=mins(ls[j].getAttribute('data-lt'));ls[j].textContent=m<0?'passé':m<1?'maintenant':'dans '+m+' min'}
 }
 function norm(t){return String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim()}
@@ -806,7 +808,7 @@ function groupDeps(list){
   var groups={},order=[],dirsBy={};
   (list||[]).forEach(function(x){var c=(x.display_informations||{}).code||'';(dirsBy[c]=dirsBy[c]||{})[norm(dirOf(x))]=1});
   (list||[]).forEach(function(x){
-    if(!x.stop_date_time||msTo(x.stop_date_time.dep||x.stop_date_time.departure_date_time)<0)return;
+    if(!x.stop_date_time)return;var sd0=x.stop_date_time;if(quaiWin(sd0.departure_date_time,sd0.dep,sd0.arr).dep<0)return;
     var di=x.display_informations||{},dir=dirOf(x),head=cleanDir(di.direction);
     if(isBranch(head,dir,dirsBy[di.code||'']||{}))dir=head; /* branche : titre = son terminus */
     var k=(di.code||'')+'|'+norm(dir);
@@ -870,7 +872,7 @@ function depsLive(stopId,line,force){
       var unknown=[];vs.forEach(function(x){if(!dict[x.lid]&&unknown.indexOf(x.lid)<0)unknown.push(x.lid)});
       return Promise.all(unknown.slice(0,6).map(function(id){return lineInfo(id).then(function(l){dict[id]={code:l.code,color:l.color,text_color:l.text_color,commercial_mode:l.mode}},function(){})})).then(function(){
         var deps=vs.filter(function(x){return dict[x.lid]}).map(function(x){var L=dict[x.lid];
-          return{display_informations:{code:L.code,color:L.color,text_color:L.text_color,commercial_mode:L.commercial_mode,direction:x.dest||x.dir,links:[{type:'line',id:x.lid}]},route:{line:{id:x.lid},direction:{name:x.dir||x.dest}},stop_date_time:{departure_date_time:x.at?isoToNav(new Date(now()+30000).toISOString()):(isTrain(L)&&x.td?x.td:x.t),data_freshness:x.rt?'realtime':'base_schedule',dep:x.at?'':(x.td||''),q:x.at?'quai':x.ap?'app':'',dl:x.dl,pf:x.pf,cx:x.cx,vj:matchVj(navBy[x.lid],x)}}});
+          return{display_informations:{code:L.code,color:L.color,text_color:L.text_color,commercial_mode:L.commercial_mode,direction:x.dest||x.dir,links:[{type:'line',id:x.lid}]},route:{line:{id:x.lid},direction:{name:x.dir||x.dest}},stop_date_time:{departure_date_time:(isTrain(L)&&x.td?x.td:x.t),data_freshness:x.rt?'realtime':'base_schedule',dep:x.td||'',arr:x.t,q:x.at||x.st==='arrived'?'quai':x.ap?'app':'',dl:x.dl,pf:x.pf,cx:x.cx,vj:matchVj(navBy[x.lid],x)}}});
         deps.sort(function(a,b){return a.stop_date_time.departure_date_time<b.stop_date_time.departure_date_time?-1:1});
         var out={departures:deps,disruptions:n.disruptions,__age:r[1].__age};
         return line?filterLine(out,line.id):out;
@@ -1485,15 +1487,15 @@ function say(t){
 function lineWord(code,mode){mode=String(mode||'');return /rer/i.test(mode)||/^[A-E]$/.test(code||'')?'RER '+code:/bus|noctilien/i.test(mode)?'Bus '+code:/tram/i.test(mode)||/^T\d/.test(code||'')?'Tram '+String(code).replace(/^T/,''):/train|transilien/i.test(mode)?'Ligne '+code:'Ligne '+code}
 function minWord(m){return m<1?'moins d\'une minute':m===1?'1 minute':m+' minutes'}
 function speechFor(el){
-  var a=el.getAttribute('data-a'),b=el.getAttribute('data-b'),q=el.getAttribute('data-q'),da=el.getAttribute('data-da')||'';
-  var st0=trainState(a,da,q);if(st0==='gone'){a=b;b='';q='';da=''}else if(st0==='quai')q='quai';else if(st0==='app')q='app';
+  var a=el.getAttribute('data-a'),b=el.getAttribute('data-b'),q=el.getAttribute('data-q'),da=el.getAttribute('data-da')||'',ar=el.getAttribute('data-ar')||'';
+  var st0=trainState(a,da,q,ar);if(st0==='gone'){a=b;b='';q='';da=''}else if(st0==='quai')q='quai';else if(st0==='app')q='app';
   var head=lineWord(el.getAttribute('data-c'),el.getAttribute('data-m'))+', direction '+el.getAttribute('data-d')+' : ';
   if(!a)return head+'plus de passage annoncé pour le moment.';
   var m=mins(a),first=q==='quai'?'le train est à quai':(q==='app'||m<1)?'le train est à l\'approche':'dans '+minWord(m);
   return head+first+(b&&mins(b)>=0?', puis dans '+minWord(mins(b)):'')+'.';
 }
 function spkBtn(g,on){var a=g.t[0]||{},b=g.t[1]||{};var k=(g.di.code||'')+'|'+norm(g.dir);
-  return '<button class="spk'+(on?' on':'')+'" aria-label="Annoncer à voix haute" data-k="'+esc(k)+'" data-c="'+esc(g.di.code||'')+'" data-m="'+esc(modeName(g.di))+'" data-d="'+esc(g.dir)+'" data-a="'+esc(a.departure_date_time||'')+'" data-b="'+esc(b.departure_date_time||'')+'" data-q="'+esc(a.q||'')+'" data-da="'+esc(a.dep||'')+'">'+ico(on?'spk-on':'spk')+'</button>'}
+  return '<button class="spk'+(on?' on':'')+'" aria-label="Annoncer à voix haute" data-k="'+esc(k)+'" data-c="'+esc(g.di.code||'')+'" data-m="'+esc(modeName(g.di))+'" data-d="'+esc(g.dir)+'" data-a="'+esc(a.departure_date_time||'')+'" data-b="'+esc(b.departure_date_time||'')+'" data-q="'+esc(a.q||'')+'" data-da="'+esc(a.dep||'')+'" data-ar="'+esc(a.arr||'')+'">'+ico(on?'spk-on':'spk')+'</button>'}
 /* suivi vocal : une annonce à chaque minute qui passe (10 min max), puis à l'approche ; s'arrête tout seul */
 var watch=null;
 function watchTick(){
@@ -1554,8 +1556,8 @@ function drawQuai(){
   $('qHead').innerHTML=badge(L,1)+'<b>'+esc(stationName(cur))+'</b>';
   $('qDirs').innerHTML=dirs.map(function(d){return '<button data-d="'+esc(d)+'"'+(d===qm.dir?' class="on"':'')+'>→ '+esc(d)+'</button>'}).join('');
   if(!g){$('qBody').innerHTML='<p class="qnone">Aucun départ annoncé</p>';return}
-  var t=g.t.map(function(x){return x.departure_date_time}),m0=mins(t[0]),q=g.t[0].q;
-  var txt=q==='quai'||q==='app'||m0<1;$('qBody').innerHTML='<div class="qbig'+(txt?' txt':'')+'">'+(q==='quai'?'À quai':txt?'À l\'approche':m0+'<small>min</small>')+'</div>'+termNote(g)+'<div class="qnext">'+t.slice(1,3).map(function(x){return '<span>'+Math.max(0,mins(x))+' min</span>'}).join('')+'</div>'+rowMeta(g)+'<p class="qup">Mis à jour à '+new Date(now()-(qm.d.__age||0)).toTimeString().substr(0,5)+' · écran allumé</p>';
+  var t=g.t.map(function(x){return x.departure_date_time}),s0=g.t[0],st=trainState(t[0],s0.dep,s0.q,s0.arr),m0=mins(t[0]);
+  var txt=st!=='min';$('qBody').innerHTML='<div class="qbig'+(txt?' txt':'')+'">'+(st==='quai'?'À quai':st==='app'?'À l\'approche':m0+'<small>min</small>')+'</div>'+termNote(g)+'<div class="qnext">'+t.slice(1,3).map(function(x){return '<span>'+Math.max(0,mins(x))+' min</span>'}).join('')+'</div>'+rowMeta(g)+'<p class="qup">Mis à jour à '+new Date(now()-(qm.d.__age||0)).toTimeString().substr(0,5)+' · écran allumé</p>';
 }
 $('qDirs')&&document.addEventListener('click',function(e){
   var c=e.target.closest('#qClose');if(c){closeQuai();return}
