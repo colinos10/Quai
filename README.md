@@ -12,6 +12,9 @@ Prochains passages en temps réel, infos trafic et arrêts favoris. Zéro librai
 - **Minutes en direct** sans requête, **alerte dernier métro** le soir
 - **Favori selon l'heure** (Boulot le matin, Maison le soir), **partage** d'un trajet
 - **Sauvegarde** des favoris et trajets par code, **taille du texte** réglable
+- **Pars dans X min** selon ton temps de marche, **retards**, **trains supprimés** et **numéro de voie**
+- **Arrêts desservis** par un train (touche un départ), **suivi de trajet** avec vibration avant de descendre
+- **Noir pur** pour écrans OLED, raccourci **Mon trajet** (appui long sur l'icône) et liens directs vers un favori
 
 ## Économie de quota et de batterie
 - Réponses gardées en cache (départs 30 s, trafic 2 min, recherche 7 jours, premier/dernier passage jusqu'à 4 h)

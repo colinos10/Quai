@@ -37,6 +37,12 @@
   "orientation": "portrait",
   "shortcuts": [
     {
+      "name": "Mon trajet",
+      "short_name": "Mon trajet",
+      "description": "Ouvre ton favori du moment (Boulot le matin, Maison le soir)",
+      "url": "./#fav1"
+    },
+    {
       "name": "Trafic",
       "url": "./#trafic"
     },
