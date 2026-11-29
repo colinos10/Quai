@@ -59,6 +59,8 @@ main{padding:4px 16px 24px;max-width:640px;margin:0 auto}
 .row .t .n.now{font-size:15px!important;letter-spacing:0;white-space:nowrap}
 @media(max-width:400px){.row .d{font-size:15px}.row .t .n.now{font-size:14px!important}.fav .row .n{font-size:20px}}
 .cd{display:flex;align-items:center;gap:8px}
+.cd:has(.now){flex-direction:column;align-items:flex-end;gap:3px;text-align:right}
+.cd:has(.now) .nx{padding:2px 8px}
 .nx{font-size:13px;font-weight:700;color:var(--mut);background:var(--soft);border-radius:7px;padding:4px 7px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .term{display:flex;align-items:center;gap:4px;font-style:normal;font-size:13px;font-weight:700;color:var(--warn);margin-top:3px}
 .term svg{width:14px;height:14px;flex:none}
@@ -175,7 +177,9 @@ main{padding:4px 16px 24px;max-width:640px;margin:0 auto}
 
 /* favoris : alertes, hors ligne, édition */
 .favbar{display:flex;align-items:center;justify-content:space-between;margin:0 4px 10px}
-.favbar button{border:0;background:none;color:var(--acc);font-weight:800;font-size:15px;height:36px;padding:0 4px}
+.favbar{gap:4px}
+.favbar button{border:0;background:none;color:var(--acc);font-weight:800;font-size:15px;height:36px;padding:0 6px;white-space:nowrap;flex:none}
+#favCount{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fav .h b small{font-weight:500;font-size:13px;color:var(--mut);margin-left:4px}
 .fal{display:flex;gap:8px;align-items:flex-start;font-size:13px;font-weight:600;border-radius:10px;padding:8px 10px;margin:2px 0 6px;background:var(--warn-bg);color:var(--ink)}
 .fal svg{width:15px;height:15px;flex:none;margin-top:1px;color:var(--warn)}
@@ -406,7 +410,7 @@ html.oled[data-theme=dark]{--bg:#000;--card:#0c0e0d;--soft:#181b19;--line:#1c201
 /* correspondances sur le plan */
 .pl .cx{display:flex;flex-wrap:wrap;gap:3px;margin-top:4px;font-style:normal}
 .pl .cx .l{min-width:22px;height:20px;font-size:11px;padding:0 4px;border-radius:5px}
-#favRef{margin-left:auto;margin-right:12px}
+#favRef{width:36px;padding:0;font-size:20px;border-radius:50%;background:var(--soft)}
 
 /* hors connexion */
 .netpill{flex:none;font-size:12px;font-weight:800;color:#fff;background:#6b7280;border-radius:999px;padding:5px 10px}
@@ -556,7 +560,7 @@ ol.pl{position:relative}
     <div class="followBox"></div>
     <div id="favBanner"></div>
     <div id="favTrips"></div>
-    <div class="favbar hide" id="favBar"><span class="mut" id="favCount"></span><button id="favRef" class="hide" aria-label="Actualiser les favoris">↻ Actualiser</button><button id="orderBtn">Ordre</button><button id="editBtn">Modifier</button></div>
+    <div class="favbar hide" id="favBar"><span class="mut" id="favCount"></span><button id="favRef" class="hide" aria-label="Actualiser les favoris" title="Actualiser">↻</button><button id="orderBtn">Ordre</button><button id="editBtn">Modifier</button></div>
     <div id="favList"></div>
     <div class="empty" id="favEmpty">
       <svg><use href="#i-star-o"/></svg>
@@ -1046,8 +1050,8 @@ function paintFav(f,i,d){
   box.innerHTML=g.map(function(x){var tn=termNote(x);return '<div class="row">'+(f.line?'':badge(x.di))+spkBtn(x,watch&&watch.k===(x.di.code||'')+'|'+norm(x.dir))+'<span class="d">'+esc(x.dir)+tn+rowMeta(x)+goHtml(x,+f.walk||0)+'</span><span class="t">'+timeHtml(x.t[0],x.t[1])+'</span></div>'}).join('')||'<div class="msg">Aucun départ prochainement.</div>';
   if(d.__off)box.innerHTML+='<div class="msg off">Hors connexion · horaires prévus</div>';
   else if(d.__age)box.innerHTML+='<div class="msg off">'+(ecoOn()&&navigator.onLine!==false?'Mode éco · horaires d\'':'Hors ligne · horaires ')+ageTxt(d.__age).replace(/^il y a/,'il y a')+'</div>';
-  if(!editing&&d.__off){$('favCount').innerHTML='<span class="live off"></span>Hors connexion · horaires prévus'}
-  else if(!editing){var t=new Date(Date.now()-(d.__age||0)).toTimeString().substr(0,5);$('favCount').innerHTML='<span class="live'+(d.__age?' off':'')+'"></span>'+(d.__age?(ecoOn()&&navigator.onLine!==false?'Éco · horaires de ':'Hors ligne · ')+t:'Mis à jour à '+t)}
+  if(!editing&&d.__off){$('favCount').innerHTML='<span class="live off"></span>Hors ligne · prévus'}
+  else if(!editing){var t=new Date(Date.now()-(d.__age||0)).toTimeString().substr(0,5);$('favCount').innerHTML='<span class="live'+(d.__age?' off':'')+'"></span>'+(d.__age?(ecoOn()&&navigator.onLine!==false?'Éco · ':'Hors ligne · ')+t:'À jour · '+t)}
   paintBanner();
 }
 function paintBanner(){
