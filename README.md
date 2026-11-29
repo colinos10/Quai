@@ -2,6 +2,21 @@
 
 Prochains passages en temps réel, infos trafic et arrêts favoris. Zéro librairie, ~20 Ko au total : ça tourne sur les vieux téléphones Android et iPhone.
 
+## Fonctions
+- **Favoris** avec passages en direct, alerte si ta ligne est perturbée, noms perso (Maison, Boulot), ordre libre
+- **Trajet A → B** en texte (départ depuis ta position possible)
+- **Chercher** une station ou les **stations près de moi**
+- **Station** : prochains passages par ligne, terminus modifié, premier/dernier passage, tous les horaires du jour, ascenseurs et escalators
+- **Trafic** : état de toutes les lignes, gravité, tronçon, période, cause, travaux à venir
+- **Hors ligne** : derniers horaires connus affichés sans réseau
+
+## Économie de quota et de batterie
+- Réponses gardées en cache (départs 30 s, trafic 2 min, recherche 7 jours, premier/dernier passage jusqu'à 4 h)
+- Une seule requête par station pour tous ses favoris ; les infos trafic des favoris viennent de la même requête
+- Réponses allégées avant stockage ; GPS en basse précision, position réutilisée 5 min
+- Aucun rafraîchissement en arrière-plan ; auto-actualisation optionnelle, mise en pause après 10 min sans toucher l'écran
+- Compteur de requêtes du jour dans Réglages
+
 ## 0. Deux sources de données (au choix dans Réglages)
 - **API communautaire RATP** (sans clé, en secours) : https://github.com/pgrimaud/horaires-ratp-api — Métro, RER, Tram, Bus, Noctilien. Plus mise à jour depuis 2021, et les horaires des RER C, D et E n'y marchent pas. Réservée à un usage perso, pas commercial.
 - **PRIM Île-de-France Mobilités** (par défaut, clé gratuite) : la source officielle, plus fiable. Voir étape 1.
@@ -17,7 +32,7 @@ Quota gratuit : environ 1 000 requêtes par jour. L'actualisation auto (1 par mi
 
 ## 2. Mettre l'app en ligne (GitHub Pages, gratuit)
 1. Crée un dépôt GitHub, par exemple `quai`.
-2. Envoie-y `index.html`, `manifest.webmanifest`, `sw.js`, `icon.svg`.
+2. Envoie-y `index.html`, `manifest.webmanifest`, `sw.js` et les icônes (`icon.svg`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `apple-touch-icon.png`).
 3. Settings → Pages → Source : branche `main`, dossier `/ (root)`.
 4. Ouvre `https://<ton-pseudo>.github.io/quai/` sur le téléphone.
 5. Menu du navigateur → « Ajouter à l'écran d'accueil ».
