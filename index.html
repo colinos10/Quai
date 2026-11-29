@@ -60,6 +60,15 @@ h2{font-size:18px;margin:16px 0 6px}
 .tm .n i{font-style:normal;font-size:14px;font-weight:600;margin-left:2px;color:var(--mut)}
 .tm .n.now{font-size:18px;color:#1f9d55}
 .tm .nx{font-size:14px;font-weight:700;color:var(--mut);background:var(--bg);border-radius:8px;padding:4px 7px;font-variant-numeric:tabular-nums}
+#firstLast{margin-top:20px}
+#firstLast h3{font-size:16px;margin:0 0 8px}
+.fl{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.fl:first-of-type{border-top:0}
+.fl .l{min-width:34px;font-size:14px}
+.fl .d{flex:1;min-width:0;font-size:15px;font-weight:600}
+.fl .h{display:flex;gap:14px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.fl .h span{display:flex;flex-direction:column;align-items:flex-end;font-size:17px;font-weight:700}
+.fl .h small{font-size:12px;font-weight:500;color:var(--mut)}
 .live{display:inline-block;width:8px;height:8px;border-radius:50%;background:#1f9d55;margin-right:6px;vertical-align:1px}
 </style>
 </head>
@@ -104,6 +113,7 @@ h2{font-size:18px;margin:16px 0 6px}
     <div id="stopAlerts"></div>
     <ul class="list" id="depList"></ul>
     <button class="b" id="refresh">Actualiser</button>
+    <div id="firstLast"></div>
   </section>
 
   <section id="v-traffic" class="hide">
@@ -274,7 +284,7 @@ function badge(di){var bg=di.color?'#'+di.color:'#888',fg=di.text_color?'#'+di.t
 var curLine=null,curLines={},lineOrder=[];
 function openStop(s){
   cur=s;curLine=s.line||null;curLines={};lineOrder=[];if(curLine){curLines[curLine.id]=curLine;lineOrder.push(curLine.id)}
-  show('stop');$('stopName').textContent=s.name;renderChips();updStar();
+  show('stop');$('stopName').textContent=s.name;$('firstLast').innerHTML='';renderChips();updStar();
   loadDeps();stopTimer();if(cfg.auto)timer=setInterval(function(){if(!document.hidden)loadDeps()},60000);
 }
 function modeName(di){var m=(di.commercial_mode||di.physical_mode||'');return m==='Metro'?'Métro':m}
@@ -309,7 +319,31 @@ function loadDeps(){
     $('stopAlerts').innerHTML=al.map(function(x){var m=(x.messages||[])[0];return '<div class="alert">'+esc(m?stripHtml(m.text):(x.cause||'Perturbation'))+'</div>'}).join('');
     $('stopInfo').textContent='Mis à jour à '+new Date().toTimeString().substr(0,5)+(cfg.auto?' · auto':'');
     renderChips();
+    if(!$('firstLast').innerHTML)loadFirstLast();
   }).catch(function(e){$('stopInfo').textContent='';err($('depList'),e)});
+}
+function serviceDayStart(){
+  var d=new Date();if(d.getHours()<4)d.setDate(d.getDate()-1);
+  var p=function(x){return ('0'+x).slice(-2)};return ''+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'T040000';
+}
+function dtOf(x){return typeof x==='string'?x:(x&&(x.date_time||x.base_date_time))||''}
+function loadFirstLast(){
+  var clean=function(v){return String(v).replace(/[^\w:.\-]/g,'')};
+  var me=cur;
+  var path=(curLine?'/lines/'+clean(curLine.id):'')+'/stop_areas/'+clean(cur.id)+'/stop_schedules?from_datetime='+serviceDayStart()+'&items_per_schedule=1&data_freshness=base_schedule&count=40&disable_geojson=true';
+  $('firstLast').innerHTML='<p class="mut">Premier et dernier passage…</p>';
+  api(path).then(function(d){
+    if(me!==cur)return;
+    var seen={},rows=[];
+    (d.stop_schedules||[]).forEach(function(x){
+      var di=x.display_informations||{},f=dtOf(x.first_datetime),l=dtOf(x.last_datetime);
+      if(!f&&!l)return;var k=(di.code||'')+'|'+cleanDir(di.direction);if(seen[k])return;seen[k]=1;
+      rows.push({di:di,f:f,l:l});
+    });
+    rows.sort(function(a,b){return String(a.di.code).localeCompare(String(b.di.code),'fr',{numeric:true})});
+    $('firstLast').innerHTML=rows.length?'<div class="lc" style="list-style:none;display:block;background:var(--card);border-radius:16px;padding:12px 14px 4px"><h3>Premier et dernier passage aujourd\'hui</h3>'+rows.map(function(r){
+      return '<div class="fl">'+badge(r.di)+'<span class="d">'+esc(cleanDir(r.di.direction))+'</span><span class="h"><span><small>Premier</small>'+(r.f?hhmm(r.f):'–')+'</span><span><small>Dernier</small>'+(r.l?hhmm(r.l):'–')+'</span></span></div>'}).join('')+'</div>':'';
+  }).catch(function(){if(me===cur)$('firstLast').innerHTML='<p class="mut">Premier et dernier passage indisponibles.</p>'});
 }
 function renderChips(){
   if(cur.src==='c'||lineOrder.length<1){$('chips').innerHTML='';return}
@@ -318,7 +352,7 @@ function renderChips(){
 }
 $('chips').addEventListener('click',function(e){
   var b=e.target.closest('button');if(!b)return;var id=b.getAttribute('data-l');
-  curLine=id?curLines[id]:null;renderChips();updStar();loadDeps();
+  curLine=id?curLines[id]:null;renderChips();updStar();$('firstLast').innerHTML='';loadDeps();
 });
 $('refresh').addEventListener('click',loadDeps);
 $('back').addEventListener('click',function(){show(lastView)});
