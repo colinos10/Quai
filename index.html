@@ -54,6 +54,7 @@ main{padding:4px 16px 24px;max-width:640px;margin:0 auto}
 /* temps */
 .n{font-size:28px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.5px;white-space:nowrap}
 .n i{font-style:normal;font-size:13px;font-weight:600;margin-left:2px;color:var(--mut);letter-spacing:0}
+.n.now.app{color:var(--warn)}
 .n.now{font-size:17px;color:var(--ok)}
 .cd{display:flex;align-items:center;gap:8px}
 .nx{font-size:13px;font-weight:700;color:var(--mut);background:var(--soft);border-radius:7px;padding:4px 7px;white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -517,7 +518,7 @@ function cached(fn,path,ttl,persist,force,slim){
 function slimDeps(d){
   return{departures:(d.departures||[]).map(function(x){var di=x.display_informations||{},r=x.route||{},rd=r.direction||{},sd=x.stop_date_time||{};
       return{display_informations:{code:di.code,color:di.color,text_color:di.text_color,direction:di.direction,commercial_mode:di.commercial_mode,links:(di.links||[]).filter(function(l){return l.type==='line'}).map(function(l){return{type:'line',id:l.id}})},
-        route:{line:{id:r.line&&r.line.id},direction:{name:rd.name||(rd.stop_area&&rd.stop_area.name)}},stop_date_time:{departure_date_time:sd.departure_date_time,data_freshness:sd.data_freshness}}}),
+        route:{line:{id:r.line&&r.line.id},direction:{name:rd.name||(rd.stop_area&&rd.stop_area.name)}},stop_date_time:{departure_date_time:sd.departure_date_time,data_freshness:sd.data_freshness,q:sd.q}}}),
     disruptions:(d.disruptions||[]).map(slimDis)};
 }
 function slimDis(x){return{id:x.id,status:x.status,cause:x.cause,updated_at:x.updated_at,severity:{effect:(x.severity||{}).effect},application_periods:x.application_periods,
@@ -544,23 +545,39 @@ function termNote(g){var h=g.h&&g.h[0];return h&&h!==g.dir?'<em class="term">'+i
 function cleanDir(d){return String(d||'').replace(/\s*\([^)]*\)\s*$/,'')}
 function stripHtml(s){var d=document.createElement('div');d.innerHTML=String(s).replace(/<script[\s\S]*?<\/script>/gi,'');return (d.textContent||'').replace(/\s+/g,' ').trim().substr(0,400)}
 /* les minutes sont recalculées toutes les 15 s à partir de l'heure de passage : aucune requête */
-function cdInner(a,b){
-  if(a&&mins(a)<0){a=b;b=''}
+/* comme les écrans : « À quai » si le train est en station, « À l'approche » à moins d'1 min */
+function cdInner(a,b,q){
+  if(a&&mins(a)<0){a=b;b='';q=''}
   if(!a)return '<span class="n now" style="color:var(--mut)">Parti</span>';
-  var m=mins(a);
-  return (m<=0?'<span class="n now">À quai</span>':'<span class="n">'+m+'<i>min</i></span>')+(b?'<span class="nx">'+Math.max(0,mins(b))+' min</span>':'');
+  var m=mins(a),main=q==='quai'?'<span class="n now">À quai</span>':(q==='app'||m<1)?'<span class="n now app">À l\'approche</span>':'<span class="n">'+m+'<i>min</i></span>';
+  return main+(b?'<span class="nx">'+(mins(b)<1?'&lt;1':mins(b))+' min</span>':'');
 }
-function timeHtml(sdt,nx){var a=sdt.departure_date_time,b=nx?nx.departure_date_time:'';return '<span class="cd" data-a="'+esc(a)+'" data-b="'+esc(b)+'">'+cdInner(a,b)+'</span>'}
+function timeHtml(sdt,nx){var a=sdt.departure_date_time,b=nx?nx.departure_date_time:'',q=sdt.q||'';return '<span class="cd" data-a="'+esc(a)+'" data-b="'+esc(b)+'" data-q="'+q+'">'+cdInner(a,b,q)+'</span>'}
 function liveTick(){
   if(document.hidden)return;
-  var cs=document.querySelectorAll('.cd');for(var i=0;i<cs.length;i++){var h=cdInner(cs[i].getAttribute('data-a'),cs[i].getAttribute('data-b'));if(cs[i].innerHTML!==h)cs[i].innerHTML=h}
+  var qs=document.querySelectorAll('.cd[data-q="quai"],.cd[data-q="app"]');for(var k=0;k<qs.length;k++){var c=qs[k];c._q=(c._q||0)+1;if(c._q>3)c.setAttribute('data-q','')}
+  var cs=document.querySelectorAll('.cd');for(var i=0;i<cs.length;i++){var h=cdInner(cs[i].getAttribute('data-a'),cs[i].getAttribute('data-b'),cs[i].getAttribute('data-q'));if(cs[i].innerHTML!==h)cs[i].innerHTML=h}
   var ls=document.querySelectorAll('[data-lt]');for(var j=0;j<ls.length;j++){var m=mins(ls[j].getAttribute('data-lt'));ls[j].textContent=m<0?'passé':m<1?'maintenant':'dans '+m+' min'}
 }
+function norm(t){return String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim()}
+var STOPW={saint:1,sainte:1,gare:1,porte:1,pont:1,les:1,des:1,de:1,la:1,le:1,du:1,sur:1,sous:1,mairie:1,centre:1,ville:1,universite:1,aeroport:1,rer:1};
+function words(t){return norm(t).split(' ').filter(function(w){return w.length>=4&&!STOPW[w]})}
+/* une destination est une « branche » (ex. 13 : Asnières / Saint-Denis) si c'est elle-même une direction de la ligne
+   ou si elle partage un mot avec la direction ; sinon c'est un terminus anticipé (ex. 3 : République au lieu de Gallieni) */
+function isBranch(head,dir,dirs){
+  var nh=norm(head),nd=norm(dir);if(!nh||nh===nd)return false;
+  if(dirs[nh])return true;
+  if(nd.indexOf(nh)>=0||nh.indexOf(nd)>=0)return true;
+  var wd=words(dir);return words(head).some(function(w){return wd.indexOf(w)>=0});
+}
 function groupDeps(list){
-  var groups={},order=[];
+  var groups={},order=[],dirsBy={};
+  (list||[]).forEach(function(x){var c=(x.display_informations||{}).code||'';(dirsBy[c]=dirsBy[c]||{})[norm(dirOf(x))]=1});
   (list||[]).forEach(function(x){
     if(!x.stop_date_time||mins(x.stop_date_time.departure_date_time)<0)return;
-    var di=x.display_informations||{},dir=dirOf(x),head=cleanDir(di.direction),k=(di.code||'')+'|'+dir;
+    var di=x.display_informations||{},dir=dirOf(x),head=cleanDir(di.direction);
+    if(isBranch(head,dir,dirsBy[di.code||'']||{}))dir=head; /* branche : titre = son terminus */
+    var k=(di.code||'')+'|'+norm(dir);
     var lid=x.route&&x.route.line&&x.route.line.id;
     if(!lid)(di.links||[]).forEach(function(l){if(l.type==='line')lid=l.id});
     if(!groups[k]){groups[k]={di:di,lid:lid,dir:dir,t:[],h:[]};order.push(k)}
@@ -580,7 +597,8 @@ function slimSiri(d){
     var j=v.MonitoredVehicleJourney||{},c=j.MonitoredCall||{};
     var exp=c.ExpectedArrivalTime||c.ExpectedDepartureTime,aim=c.AimedArrivalTime||c.AimedDepartureTime,t=exp||aim;if(!t)return;
     var lr=String(sv(j.LineRef)||''),m=lr.match(/STIF:Line::([^:]+):/);
-    out.push({lid:m?'line:IDFM:'+m[1]:lr,dir:sv(j.DirectionName),dest:sv(c.DestinationDisplay)||sv(j.DestinationName),t:isoToNav(t),rt:!!exp,at:c.VehicleAtStop===true,st:c.DepartureStatus||c.ArrivalStatus||''});
+    var px=norm(sv(c.ArrivalProximityText)||sv(c.DepartureProximityText)||'');
+    out.push({lid:m?'line:IDFM:'+m[1]:lr,dir:sv(j.DirectionName),dest:sv(c.DestinationDisplay)||sv(j.DestinationName),t:isoToNav(t),rt:!!exp,at:c.VehicleAtStop===true||/quai|a l arret/.test(px),ap:/approche/.test(px),st:c.DepartureStatus||c.ArrivalStatus||''});
   });
   return{v:out};
 }
@@ -597,7 +615,7 @@ function depsFor(stopId,line,force){
       var unknown=[];vs.forEach(function(x){if(!dict[x.lid]&&unknown.indexOf(x.lid)<0)unknown.push(x.lid)});
       return Promise.all(unknown.slice(0,6).map(function(id){return lineInfo(id).then(function(l){dict[id]={code:l.code,color:l.color,text_color:l.text_color,commercial_mode:l.mode}},function(){})})).then(function(){
         var deps=vs.filter(function(x){return dict[x.lid]}).map(function(x){var L=dict[x.lid];
-          return{display_informations:{code:L.code,color:L.color,text_color:L.text_color,commercial_mode:L.commercial_mode,direction:x.dest||x.dir,links:[{type:'line',id:x.lid}]},route:{line:{id:x.lid},direction:{name:x.dir||x.dest}},stop_date_time:{departure_date_time:x.at?isoToNav(new Date(Date.now()+30000).toISOString()):x.t,data_freshness:x.rt?'realtime':'base_schedule'}}});
+          return{display_informations:{code:L.code,color:L.color,text_color:L.text_color,commercial_mode:L.commercial_mode,direction:x.dest||x.dir,links:[{type:'line',id:x.lid}]},route:{line:{id:x.lid},direction:{name:x.dir||x.dest}},stop_date_time:{departure_date_time:x.at?isoToNav(new Date(Date.now()+30000).toISOString()):x.t,data_freshness:x.rt?'realtime':'base_schedule',q:x.at?'quai':x.ap?'app':''}}});
         deps.sort(function(a,b){return a.stop_date_time.departure_date_time<b.stop_date_time.departure_date_time?-1:1});
         var out={departures:deps,disruptions:n.disruptions,__age:r[1].__age};
         return line?filterLine(out,line.id):out;
@@ -688,7 +706,7 @@ function lineAlerts(d,lineIds){
 }
 function paintFav(f,i,d){
   var box=$('fv'+i);if(!box)return;
-  var g=groupDeps(d.departures).slice(0,f.line?2:3);
+  var g=groupDeps(d.departures).slice(0,f.line?4:5);
   var ids=f.line?[f.line.id]:g.map(function(x){return x.lid}).filter(Boolean);
   var al=lineAlerts(d,ids);favAlerts[i]=al.length?{f:f,a:al[0]}:null;
   $('fa'+i).innerHTML=al.length?'<div class="fal '+LVL_CLS[al[0].lv]+'">'+ico('alert')+'<span>'+esc(al[0].t)+'</span></div>':'';
