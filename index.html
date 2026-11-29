@@ -801,7 +801,7 @@ function renderFavs(){
   $('favEmpty').className=favs.length?'empty hide':'empty';
   $('favBar').className=favs.length?'favbar'+(editing?' editing':''):'favbar hide';
   $('editBtn').textContent=editing?'Terminé':'Modifier';
-  $('favCount').textContent=favs.length+' favori'+(favs.length>1?'s':'')+(editing?'':' · appui long pour modifier');
+  $('favCount').textContent=favs.length+' favori'+(favs.length>1?'s':'');
   if(editing){$('favBanner').innerHTML='';return renderEdit()}
   favAlerts={};paintBanner();
   var order=favOrder(),dp=dayPart();
@@ -843,6 +843,7 @@ function paintFav(f,i,d){
   $('fa'+i).innerHTML=al.length?'<div class="fal '+LVL_CLS[al[0].lv]+'">'+ico('alert')+'<span>'+esc(al[0].t)+'</span></div>':'';
   box.innerHTML=g.map(function(x){var tn=termNote(x);return '<div class="row">'+(f.line?'':badge(x.di))+spkBtn(x,watch&&watch.k===(x.di.code||'')+'|'+norm(x.dir))+'<span class="d">'+esc(x.dir)+tn+rowMeta(x)+goHtml(x,+f.walk||0)+'</span><span class="t">'+timeHtml(x.t[0],x.t[1])+'</span></div>'}).join('')||'<div class="msg">Aucun départ prochainement.</div>';
   if(d.__age)box.innerHTML+='<div class="msg off">Hors ligne · horaires prévus '+ageTxt(d.__age)+'</div>';
+  if(!editing){var t=new Date(Date.now()-(d.__age||0)).toTimeString().substr(0,5);$('favCount').innerHTML='<span class="live'+(d.__age?' off':'')+'"></span>'+(d.__age?'Hors ligne · '+t:'Mis à jour à '+t)}
   paintBanner();
 }
 function paintBanner(){
