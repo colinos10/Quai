@@ -1,7 +1,7 @@
 // Réseau d'abord : on charge toujours la dernière version de l'app quand il y a du réseau,
 // et on garde une copie pour l'ouvrir même avec un réseau faible ou absent.
 // Les horaires (API) ne sont jamais mis en cache : ils doivent rester frais.
-var CACHE = 'quai-v32';
+var CACHE = 'quai-v33';
 var SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'rame.json'];
 
 self.addEventListener('install', function (e) {
