@@ -72,3 +72,10 @@ Certains navigateurs bloquent les appels directs à l'API (CORS). Dans ce cas :
 | proxy-worker.js | Relais optionnel, à mettre sur Cloudflare |
 
 Données : Île-de-France Mobilités (PRIM). Quai n'est pas une app officielle de la RATP ni d'IDFM.
+
+### Nouveautés
+- **Trajet sans escaliers** : case à cocher dans Trajet (itinéraires accessibles : ascenseurs, plain-pied).
+- **Comparaison à pied** : si marcher est plus rapide ou presque, Quai l'indique.
+- **Partager mes favoris** : un lien à envoyer ; en l'ouvrant, on choisit d'ajouter ou de remplacer (la clé API n'est jamais incluse).
+- **Guide de démarrage** au premier lancement (revoir dans Réglages).
+- **Couleur au choix** : 6 couleurs dans Réglages → Affichage.

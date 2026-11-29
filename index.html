@@ -461,6 +461,35 @@ html.oled[data-theme=dark]{--bg:#000;--card:#0c0e0d;--soft:#181b19;--line:#1c201
 #ptr.spin{opacity:1!important;transform:translate(-50%,60px)!important;color:var(--acc)}
 #ptr.spin svg{animation:spin .7s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
+
+/* sans escaliers + à pied */
+.topts2{margin:4px 0 6px}
+.wchk{display:inline-flex;align-items:center;gap:8px;font-weight:700;font-size:14px;background:var(--card);box-shadow:var(--shadow);border-radius:999px;padding:8px 14px}
+.wchk input{width:18px;height:18px;accent-color:var(--acc);margin:0}
+.wchk svg{width:18px;height:18px;color:var(--acc)}
+.wh{display:flex;gap:6px;align-items:center;margin:0 4px 10px}.wh svg{width:16px;height:16px;flex:none;display:inline-block}
+.walkc{display:flex;align-items:center;gap:12px;padding:14px 16px}
+.walkc>svg{width:28px;height:28px;color:var(--acc);flex:none}
+.walkc b{display:block;font-size:16px}.walkc small{color:var(--mut);font-size:13px}
+/* import */
+.impsheet,.guide{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center}
+.impbox{width:100%;max-width:520px;background:var(--bg);border-radius:22px 22px 0 0;padding:22px 18px calc(18px + env(safe-area-inset-bottom))}
+.impbox h2{margin:0 0 8px;font-size:20px}.impbox p{color:var(--mut);line-height:1.6}
+.impbox .btn{margin:6px 0}
+/* guide */
+.guide{align-items:stretch;background:var(--bg);flex-direction:column;padding:calc(30px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom))}
+.gslides{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center}
+.gico{width:96px;height:96px;border-radius:28px;background:color-mix(in srgb,var(--acc) 16%,transparent);display:grid;place-items:center;margin-bottom:24px}
+.gico svg{width:48px;height:48px;color:var(--acc)}
+.gslides h2{font-size:26px;margin:0 0 10px}.gslides p{font-size:17px;color:var(--mut);max-width:380px;line-height:1.5}
+.gnav{display:flex;align-items:center;gap:12px}
+.gnav #gSkip{border:0;background:none;color:var(--mut);font-weight:700;font-size:15px;padding:10px}
+.gnav #gDots{flex:1;display:flex;justify-content:center;gap:6px}.gnav #gDots i{width:8px;height:8px;border-radius:50%;background:var(--soft)}.gnav #gDots i.on{background:var(--acc);width:20px;border-radius:4px}
+.gnav .btn{width:auto;padding:0 22px}
+/* couleurs */
+.sw8{display:flex;gap:10px;flex-wrap:wrap}
+.sw8 button{width:40px;height:40px;border-radius:50%;border:3px solid transparent;box-shadow:inset 0 0 0 2px rgba(255,255,255,.15)}
+.sw8 button.on{border-color:var(--ink)}
 </style>
 </head>
 <body>
@@ -547,6 +576,7 @@ html.oled[data-theme=dark]{--bg:#000;--card:#0c0e0d;--soft:#181b19;--line:#1c201
     </div>
     <button class="near" id="tMe"><svg><use href="#i-loc"/></svg>Partir de ma position</button>
     <div class="card hide" id="tSug"></div>
+    <div class="topts2"><label class="wchk"><input type="checkbox" id="wheel"> <svg><use href="#i-lift"/></svg>Sans escaliers</label></div>
     <div class="topts"><select id="tTime" aria-label="Heure de départ"><option value="0">Partir maintenant</option><option value="15">Dans 15 min</option><option value="30">Dans 30 min</option><option value="60">Dans 1 h</option><option value="120">Dans 2 h</option><option value="240">Dans 4 h</option></select><button class="btn sm" id="tGo">Chercher</button></div>
     <div id="tRes"></div>
     <div id="tSaved"></div>
@@ -612,6 +642,7 @@ html.oled[data-theme=dark]{--bg:#000;--card:#0c0e0d;--soft:#181b19;--line:#1c201
     </div>
     <div class="sec">Affichage</div>
     <div class="card">
+      <div class="field"><label>Couleur</label><div class="sw8" id="accents"></div></div>
       <div class="field"><label class="sw"><span>Noir pur (écran OLED)<small>En mode sombre, fond 100 % noir : les pixels s'éteignent, ça économise la batterie.</small></span><input type="checkbox" id="oled"></label></div>
       <div class="field"><label class="sw"><span>Annonces vocales<small>Dans le suivi de trajet, Quai annonce à voix haute (dans tes écouteurs s'ils sont connectés). Le bouton 🔊 marche toujours.</small></span><input type="checkbox" id="voice"></label></div>
       <div class="field"><label class="sw"><span>Favoris du moment en haut<small>Le matin « Boulot », le soir « Maison » passent en premier. Coupé automatiquement si tu réordonnes tes favoris à la main.</small></span><input type="checkbox" id="autoTop"></label></div>
@@ -622,6 +653,7 @@ html.oled[data-theme=dark]{--bg:#000;--card:#0c0e0d;--soft:#181b19;--line:#1c201
       <div class="field">
         <label>Favoris et trajets</label>
         <p>Copie ce code et garde-le (dans tes notes par exemple). Il te permet de tout récupérer sur un autre téléphone ou après avoir vidé Chrome. Ta clé API n'est pas incluse.</p>
+        <button class="btn sec2" id="shareFavs">Partager mes favoris (lien)</button>
         <button class="btn sec2" id="bkCopy">Copier le code de sauvegarde</button>
         <textarea id="bkIn" rows="3" placeholder="Colle ici un code de sauvegarde"></textarea>
         <button class="btn sec2" id="bkRestore">Restaurer</button>
@@ -639,11 +671,14 @@ html.oled[data-theme=dark]{--bg:#000;--card:#0c0e0d;--soft:#181b19;--line:#1c201
       <div class="field"><label class="sw"><span>Actualiser tout seul chaque minute<small>Utilise plus de batterie et de quota</small></span><input type="checkbox" id="auto"></label></div>
     </div>
     <button class="btn" id="save">Enregistrer</button>
+    <button class="btn sec2" id="reGuide" style="margin-top:14px">Revoir le guide</button>
     <p class="note" id="saved">Données : Île-de-France Mobilités (PRIM). Quai n'est pas une app officielle de la RATP ni d'IDFM.</p>
   </section>
 </main>
 
 <div class="toast" id="toast"></div>
+<div class="guide hide" id="guide"><div class="gslides" id="gSlides"></div><div class="gnav"><button id="gSkip">Passer</button><div id="gDots"></div><button class="btn" id="gNext">Suivant</button></div></div>
+<div class="impsheet hide" id="imp"><div class="impbox"><h2>Importer des favoris</h2><p id="impTxt"></p><button class="btn" id="impAdd">Ajouter à mes favoris</button><button class="btn sec2" id="impRep">Remplacer mes favoris</button><button class="btn sec2" id="impNo">Annuler</button></div></div>
 <div id="ptr" aria-hidden="true"><svg><use href="#i-refresh"/></svg></div>
 <div class="msheet hide" id="mapSheet"><div class="mtop"><button id="mClose" aria-label="Fermer la carte"><svg><use href="#i-back"/></svg></button><div><b id="mTitle"></b><small id="mInfo"></small></div></div><div id="mapBox"></div></div>
 <div class="quai hide" id="quai"><div class="qtop"><div id="qHead"></div><button id="qSay" aria-label="Annoncer"><svg><use href="#i-spk"/></svg></button><button id="qClose" aria-label="Fermer">✕</button></div><div class="qdirs" id="qDirs"></div><div id="qBody"></div></div>
@@ -1209,6 +1244,7 @@ $('tMe').addEventListener('click',function(){
 });
 $('tSwap').addEventListener('click',function(){var a=trip.from;trip.from=trip.to;trip.to=a;var v=$('tFrom').value;$('tFrom').value=$('tTo').value;$('tTo').value=v;if(trip.from&&trip.to)findTrip()});
 $('tTime').addEventListener('change',function(){if(trip.from&&trip.to)findTrip()});
+$('wheel').checked=!!load('wheel',false);$('wheel').addEventListener('change',function(){store('wheel',$('wheel').checked);if(trip.from&&trip.to)findTrip()});
 $('tGo').addEventListener('click',function(){curVia=null;avoid=[];var i=savedIdx(trip.from||{},trip.to||{},null);if(trip.from&&trip.to&&i>=0)curVia=savedTrips[i].via;findTrip()});
 function navNow(off){var d=new Date(Date.now()+(+off||0)*6e4);var p=function(v){return ('0'+v).slice(-2)};return ''+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'T'+p(d.getHours())+p(d.getMinutes())+'00'}
 function dur(sec){var m=Math.round(sec/60);return m<60?m+' min':Math.floor(m/60)+' h '+('0'+m%60).slice(-2)}
@@ -1284,14 +1320,14 @@ function findTrip(forceT){
   fromP.then(function(fromId){
     addRecent();renderSaved();
     /* arrondi à la minute : deux recherches identiques coûtent une seule requête pendant 1 min */
-    var path='/journeys?from='+encodeURIComponent(fromId)+'&to='+encodeURIComponent(trip.to.id)+'&datetime='+dt+'&count=3&data_freshness=realtime&depth=0&disable_geojson=true'+avoid.map(function(a){return '&forbidden_uris[]='+encodeURIComponent(a.id)}).join('');
+    var path='/journeys?from='+encodeURIComponent(fromId)+'&to='+encodeURIComponent(trip.to.id)+'&datetime='+dt+'&count=3&data_freshness=realtime&depth=0&disable_geojson=true&max_walking_direct_path_duration=2700'+(load('wheel',false)?'&wheelchair=true':'')+avoid.map(function(a){return '&forbidden_uris[]='+encodeURIComponent(a.id)}).join('');
     return cached(api,path,6e4,true,forceT===true);
   }).then(function(d){
     var js=(d.journeys||[]);
     if(!js.length){$('tRes').innerHTML=errBox({message:d.error&&d.error.message?d.error.message:'Aucun trajet trouvé.'});return}
     /* ton itinéraire habituel en premier */
     if(curVia){var vk=viaKey(curVia);js=js.slice().sort(function(a,b){return (viaKey(viaOf(b))===vk?1:0)-(viaKey(viaOf(a))===vk?1:0)})}
-    lastJs=js;lastAge=d.__age;paintJourneys(js,d.__age);
+    lastJs=js;lastWalk=null;lastAge=d.__age;paintJourneys(js,d.__age);
   }).catch(function(e){$('tRes').innerHTML=errBox(e)});
 }
 /* ---------- position dans le train (données RATP « Positionnement dans la rame », chargées une fois, à la demande) ---------- */
@@ -1326,10 +1362,18 @@ function rameHtml(j,k,di){
 }
 
 function avoidBar(){return avoid.length?'<div class="avbar">'+avoid.map(function(a,i){return '<button class="avx" data-i="'+i+'">Sans '+badge(a)+' ✕</button>'}).join('')+'</div>':''}
+var lastWalk=null;
 function paintJourneys(js,age){
     if(!RAME)loadRame().then(function(d){if(d&&lastJs===js)paintJourneys(js,age)});
     var vk=curVia?viaKey(curVia):null;
-    $('tRes').innerHTML=avoidBar()+js.map(function(j,ix){
+    /* trajet 100 % à pied : affiché à part, comme comparaison */
+    var walk=null,orig=js;js=js.filter(function(j){var pt=(j.sections||[]).some(function(x){return x.type==='public_transport'});if(!pt&&!walk){walk=j;return false}return pt});
+    if(!js.length&&walk){js=[walk];walk=null}
+    if(walk)lastWalk=walk;else if(orig===lastJs)walk=lastWalk;
+    lastJs=js; /* les boutons des cartes utilisent ces index */
+    var best=js[0];
+    var walkHtml=walk?'<div class="card walkc">'+ico('walk')+'<div><b>À pied : '+dur(walk.duration)+'</b><small>'+(best&&walk.duration<=best.duration+300?(walk.duration<=best.duration?'Plus rapide que les transports !':'Presque aussi rapide que les transports'):'Arrivée '+hhmm(walk.arrival_date_time))+'</small></div></div>':'';
+    $('tRes').innerHTML=avoidBar()+(load('wheel',false)?'<p class="hint wh">'+ico('lift')+'<span>Itinéraires sans escaliers (ascenseurs, accès de plain-pied)</span></p>':'')+js.map(function(j,ix){
       var pts=(j.sections||[]).filter(function(x){return x.type==='public_transport'});
       var chain=(j.sections||[]).filter(function(x){return x.type==='public_transport'||(x.type==='street_network'&&x.duration>60)}).map(function(x){return x.type==='public_transport'?badge(x.display_informations||{}):'<span class="wk">'+ico('walk')+'</span>'}).join('<i class="ar">›</i>');
       var steps=(j.sections||[]).map(function(x,k){
@@ -1342,7 +1386,7 @@ function paintJourneys(js,age){
       var isSaved=savedIdx(trip.from,trip.to,viaOf(j))>=0,usual=vk&&viaKey(viaOf(j))===vk;
       return '<details class="card jr'+(usual?' usual':'')+'"'+(ix?'':' open')+'><summary>'+(usual?'<span class="ut">'+ico('star')+'Ton trajet habituel</span>':'')+'<div class="jt"><span class="big">'+hhmm(j.departure_date_time)+' → '+hhmm(j.arrival_date_time)+'</span><span class="dd">'+dur(j.duration)+'</span></div><div class="jc">'+chain+'</div><small class="mut">'+(pts.length<2?'Direct':(pts.length-1)+' correspondance'+(pts.length>2?'s':''))+(j.durations&&j.durations.walking?' · '+dur(j.durations.walking)+' à pied':'')+'</small></summary><div class="steps">'+steps+
         '<div class="svr"><button class="sv'+(isSaved?' on':'')+'" data-j="'+ix+'">'+ico(isSaved?'star':'star-o')+(isSaved?'Enregistré':'Enregistrer')+'</button><button class="sh" data-j="'+ix+'">'+ico('share')+'Partager</button></div><div class="svr"><button class="fw" data-j="'+ix+'">'+ico('route')+'Suivre ce trajet</button><button class="sh mapj" data-j="'+ix+'">'+ico('map')+'Carte</button></div></div></details>';
-    }).join('')+(age?'<p class="note">Hors ligne · résultat '+ageTxt(age)+'</p>':'');
+    }).join('')+walkHtml+(age?'<p class="note">Hors ligne · résultat '+ageTxt(age)+'</p>':'');
 }
 
 /* ---------- « Je suis dans le train » : horaires du trajet, vibration 1 min avant de descendre (0 requête) ---------- */
@@ -1905,10 +1949,37 @@ try{navigator.getBattery&&navigator.getBattery().then(function(b){
 $('oled').addEventListener('change',function(){store('oled',$('oled').checked);applyOled()});
 $('voice').checked=load('voice',true);$('voice').addEventListener('change',function(){store('voice',$('voice').checked);if($('voice').checked)say('Annonces vocales activées.')});
 $('autoTop').checked=autoTop();$('autoTop').addEventListener('change',function(){store('autoTop',$('autoTop').checked)});
+var ACCENTS={vert:['#0f7a55','#34c48b'],bleu:['#1d5fd1','#5b9bff'],violet:['#6d3fd6','#a78bfa'],orange:['#c2560c','#fb923c'],rose:['#c2185b','#f472b6'],cyan:['#0e7490','#22d3ee']};
+function applyAccent(){var k=load('accent','vert'),c=ACCENTS[k]||ACCENTS.vert,dark=isDark();
+  document.documentElement.style.setProperty('--acc',dark?c[1]:c[0]);document.documentElement.style.setProperty('--acc-ink',dark?'#0b0b0b':'#fff');
+  $('accents').innerHTML=Object.keys(ACCENTS).map(function(n){return '<button data-a="'+n+'" aria-label="'+n+'" class="'+(n===k?'on':'')+'" style="background:'+ACCENTS[n][dark?1:0]+'"></button>'}).join('')}
+$('accents').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;store('accent',b.getAttribute('data-a'));applyAccent()});
+try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',applyAccent)}catch(x){}
 function applyZoom(){var z=+load('zoom',1)||1;try{document.body.style.zoom=z===1?'':z}catch(e){}$('zoom').value=String(z)}
 $('zoom').addEventListener('change',function(){store('zoom',+$('zoom').value);applyZoom()});
 function b64e(t){return btoa(unescape(encodeURIComponent(t)))}
 function b64d(t){return decodeURIComponent(escape(atob(t)))}
+/* lien de partage : les favoris et trajets voyagent dans l'adresse (#import=…), rien n'est envoyé à un serveur */
+function exportCode(){return 'QUAI1:'+b64e(JSON.stringify({favs:favs.map(function(f){var c={};for(var k in f)if(k!=='sid')c[k]=f[k];return c}),trips:savedTrips}))}
+$('shareFavs').addEventListener('click',function(){
+  if(!favs.length&&!savedTrips.length){toast('Aucun favori à partager');return}
+  var url=location.origin+location.pathname+'#import='+encodeURIComponent(exportCode());
+  if(navigator.share)navigator.share({title:'Mes favoris Quai',text:'Mes favoris transports sur Quai :',url:url}).catch(function(){});
+  else shareOrCopy(url);
+});
+function checkImport(){
+  var h=location.hash;if(h.indexOf('#import=')!==0)return false;
+  var d=null;try{var c=decodeURIComponent(h.substr(8));if(c.indexOf('QUAI1:')!==0)throw 0;d=JSON.parse(b64d(c.substr(6)))}catch(x){toast('Lien de partage invalide');history.replaceState(null,'',location.pathname);return false}
+  var nf=(d.favs||[]).length,nt=(d.trips||[]).length;
+  $('imp').className='impsheet';
+  $('impTxt').innerHTML='<b>'+nf+' favori'+(nf>1?'s':'')+(nt?' et '+nt+' trajet'+(nt>1?'s':''):'')+'</b> à importer :<br>'+(d.favs||[]).slice(0,6).map(function(f){return (f.line?badge(f.line):'')+' '+esc(f.label||stationName(f))}).join('<br>')+((d.favs||[]).length>6?'<br>…':'');
+  $('impAdd').onclick=function(){var keys={};favs.forEach(function(f){keys[keyOf(f)]=1});(d.favs||[]).forEach(function(f){if(!keys[keyOf(f)])favs.push(f)});
+    var tk={};savedTrips.forEach(function(t){tk[tKey(t.from,t.to)]=1});(d.trips||[]).forEach(function(t){if(!tk[tKey(t.from,t.to)])savedTrips.push(t)});done()};
+  $('impRep').onclick=function(){favs=d.favs||[];savedTrips=d.trips||[];done()};
+  $('impNo').onclick=function(){$('imp').className='impsheet hide';history.replaceState(null,'',location.pathname)};
+  function done(){store('favs',favs);store('trips',savedTrips);$('imp').className='impsheet hide';history.replaceState(null,'',location.pathname);toast('Favoris importés');renderSaved();show('fav');setTimeout(function(){prepareOffline()},800)}
+  return true;
+}
 $('bkCopy').addEventListener('click',function(){
   var code='QUAI1:'+b64e(JSON.stringify({favs:favs,trips:savedTrips,recent:recentTrips}));
   if(navigator.clipboard)navigator.clipboard.writeText(code).then(function(){toast('Code copié ('+favs.length+' favoris, '+savedTrips.length+' trajets)')},function(){$('bkIn').value=code;toast('Copie le code dans le champ')});
@@ -1923,7 +1994,7 @@ $('bkRestore').addEventListener('click',function(){
 });
 
 /* ---------- démarrage ---------- */
-applyZoom();applyOled();paintFollow();
+applyZoom();applyOled();applyAccent();paintFollow();
 pruneCache(false);pruneOff();
 $('offline').checked=load('offline',true);$('offline').addEventListener('change',function(){store('offline',$('offline').checked);if($('offline').checked)prepareOffline()});
 $('offNow').addEventListener('click',function(){if(navigator.onLine===false){toast('Pas de réseau pour le moment');return}prepareOffline(true).then(function(n){toast('Hors connexion prêt')})});
@@ -1967,7 +2038,23 @@ document.addEventListener('touchend',function(){
 },{passive:true});
 var H={'#trafic':'traffic','#trajet':'trip'}[location.hash];
 function openHashFav(){var h=location.hash,f=null;if(h==='#fav1'&&favOrder().length)f=favs[favOrder()[0]];else if(h.indexOf('#fav-')===0){var id=h.substr(5);favs.forEach(function(x){if(x.sid===id)f=x})}if(f){lastView='fav';openStop(f);return true}return false}
+/* ---------- guide de premier lancement ---------- */
+var GUIDE=[
+  {i:'star',t:'Bienvenue sur Quai',d:'Les prochains passages en Île-de-France, en version légère : rapide, économe en batterie et en données.'},
+  {i:'gear',t:'Ta clé PRIM',d:'Quai utilise les données officielles d’Île-de-France Mobilités. Crée une clé gratuite sur prim.iledefrance-mobilites.fr et colle-la dans Réglages.'},
+  {i:'search',t:'Tes favoris',d:'Cherche ta station, choisis la ligne et le sens, puis touche l’étoile. Tes favoris affichent les minutes en direct.'},
+  {i:'route',t:'Astuces',d:'Appui long sur un favori pour le modifier, « Ordre » pour les réorganiser, tire l’écran vers le bas pour actualiser, 🔊 pour l’annonce vocale.'}];
+var gi=0;
+function showGuide(){gi=0;$('guide').className='guide';paintGuide()}
+function paintGuide(){var g=GUIDE[gi];$('gSlides').innerHTML='<div class="gico">'+ico(g.i)+'</div><h2>'+esc(g.t)+'</h2><p>'+esc(g.d)+'</p>';
+  $('gDots').innerHTML=GUIDE.map(function(x,k){return '<i'+(k===gi?' class="on"':'')+'></i>'}).join('');$('gNext').textContent=gi===GUIDE.length-1?'C’est parti':'Suivant'}
+function endGuide(){$('guide').className='guide hide';store('seenGuide',1);if(cfg.src==='p'&&!cfg.key)show('set')}
+$('gNext').addEventListener('click',function(){if(gi<GUIDE.length-1){gi++;paintGuide()}else endGuide()});
+$('gSkip').addEventListener('click',endGuide);
+$('reGuide').addEventListener('click',showGuide);
 if(cfg.src==='p'&&!cfg.key)show('set');else if(!openHashFav())show(H||'fav');else loadDeps(true);
+checkImport();addEventListener('hashchange',checkImport);
+if(!load('seenGuide',0)&&!favs.length)showGuide();
 if('serviceWorker' in navigator){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
 })();
 </script>
