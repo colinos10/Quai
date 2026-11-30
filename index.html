@@ -513,6 +513,21 @@ ol.pl{position:relative}
 @media (prefers-reduced-motion:reduce){.ldot{animation:none}}
 .endsvc{display:flex;align-items:center;gap:10px}.endsvc svg{width:20px;height:20px;color:#818cf8;flex:none}.endsvc b{color:var(--ink)}
 .late{display:flex!important;align-items:center;gap:5px;color:var(--warn)!important;font-weight:700;font-size:13px!important;margin-top:3px}.late svg{width:14px;height:14px;flex:none}.lsx{opacity:.5}
+
+.flive{border-color:transparent}.flive .ldot{margin:0 2px}
+.works{display:flex;gap:12px;background:var(--card);box-shadow:var(--shadow);border-radius:18px;padding:14px 16px;margin:0 0 12px}
+.works>svg{width:22px;height:22px;color:#d97706;flex:none;margin-top:2px}.works b{display:block;margin-bottom:4px}
+.works p{margin:8px 0 0;font-size:14px;line-height:1.4}.works p .l{vertical-align:1px;margin-right:4px}.works p small{display:block;color:var(--mut);font-size:12px;margin-top:2px}
+.works button{border:0;background:none;color:var(--acc);font-weight:800;padding:8px 0 0;font-size:14px}
+.nightgo{display:flex;align-items:center;gap:8px;margin:2px 0 12px;width:100%;border:0;border-radius:14px;height:46px;padding:0 14px;background:color-mix(in srgb,#818cf8 18%,var(--soft));color:var(--ink);font-weight:800;font-size:14px;text-align:left}
+.nightgo svg{width:18px;height:18px;color:#818cf8;flex:none}
+.nearr{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px}.nearr .near{margin:0}
+.vrow{display:flex;align-items:center;gap:10px;padding:12px 14px;border-top:1px solid var(--line)}.vrow:first-child{border-top:0}.vrow.off{opacity:.5}
+.vic{width:36px;height:36px;border-radius:10px;background:var(--soft);display:grid;place-items:center;flex:none}.vic svg{width:20px;height:20px;color:#16a34a}
+.vrow .d{flex:1;min-width:0}.vrow .d b{display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.vrow .d small{color:var(--mut);font-size:12px}
+.vn{display:flex;gap:10px;text-align:center}.vn b{display:block;font-size:17px}.vn small{font-size:11px;color:var(--mut)}.vn .ve b{color:#0ea5e9}
+.hrow{display:flex;gap:8px}.hrow select{flex:1;min-width:0}.hrow input{width:110px}
+#fShare{border:0;background:none;color:var(--acc);width:40px;height:40px;display:grid;place-items:center}#fShare svg{width:20px;height:20px}
 </style>
 </head>
 <body>
@@ -545,6 +560,9 @@ ol.pl{position:relative}
   <symbol id="i-grip" viewBox="0 0 24 24"><g fill="currentColor"><circle cx="9" cy="6" r="1.7"/><circle cx="15" cy="6" r="1.7"/><circle cx="9" cy="12" r="1.7"/><circle cx="15" cy="12" r="1.7"/><circle cx="9" cy="18" r="1.7"/><circle cx="15" cy="18" r="1.7"/></g></symbol>
   <symbol id="i-eye" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></g></symbol>
   <symbol id="i-eye-off" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18M10.6 5.1A10.6 10.6 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6A16.6 16.6 0 0 0 2 12s3.6 7 10 7a9.8 9.8 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2"/></g></symbol>
+  <symbol id="i-bike" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="16" r="3.5"/><circle cx="18.5" cy="16" r="3.5"/><path d="M5.5 16 9 9h6l3.5 7M9 9 12 16h1.5M14 6h2.5l-1.5 3"/></g></symbol>
+  <symbol id="i-tool" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 6.5a4 4 0 0 0 5 5l-8.5 8.5a2.1 2.1 0 0 1-3-3z"/><path d="M14.5 6.5 17 4l3 3-2.5 2.5"/></g></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/></g></symbol>
   <symbol id="i-ok" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.8 2.8L16.5 9.5"/></g></symbol>
 </svg>
 
@@ -561,7 +579,7 @@ ol.pl{position:relative}
   <section id="v-fav">
     <div class="followBox"></div>
     <div id="favBanner"></div>
-    <div id="favTrips"></div>
+    <div id="favTrips"></div><div id="favWorks"></div>
     <div class="favbar hide" id="favBar"><span class="mut" id="favCount"></span><button id="favRef" class="hide" aria-label="Actualiser les favoris" title="Actualiser">↻</button><button id="orderBtn">Ordre</button><button id="editBtn">Modifier</button></div>
     <div id="favList"></div>
     <div class="empty" id="favEmpty">
@@ -575,7 +593,7 @@ ol.pl{position:relative}
   <section id="v-search" class="hide">
     <div id="pSearch">
       <form id="sForm" class="search"><svg><use href="#i-search"/></svg><input id="q" type="search" placeholder="Station, gare ou arrêt" autocomplete="off" enterkeyhint="search"><button type="button" class="mic" data-for="q" aria-label="Dicter"><svg><use href="#i-mic"/></svg></button></form>
-      <button class="near" id="nearBtn"><svg><use href="#i-loc"/></svg>Stations près de moi</button>
+      <div class="nearr"><button class="near" id="nearBtn"><svg><use href="#i-loc"/></svg>Stations près de moi</button><button class="near" id="velibBtn"><svg><use href="#i-bike"/></svg>Vélib' proches</button></div>
       <div class="sec" id="sHead"></div>
       <div class="card" id="sList"></div>
     </div>
@@ -662,6 +680,11 @@ ol.pl{position:relative}
         <p>À laisser par défaut, sauf si tu utilises un relais (voir README).</p>
         <input id="base" type="text" autocomplete="off">
       </div>
+    </div>
+    <div class="sec">Retour du boulot</div>
+    <div class="card">
+      <div class="field"><label for="homeT">Ouvrir mon trajet tout seul</label><p class="hint">À partir de cette heure (et pendant 4 h), Quai s'ouvre directement sur ton trajet, avec les prochains départs.</p>
+        <div class="hrow"><select id="homeTrip"></select><input type="time" id="homeT"></div></div>
     </div>
     <div class="sec">Affichage</div>
     <div class="card">
@@ -972,6 +995,7 @@ function show(v){
   $('clock').className='clock'+(sub?' hide':'');
   if(!sub){$('title').textContent=TITLES[v];lastView=v;stopTimer()}
   if(v==='fav'||v==='trip')renderSaved();
+  if(v==='set')paintHomeSet();
   if(v==='fav')renderFavs();
   if(v==='search'){$('pSearch').className=cfg.src==='p'?'':'hide';$('cSearch').className=cfg.src==='c'?'':'hide';if(cfg.src==='c'&&!cLines.length)cLoadLines()}
   if(v==='traffic')loadTraffic();
@@ -1008,7 +1032,7 @@ function renderFavs(){
   $('favCount').textContent=nVis+' favori'+(nVis>1?'s':'')+(nHid?' · '+nHid+' masqué'+(nHid>1?'s':''):'');
   if(ordering){$('favBanner').innerHTML='';$('favCount').textContent='Glisse pour l\'ordre · 👁 pour masquer';return renderOrder()}
   if(editing){$('favBanner').innerHTML='';return renderEdit()}
-  favAlerts={};paintBanner();
+  favAlerts={};paintBanner();upcomingWorks();
   var order=favOrder(),dp=autoTop()?dayPart():'';
   $('favList').innerHTML=order.map(function(i){var f=favs[i];
     var b=f.line?badge(f.line):(f.src==='c'?'<span class="l">'+esc(f.code)+'</span>':'');
@@ -1056,7 +1080,9 @@ function paintFav(f,i,d){
     if(!rows.length||rows.some(function(r){return r.l&&mins(r.l)>=0}))return;
     var fst=rows.map(function(r){return r.f}).filter(Boolean).sort()[0],m=$('fv'+i)&&$('fv'+i).querySelector('.msg');if(!m)return;
     var mn=modeName(rows[0].di||{}),art=mn==='Métro'?'1er métro':mn==='RER'?'1er RER':mn==='Bus'?'1er bus':mn==='Tram'?'1er tram':'1er passage';
+    var hp=homePlace();
     m.innerHTML=ico('moon')+'<span><b>Service terminé</b>'+(fst?' · '+art+' à '+hhmm(fst):'')+'</span>';m.className='msg endsvc';
+    m.insertAdjacentHTML('afterend','<button class="nightgo" data-f="'+i+'">'+ico('home')+(hp?'Rentrer en bus de nuit · vers '+esc(cleanDir(hp.name)):'Trouver un bus de nuit')+'</button>');
   }).catch(function(){});
   if(d.__off)box.innerHTML+='<div class="msg off">Hors connexion · horaires prévus</div>';
   else if(d.__age)box.innerHTML+='<div class="msg off">'+(ecoOn()&&navigator.onLine!==false?'Mode éco · horaires d\'':'Hors ligne · horaires ')+ageTxt(d.__age).replace(/^il y a/,'il y a')+'</div>';
@@ -1064,6 +1090,30 @@ function paintFav(f,i,d){
   else if(!editing){var t=new Date(Date.now()-(d.__age||0)).toTimeString().substr(0,5);$('favCount').innerHTML='<span class="live'+(d.__age?' off':'')+'"></span>'+(d.__age?(ecoOn()&&navigator.onLine!==false?'Éco · ':'Hors ligne · ')+t:'À jour · '+t)}
   paintBanner();
 }
+/* travaux à venir sur les lignes des favoris : réutilise les infos trafic (en cache jusqu'à 12 h), 1 requête par mode et par demi-journée */
+var WORKS_MODES=['physical_mode:Metro','physical_mode:RapidTransit','physical_mode:Tramway','physical_mode:LocalTrain'];
+function upcomingWorks(){
+  var ids={};favLines().forEach(function(l){ids[l.id]=l});if(!Object.keys(ids).length||cfg.src!=='p'){$('favWorks').innerHTML='';return}
+  var modes=load('worksModes',['physical_mode:Metro','physical_mode:RapidTransit']);
+  Promise.all(modes.map(function(m){var path='/physical_modes/'+m+'/traffic_reports?count=100&disable_geojson=true',e=cacheEntry('p'+path);
+    if(e&&Date.now()-e.t<12*3600e3)return Promise.resolve(e.v);
+    if(ecoOn())return Promise.resolve(e?e.v:{});
+    return cached(api,path,TTL_TRAFFIC,true,false,slimTraffic).catch(function(){return{}})})).then(function(rs){
+    var out=[],seen={},found={};
+    rs.forEach(function(d,mi){var dis={};(d.disruptions||[]).forEach(function(x){dis[x.id]=x});
+      (d.traffic_reports||[]).forEach(function(tr){(tr.lines||[]).forEach(function(ln){if(!ids[ln.id])return;found[ln.id]=modes[mi];
+        (ln.links||[]).forEach(function(k){var x=dis[k.id];if(!x||x.status!=='future'||seen[x.id])return;
+          var p=(x.application_periods||[])[0];if(!p)return;var b=parseNav(p.begin).getTime();if(b-Date.now()>8*DAY)return;
+          var sv=EFFECT[(x.severity||{}).effect]||[1];if(sv[0]<2)return;seen[x.id]=1;
+          var t=msgOf(x,'title')||((x.messages||[])[0]?stripHtml(x.messages[0].text):'Travaux');if(t.length>110)t=t.substr(0,107)+'…';
+          out.push({l:ids[ln.id],t:t,b:b,when:periodTxt(x)})})})})});
+    /* apprend le mode de chaque ligne favorite pour ne charger que celui-là la prochaine fois */
+    var ms=[];for(var k in ids){var m=found[k];if(m&&ms.indexOf(m)<0)ms.push(m)}if(ms.length&&ms.join()!==modes.join())store('worksModes',ms);
+    out.sort(function(a,b){return a.b-b.b});
+    $('favWorks').innerHTML=out.length?'<div class="works">'+ico('tool')+'<div><b>À venir sur tes lignes</b>'+out.slice(0,2).map(function(w){return '<p>'+badge(w.l)+' <span>'+esc(w.t)+'</span><small>'+esc(w.when)+'</small></p>'}).join('')+(out.length>2?'<button id="worksMore">+ '+(out.length-2)+' autre'+(out.length>3?'s':'')+' · voir le trafic</button>':'')+'</div></div>':'';
+  });
+}
+document.addEventListener('click',function(e){if(e.target.closest('#worksMore'))show('traffic')});
 function paintBanner(){
   var list=[];for(var k in favAlerts)if(favAlerts[k])list.push(favAlerts[k]);
   if(!list.length){$('favBanner').innerHTML='';return}
@@ -1150,7 +1200,7 @@ function editFav(i){
   toast('Modifie ce favori, puis touche « Terminé »');
 }
 onLong($('favList'),'.fav',function(c){editFav(+c.getAttribute('data-i'))});
-onLong($('favTrips'),'.ftr',function(c){show('trip');setTimeout(function(){var b=document.querySelector('#tSaved .tx[data-a="ren"][data-i="'+c.getAttribute('data-i')+'"]');if(b){b.click();var r=b.closest?null:null;var row=document.querySelector('#tSaved .lab');if(row){row.scrollIntoView({block:'center'});row.focus()}}},50)});
+onLong($('favTrips'),'.ftr:not(#myLive)',function(c){show('trip');setTimeout(function(){var b=document.querySelector('#tSaved .tx[data-a="ren"][data-i="'+c.getAttribute('data-i')+'"]');if(b){b.click();var r=b.closest?null:null;var row=document.querySelector('#tSaved .lab');if(row){row.scrollIntoView({block:'center'});row.focus()}}},50)});
 onLong($('tSaved'),'.tgo[data-k="s"]',function(c){var b=c.parentNode.querySelector('.tx[data-a="ren"]');if(b)b.click()});
 
 /* ---------- mode Ordre : glisser-déposer (la ligne suit le doigt, un emplacement montre où elle tombera) ---------- */
@@ -1233,6 +1283,27 @@ function locate(){
       {enableHighAccuracy:false,maximumAge:3e5,timeout:12000});
   });
 }
+/* ---------- Vélib' : open data Paris (sans clé, hors quota PRIM), 1 appel par zone de ~150 m, gardé 1 min ---------- */
+function vfetch(url){return fetch(url,{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('Vélib\' indisponible ('+r.status+')');return r.json()})}
+function distM(a,b,c,d){var R0=6371e3,x=(d-b)*Math.PI/180*Math.cos((a+c)/2*Math.PI/180),y=(c-a)*Math.PI/180;return Math.sqrt(x*x+y*y)*R0}
+function velibNear(pos){
+  var la=(+pos.lat).toFixed(3),lo=(+pos.lon).toFixed(3);
+  var url='https://opendata.paris.fr/api/explore/v2.1/catalog/datasets/velib-disponibilite-en-temps-reel/records?select=name,numbikesavailable,numdocksavailable,mechanical,ebike,is_renting,is_returning,coordonnees_geo&where='+encodeURIComponent("within_distance(coordonnees_geo, geom'POINT("+lo+" "+la+")', 600m)")+'&limit=40';
+  return cached(vfetch,url,60e3,false,false,function(d){return{s:(d.results||[]).map(function(x){var g=x.coordonnees_geo||{};return{n:x.name,b:+x.numbikesavailable||0,m:+x.mechanical||0,e:+x.ebike||0,p:+x.numdocksavailable||0,ok:x.is_renting!=='NON'&&x.is_renting!==false,lat:+g.lat,lon:+g.lon}})}})
+  .then(function(d){return d.s.map(function(x){x.d=distM(+pos.lat,+pos.lon,x.lat,x.lon);return x}).sort(function(a,b){return a.d-b.d})});
+}
+var lastVelib=[];
+$('velibBtn').addEventListener('click',function(){
+  $('sHead').textContent='Localisation…';$('sList').innerHTML='';$('q').value='';
+  locate().then(function(pos){$('sHead').textContent='Vélib\' autour de toi';$('sList').innerHTML='<p class="mut" style="padding:14px">Chargement…</p>';return velibNear(pos)}).then(function(st){
+    lastVelib=st.slice(0,8);
+    if(!st.length){$('sList').innerHTML='<p class="mut" style="padding:14px">Aucune station Vélib\' à moins de 600 m.</p>';return}
+    $('sList').innerHTML=lastVelib.map(function(x){return '<div class="vrow'+(x.ok?'':' off')+'"><span class="vic">'+ico('bike')+'</span><span class="d"><b>'+esc(x.n)+'</b><small>'+fmtDist(x.d)+' · '+Math.max(1,Math.round(x.d/80))+' min à pied'+(x.ok?'':' · hors service')+'</small></span><span class="vn"><span><b>'+x.m+'</b><small>méca</small></span><span class="ve"><b>'+x.e+'</b><small>élec</small></span><span><b>'+x.p+'</b><small>places</small></span></span></div>'}).join('')+
+      '<button class="mapl" id="velibMap" style="margin:8px 12px">'+ico('map')+'Voir sur la carte</button><p class="note" style="margin:0 12px 10px">Données Vélib\' Métropole (open data, mises à jour chaque minute) · sans quota PRIM</p>';
+  }).catch(function(e){$('sHead').textContent='Vélib\'';$('sList').innerHTML=errBox(e)});
+});
+document.addEventListener('click',function(e){if(!e.target.closest('#velibMap'))return;
+  showMap({title:'Vélib\' proches',pts:lastVelib.map(function(x){return{lat:x.lat,lon:x.lon,label:x.n+' · '+x.m+' méca · '+x.e+' élec · '+x.p+' places',color:x.b?'#16a34a':'#9ca3af'}}),me:true,info:'Vert : vélos disponibles · touche une station'})});
 function fmtDist(m){return m<1000?Math.round(m/10)*10+' m':(m/1000).toFixed(1).replace('.',',')+' km'}
 $('nearBtn').addEventListener('click',function(){
   $('sHead').textContent='Localisation…';$('sList').innerHTML='';$('q').value='';
@@ -1303,7 +1374,8 @@ function renderSaved(){
   if(!h)h='<p class="hint" style="margin-top:14px">Astuce : après une recherche, touche « Enregistrer ce trajet » pour le retrouver ici et dans tes favoris.</p>';
   $('tSaved').innerHTML=h;
   /* raccourcis dans Favoris */
-  $('favTrips').innerHTML=savedTrips.length?'<div class="ftrips">'+savedTrips.map(function(x,i){return '<button class="ftr" data-i="'+i+'">'+ico('route')+'<span>'+esc(tripName(x))+'</span></button>'}).join('')+'</div>':'';
+  var hasL=favLines().length;
+  $('favTrips').innerHTML=savedTrips.length||hasL?'<div class="ftrips">'+(hasL?'<button class="ftr flive" id="myLive"><span class="ldot"></span><span>Mes lignes en direct</span></button>':'')+savedTrips.map(function(x,i){return '<button class="ftr" data-i="'+i+'">'+ico('route')+'<span>'+esc(tripName(x))+'</span></button>'}).join('')+'</div>':'';
 }
 var avoid=[];
 function runTrip(x,av){
@@ -1319,7 +1391,7 @@ $('tSaved').addEventListener('click',function(e){
   if(a==='ok'){var v=b.parentNode.querySelector('input').value.trim();savedTrips[i].label=v||undefined;store('trips',savedTrips);renderSaved()}
 });
 $('tSaved').addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target.className==='lab'){var ok=e.target.parentNode.querySelector('[data-a=ok]');if(ok)ok.click()}});
-$('favTrips').addEventListener('click',function(e){var b=e.target.closest('.ftr');if(b)runTrip(savedTrips[+b.getAttribute('data-i')])});
+$('favTrips').addEventListener('click',function(e){var b=e.target.closest('.ftr');if(!b)return;if(b.id==='myLive'){myLinesLive();return}runTrip(savedTrips[+b.getAttribute('data-i')])});
 function shareText(j){
   var pts=(j.sections||[]).filter(function(x){return x.type==='public_transport'});
   var lines=pts.map(function(x){var di=x.display_informations||{},m=modeName(di);return (m==='Bus'?'le bus ':m==='RER'?'le RER ':m==='Tramway'?'le tram ':'la ')+(di.code||'')}).join(' puis ');
@@ -1363,7 +1435,7 @@ function findTrip(forceT){
 }
 /* ---------- position dans le train (données RATP « Positionnement dans la rame », chargées une fois, à la demande) ---------- */
 var RAME=null,rameP=null;
-function loadRame(){if(RAME)return Promise.resolve(RAME);if(!rameP)rameP=fetch('rame.json').then(function(r){return r.json()}).then(function(d){RAME=d;return d}).catch(function(){rameP=null;return null});return rameP}
+function loadRame(){if(RAME)return Promise.resolve(RAME);if(!rameP)rameP=fetch('rame.json').then(function(r){return r.json()}).then(function(d){RAME=d&&d.p&&d.a?d:{p:{},a:{}};return RAME}).catch(function(){rameP=null;return null});return rameP}
 function numId(id){var m=String(id||'').replace(/:$/,'').match(/(\d+)$/);return m?m[1]:''}
 function spOf(place){place=place||{};return (place.stop_point&&place.stop_point.id)||(place.embedded_type==='stop_point'?place.id:'')}
 function coordOf(place){place=place||{};var o=place.stop_point||place.address||place.poi||place.stop_area||place;var c=o.coord||place.coord;return c&&c.lat?{lat:+c.lat,lon:+c.lon}:null}
@@ -1422,6 +1494,32 @@ function paintJourneys(js,age){
 
 /* ---------- « Je suis dans le train » : horaires du trajet, vibration 1 min avant de descendre (0 requête) ---------- */
 var follow=load('follow',null);
+/* domicile : arrivée d'un trajet « → Maison », sinon départ de « Maison → … », sinon le trajet choisi dans « Retour du boulot » */
+var HOME_RE=/maison|chez moi|home|domicile|appart/i;
+function paintHomeSet(){var sel=$('homeTrip'),cur0=load('homeTrip',-1);
+  sel.innerHTML='<option value="-1">'+(savedTrips.length?'Désactivé':'Enregistre d\'abord un trajet')+'</option>'+savedTrips.map(function(x,i){return '<option value="'+i+'"'+(i===cur0?' selected':'')+'>'+esc(tripName(x))+'</option>'}).join('');
+  $('homeT').value=load('homeAt','');}
+$('homeTrip').addEventListener('change',function(){store('homeTrip',+$('homeTrip').value);if(+$('homeTrip').value>=0&&!$('homeT').value){$('homeT').value='18:00';store('homeAt','18:00')}});
+$('homeT').addEventListener('change',function(){store('homeAt',$('homeT').value)});
+/* au lancement : dans la fenêtre de retour, on ouvre le trajet (1 requête ; en mode éco, le trajet est juste prérempli) */
+function autoHome(){
+  var i=load('homeTrip',-1),at=load('homeAt',''),t=savedTrips[i];if(i<0||!t||!at||location.hash)return false;
+  var n=new Date(),m=n.getHours()*60+n.getMinutes(),a=+at.substr(0,2)*60+ +at.substr(3,2),dm=(m-a+1440)%1440;if(dm>240)return false;
+  if(ecoOn()){trip.from=t.from;trip.to=t.to;$('tFrom').value=t.from.name;$('tTo').value=t.to.name;show('trip');toast('Mode éco : touche Chercher pour les horaires');return true}
+  runTrip({from:t.from,to:t.to,via:t.via});return true;
+}
+function homePlace(){
+  var rid=load('homeTrip',-1);if(rid>=0&&savedTrips[rid])return savedTrips[rid].to;
+  var h=null;
+  function nm(pl,lab){return{id:pl.id,name:HOME_RE.test(lab||'')?lab.trim():pl.name}}
+  savedTrips.forEach(function(x){var lb=(x.label||'').split('→');if(!h&&(HOME_RE.test(lb[1]||'')||HOME_RE.test(x.to.name)))h=nm(x.to,lb[1])});
+  savedTrips.forEach(function(x){var lb=(x.label||'').split('→');if(!h&&(HOME_RE.test(lb.length>1?lb[0]:'')||HOME_RE.test(x.from.name)))h=nm(x.from,lb.length>1?lb[0]:'')});
+  return h&&h.id?h:null;
+}
+document.addEventListener('click',function(e){var b=e.target.closest('.nightgo');if(!b)return;e.stopPropagation();
+  var h=homePlace(),f=favs[+b.getAttribute('data-f')];
+  if(h&&f&&f.src!=='c'){runTrip({from:{id:f.id,name:stationName(f)},to:h})}
+  else{show('trip');if(f){trip.from={id:f.id,name:stationName(f)};$('tFrom').value=stationName(f)}$('tTo').focus();toast('Choisis ta destination : la nuit, Quai propose les Noctiliens')}},true);
 function startFollow(j){
   var st=[];(j.sections||[]).forEach(function(x){if(x.type!=='public_transport')return;var di=x.display_informations||{};
     st.push({k:'on',t:x.departure_date_time,txt:'Monte dans '+(modeName(di)==='Bus'?'le bus ':modeName(di)==='RER'?'le RER ':'la ')+(di.code||'')+' à '+cleanDir((x.from||{}).name),c:di});
@@ -1436,7 +1534,7 @@ function paintFollow(){
   var h='';
   if(follow&&mins(follow.end)>-10){
     var nx=null;follow.st.forEach(function(x){if(!nx&&mins(x.t)>=-1)nx=x});
-    h=nx?'<div class="follow">'+badge(nx.c)+'<div><b>'+esc(nx.txt)+'</b><span>'+hhmm(nx.t)+' · '+(mins(nx.t)<1?'maintenant':'dans '+mins(nx.t)+' min')+'</span></div><button id="fStop" aria-label="Arrêter le suivi">'+ico('trash')+'</button></div>'
+    h=nx?'<div class="follow">'+badge(nx.c)+'<div><b>'+esc(nx.txt)+'</b><span>'+hhmm(nx.t)+' · '+(mins(nx.t)<1?'maintenant':'dans '+mins(nx.t)+' min')+'</span></div><button id="fShare" aria-label="Partager mon arrivée">'+ico('share')+'</button><button id="fStop" aria-label="Arrêter le suivi">'+ico('trash')+'</button></div>'
       :'<div class="follow"><div><b>Arrivée à '+esc(follow.to)+'</b><span>Bon trajet !</span></div><button id="fStop" aria-label="Arrêter le suivi">'+ico('trash')+'</button></div>';
   }else if(follow)stopFollow();
   var a=document.querySelectorAll('.followBox');for(var i=0;i<a.length;i++)a[i].innerHTML=h;
@@ -1447,7 +1545,7 @@ function followTick(){
     if(x.k==='on'&&m<=2&&m>=0&&!follow.done['b'+i]){follow.done['b'+i]=1;store('follow',follow);if(load('voice',true))say(x.txt.replace(/^Monte dans/,'Ton train arrive : monte dans')+', dans '+minWord(m)+'.')}});
   paintFollow();
 }
-document.addEventListener('click',function(e){if(e.target.closest('#fStop'))stopFollow()});
+document.addEventListener('click',function(e){if(e.target.closest('#fStop'))stopFollow();if(e.target.closest('#fShare')&&follow)shareOrCopy('J\'arrive à '+follow.to+' vers '+hhmm(follow.end)+' 🚇')});
 
 /* ---------- recherche communautaire ---------- */
 var cLines=[],cStations=[],cLine=null,cT='metros';
@@ -1797,10 +1895,7 @@ function openLine(l,here){
   src.forEach(function(x){if(x.status!=='active'||seenA[x.id])return;seenA[x.id]=1;var t=msgOf(x,'title')||((x.messages||[])[0]?stripHtml(x.messages[0].text):'');if(t)al.push({lv:sevOf(x).lv,t:t,x:x})});
   curPlan.del={};src.forEach(function(x){(x.impacted_objects||[]).forEach(function(o){(o.impacted_stops||[]).forEach(function(st){curPlan.del[norm(cleanDir((st.stop_point||{}).name))]=1})})});
   $('lnAlerts').innerHTML=al.slice(0,3).map(function(a){return '<div class="alert">'+ico('alert')+'<div>'+esc(a.t.length>160?a.t.substr(0,157)+'…':a.t)+'</div></div>'}).join('');
-  cached(api,'/lines/'+encodeURIComponent(l.id)+'/routes?depth=1&count=60&disable_geojson=true',7*DAY,true,false,function(d){
-    var seen={},r=[];(d.routes||[]).forEach(function(x){var dn=cleanDir((x.direction||{}).name||((x.direction||{}).stop_area||{}).name||x.name);if(!dn||seen[norm(dn)])return;seen[norm(dn)]=1;r.push({id:x.id,dir:dn})});return{r:r};
-  }).then(function(d){
-    var rs=d.r||[];if(!rs.length){$('lnPlan').innerHTML='<p class="mut" style="padding:16px">Plan indisponible pour cette ligne.</p>';return}
+  lineRoutes(l).then(function(rs){if(!rs.length){$('lnPlan').innerHTML='<p class="mut" style="padding:16px">Plan indisponible pour cette ligne.</p>';return}
     curPlan.rs=rs;
     $('lnDirs').innerHTML=rs.map(function(x,i){return '<button data-r="'+i+'"'+(i?'':' class="on"')+'>→ '+esc(x.dir)+'</button>'}).join('');
     loadPlan(0);
@@ -1860,9 +1955,18 @@ function planLive(r,i,me){
   else start();
 }
 function stopLive(){if(LIVE){clearInterval(LIVE.anim);clearInterval(LIVE.ref);LIVE=null}}
-function liveSchedules(force){
-  var from=liveFrom();
-  return Promise.all(curPlan.rs.slice(0,4).map(function(r,ri){return routeLive(r,ri,from,force)}));
+/* groups : [{l:ligne, rs:[sens]}] → une grille par sens, avec la couleur de sa ligne */
+function liveSchedules(force,groups){
+  var from=liveFrom(),jobs=[],ri=0;
+  (groups||[{l:curPlan.l,rs:curPlan.rs}]).forEach(function(g){var col=g.l.color?'#'+g.l.color:'#777';
+    g.rs.slice(0,4).forEach(function(r){var k=ri++;jobs.push(routeLive(r,k,from,force).then(function(d){var o={};for(var x in d)o[x]=d[x];o.col=col;o.code=g.l.code||'';return o}))})});
+  return Promise.all(jobs);
+}
+/* sens d'une ligne : même requête que le plan (gardée 7 jours) */
+function lineRoutes(l){
+  return cached(api,'/lines/'+encodeURIComponent(l.id)+'/routes?depth=1&count=60&disable_geojson=true',7*DAY,true,false,function(d){
+    var seen={},r=[];(d.routes||[]).forEach(function(x){var dn=cleanDir((x.direction||{}).name||((x.direction||{}).stop_area||{}).name||x.name);if(!dn||seen[norm(dn)])return;seen[norm(dn)]=1;r.push({id:x.id,dir:dn})});return{r:r};
+  }).then(function(d){return d.r||[]});
 }
 /* heure de départ arrondie au quart d'heure : la même requête sert au plan et à la carte, et reste en cache */
 function liveFrom(){var dt=new Date(Math.floor((now()-60*60000)/(15*60000))*15*60000),p=function(v){return ('0'+v).slice(-2)};return ''+dt.getFullYear()+p(dt.getMonth()+1)+p(dt.getDate())+'T'+p(dt.getHours())+p(dt.getMinutes())+'00'}
@@ -1888,34 +1992,34 @@ function trainPos(rt,t){
     /* ~25 s à quai, puis déplacement */
     var g=(t-a[1])<25000?0:Math.min(1,(t-a[1]-25000)/Math.max(1,b[1]-a[1]-25000));
     var ang=Math.atan2((B[1]-A[1])*Math.cos(A[0]*Math.PI/180),B[0]-A[0])*180/Math.PI;
-    out.push({g:g,fn:r.st[a[0]].n,ang:ang,ll:[A[0]+(B[0]-A[0])*g,A[1]+(B[1]-A[1])*g],dir:r.dir,ri:r.ri,next:r.st[b[0]].n,at:b[1],q:g===0,from:r.st[a[0]].n});
+    out.push({col:r.col,code:r.code,g:g,fn:r.st[a[0]].n,ang:ang,ll:[A[0]+(B[0]-A[0])*g,A[1]+(B[1]-A[1])*g],dir:r.dir,ri:r.ri,next:r.st[b[0]].n,at:b[1],q:g===0,from:r.st[a[0]].n});
   })});return out;
 }
-$('lnLive').addEventListener('click',function(){
-  if(!curPlan||!curPlan.rs){toast('Patiente, le plan charge…');return}
-  var l=curPlan.l,col=l.color?'#'+l.color:'#777',here=norm(curPlan.here),st=(curPlan.st||[]).filter(function(x){return x.c});
-  stopLive();var me={};LIVE=me;
-  showMap({title:$('title').textContent+' · en direct',lines:st.length?[{c:st.map(function(x){return x.c}),color:col}]:[],
-    pts:st.map(function(x,k){return{lat:x.c[0],lon:x.c[1],label:x.n,color:norm(x.n)===here?'#0f7a55':col,big:norm(x.n)===here,id:x.id,name:x.n,ring:1}}),me:true,info:'Recherche des trains…',
+function liveMap(o){
+  /* o : {title, groups:[{l,rs}], st:[stations du plan], here} */
+  stopLive();var me={};LIVE=me;var st=o.st||[],here=o.here||'',multi=o.groups.length>1,col0=o.groups[0].l.color?'#'+o.groups[0].l.color:'#777';
+  showMap({title:o.title,lines:st.length?[{c:st.map(function(x){return x.c}),color:col0}]:[],
+    pts:st.map(function(x){return{lat:x.c[0],lon:x.c[1],label:x.n,color:norm(x.n)===here?'#0f7a55':col0,big:norm(x.n)===here,id:x.id,name:x.n,ring:1}}),me:true,info:'Recherche des trains…',
     ready:function(map){
       if(LIVE!==me)return;var layer=L.layerGroup().addTo(map),mk=[],rt=null;
       function draw(){
         if(LIVE!==me||!rt)return;var ps=trainPos(rt,now());
         while(mk.length>ps.length)layer.removeLayer(mk.pop());
         ps.forEach(function(p,i){
-          var tip=(p.q?'À quai à '+p.from:'Vers '+p.next+' · '+Math.max(0,Math.round((p.at-now())/60000))+' min')+'<br>→ '+esc(p.dir);
-          if(!mk[i]){mk[i]=L.marker(p.ll,{icon:L.divIcon({className:'trw',iconSize:[30,30],iconAnchor:[15,15],html:'<div class="trn" style="--c:'+esc(col)+'"><svg viewBox="0 0 24 24"><path d="M12 2 20 21 12 16.5 4 21z"/></svg></div>'}),zIndexOffset:1000}).addTo(layer);mk[i].bindTooltip('',{direction:'top',offset:[0,-14],className:'mtip'})}
+          var tip=(multi?'<b>'+esc(p.code)+'</b> ':'')+(p.q?'À quai à '+esc(p.from):'Vers '+esc(p.next)+' · '+Math.max(0,Math.round((p.at-now())/60000))+' min')+'<br>→ '+esc(p.dir);
+          if(!mk[i]||mk[i].__c!==p.col){if(mk[i])layer.removeLayer(mk[i]);mk[i]=L.marker(p.ll,{icon:L.divIcon({className:'trw',iconSize:[30,30],iconAnchor:[15,15],html:'<div class="trn" style="--c:'+esc(p.col)+'"><svg viewBox="0 0 24 24"><path d="M12 2 20 21 12 16.5 4 21z"/></svg></div>'}),zIndexOffset:1000}).addTo(layer);mk[i].__c=p.col;mk[i].bindTooltip('',{direction:'top',offset:[0,-14],className:'mtip'})}
           mk[i].setLatLng(p.ll);mk[i].setTooltipContent(tip);
           var el=mk[i].getElement&&mk[i].getElement(),a=Math.round(p.ang);if(el&&el.__a!==a){el.__a=a;el.firstChild.style.transform='rotate('+a+'deg)'}
         });
-        var dirs={};ps.forEach(function(p){dirs[p.ri]=(dirs[p.ri]||0)+1});
-        $('mInfo').innerHTML=ps.length?'<b class="lgt">'+ps.length+' rame'+(ps.length>1?'s':'')+' en circulation</b>'+rt.map(function(r){return dirs[r.ri]?dirs[r.ri]+' → '+esc(r.dir.split(' - ')[0]):''}).filter(Boolean).join(' · ')+'<br><small>Positions estimées d\'après les horaires · la flèche indique le sens</small>':'Aucun train en circulation en ce moment.';
+        var by={};ps.forEach(function(p){var k=multi?p.code:p.ri;by[k]=(by[k]||0)+1});
+        var parts=multi?o.groups.map(function(g){return by[g.l.code]?badge(g.l)+' '+by[g.l.code]:''}):rt.map(function(r){return by[r.ri]?by[r.ri]+' → '+esc(r.dir.split(' - ')[0]):''});
+        $('mInfo').innerHTML=ps.length?'<b class="lgt">'+ps.length+' rame'+(ps.length>1?'s':'')+' en circulation</b>'+parts.filter(Boolean).join(multi?'  ':' · ')+'<br><small>Positions estimées d\'après les horaires · la flèche indique le sens</small>':'Aucun train en circulation en ce moment.';
       }
-      function refresh(force){liveSchedules(force).then(function(r){if(LIVE!==me)return;rt=r;
+      function refresh(force){liveSchedules(force,o.groups).then(function(r){if(LIVE!==me)return;rt=r;
         if(!me.drawn){me.drawn=1;var all=[],seenS={};st.forEach(function(x){seenS[norm(x.n)]=1});
           r.forEach(function(x){var c=x.st.filter(function(y){return y.c});if(c.length<2)return;
-            L.polyline(c.map(function(y){return y.c}),{color:col,weight:6,opacity:.95,lineCap:'round'}).addTo(map);all=all.concat(c.map(function(y){return y.c}));
-            c.forEach(function(y){if(seenS[norm(y.n)])return;seenS[norm(y.n)]=1;L.circleMarker(y.c,{radius:4,color:col,weight:2.5,fillColor:'#fff',fillOpacity:1}).addTo(map).bindTooltip(y.n,{direction:'top',className:'mtip'})})});
+            L.polyline(c.map(function(y){return y.c}),{color:x.col,weight:multi?5:6,opacity:.95,lineCap:'round'}).addTo(map);all=all.concat(c.map(function(y){return y.c}));
+            c.forEach(function(y){var k=x.code+'|'+norm(y.n);if(seenS[norm(y.n)]||seenS[k])return;seenS[k]=1;L.circleMarker(y.c,{radius:multi?3:4,color:x.col,weight:2.5,fillColor:'#fff',fillOpacity:1}).addTo(map).bindTooltip(y.n,{direction:'top',className:'mtip'})})});
           if(all.length)map.fitBounds(all,{padding:[30,30]})}
         draw()})}
       refresh(false);
@@ -1923,7 +2027,21 @@ $('lnLive').addEventListener('click',function(){
       /* les horaires reçus couvrent l'heure suivante : l'animation continue même sans rafraîchir ; en mode éco, pas de rafraîchissement */
       if(!ecoOn())me.ref=setInterval(function(){if(!document.hidden)refresh(false)},LIVE_TTL);
     }});
+}
+$('lnLive').addEventListener('click',function(){
+  if(!curPlan||!curPlan.rs){toast('Patiente, le plan charge…');return}
+  liveMap({title:$('title').textContent+' · en direct',groups:[{l:curPlan.l,rs:curPlan.rs}],st:(curPlan.st||[]).filter(function(x){return x.c}),here:norm(curPlan.here)});
 });
+/* mes lignes en direct : les lignes de mes favoris visibles (4 max) */
+function favLines(){var seen={},out=[];favs.forEach(function(f){if(f.hidden||!f.line||seen[f.line.id])return;seen[f.line.id]=1;out.push(f.line)});return out.slice(0,4)}
+function myLinesLive(){
+  var ls=favLines();if(!ls.length){toast('Ajoute une ligne en favori pour la voir en direct');return}
+  toast('Chargement de tes lignes…');
+  Promise.all(ls.map(function(l){return lineRoutes(l).then(function(rs){return{l:l,rs:rs.slice(0,3)}},function(){return{l:l,rs:[]}})})).then(function(gs){
+    gs=gs.filter(function(g){return g.rs.length});if(!gs.length){toast('Lignes indisponibles');return}
+    liveMap({title:'Mes lignes · en direct',groups:gs});
+  });
+}
 $('lnDirs').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;var bs=$('lnDirs').querySelectorAll('button');for(var i=0;i<bs.length;i++)bs[i].className=bs[i]===b?'on':'';loadPlan(+b.getAttribute('data-r'))});
 $('lnPlan').addEventListener('click',function(e){var li=e.target.closest('li[data-sa]');if(!li)return;var l=curPlan.l;lastView=lastView||'search';
   openStop({src:'p',id:li.getAttribute('data-sa'),name:li.getAttribute('data-n'),line:null});
@@ -2196,6 +2314,7 @@ $('gSkip').addEventListener('click',endGuide);
 $('reGuide').addEventListener('click',showGuide);
 if(cfg.src==='p'&&!cfg.key)show('set');else if(!openHashFav())show(H||'fav');else loadDeps(true);
 checkImport();addEventListener('hashchange',checkImport);
+if(!(cfg.src==='p'&&!cfg.key))autoHome();
 if(!load('seenGuide',0)&&!favs.length)showGuide();
 if('serviceWorker' in navigator){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
 })();

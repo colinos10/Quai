@@ -80,3 +80,9 @@ Données : Île-de-France Mobilités (PRIM). Quai n'est pas une app officielle d
 - **Guide de démarrage** au premier lancement (revoir dans Réglages).
 - **Couleur au choix** : 6 couleurs dans Réglages → Affichage.
 - **Trains en direct** : depuis le plan d'une ligne, une carte montre chaque rame qui avance. Les positions sont estimées d'après les horaires temps réel, car les métros n'envoient pas de GPS public. Ça coûte 1 requête par sens toutes les 5 min, partagée entre le plan et la carte, et 0 pour l'animation. En mode éco, rien n'est chargé sans ton accord.
+- **Mes lignes en direct** : depuis les Favoris, une carte avec les rames de toutes tes lignes favorites (4 max).
+- **Travaux à venir** sur tes lignes (8 prochains jours), affichés dans les Favoris. Les infos trafic sont gardées 12 h.
+- **Service terminé** : quand le dernier est passé, un favori affiche l'heure du premier, avec un bouton « Rentrer en bus de nuit ».
+- **Vélib' proches** (onglet Chercher) : vélos mécaniques, électriques et places libres. Open data Paris, sans quota PRIM.
+- **Retour du boulot** (Réglages) : à partir de l'heure choisie, Quai s'ouvre directement sur ton trajet.
+- **Partager mon arrivée** pendant le suivi d'un trajet.
