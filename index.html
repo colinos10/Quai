@@ -512,6 +512,7 @@ ol.pl{position:relative}
 .lg{display:inline-block;width:11px;height:11px;border-radius:50%;border:2px solid #fff;vertical-align:-2px;margin-right:4px}.lg.b{border-color:#111}
 @media (prefers-reduced-motion:reduce){.ldot{animation:none}}
 .endsvc{display:flex;align-items:center;gap:10px}.endsvc svg{width:20px;height:20px;color:#818cf8;flex:none}.endsvc b{color:var(--ink)}
+.late{display:flex!important;align-items:center;gap:5px;color:var(--warn)!important;font-weight:700;font-size:13px!important;margin-top:3px}.late svg{width:14px;height:14px;flex:none}.lsx{opacity:.5}
 </style>
 </head>
 <body>
@@ -1514,6 +1515,7 @@ function loadDeps(force){
     var al=(d.disruptions||[]).filter(function(x){return x.status==='active'&&(!curLine||!(x.impacted_objects||[]).length||(x.impacted_objects||[]).some(function(o){return (o.pt_object||{}).id===curLine.id||!(o.pt_object||{}).id}))}).slice(0,3);
     $('stopAlerts').innerHTML=al.map(function(x){var m=(x.messages||[])[0];return '<div class="alert">'+ico('alert')+'<div>'+esc(m?stripHtml(m.text):(x.cause||'Perturbation'))+'</div></div>'}).join('');
     if(d.__off){$('stopInfo').innerHTML='<span class="live off"></span>Hors connexion · horaires prévus du jour'}else if(d.__age){$('stopInfo').innerHTML='<span class="live off"></span>Hors ligne · horaires '+ageTxt(d.__age)}else stamp(siriRef(cur.id)&&siriOn()?cacheAge('p/stop-monitoring?MonitoringRef='+encodeURIComponent(siriRef(cur.id))):Math.min(cacheAge('p'+depPath(cur.id,curLine,curLine?12:30)),cacheAge('p'+depPath(cur.id,null,30))));renderChips();updStar();
+    lastGs=gs;markLateLast();
     if(!$('firstLast').innerHTML)loadFirstLast();
   }).catch(function(e){if(me===cur){$('stopInfo').textContent='';$('depList').innerHTML=errBox(e)}});
 }
@@ -1550,13 +1552,25 @@ function firstLastFor(stopId,line){
 /* dernier passage dans moins de 90 min ? */
 function lastSoon(rows){var out=rows.filter(function(r){if(!r.l)return false;var m=mins(r.l);return m>=0&&m<=90});out.sort(function(a,b){return a.l<b.l?-1:1});return out}
 function isEvening(){var h=new Date().getHours()+new Date().getMinutes()/60;return h>=21.5||h<3}
+/* dernier passage en retard : le temps réel montre une rame après l'heure prévue du dernier (0 requête) */
+var lastGs=[],flRows=null,flFor=null;
+function markLateLast(){
+  if(!flRows||flFor!==cur)return;var rs=document.querySelectorAll('#firstLast .fl .row');
+  flRows.forEach(function(r,i){var el=rs[i];if(!el||!r.l)return;var old=el.querySelector('.late');if(old)old.remove();
+    var lim=parseNav(r.l).getTime(),best='';
+    lastGs.forEach(function(g){if(r.di.code&&g.di.code!==r.di.code)return;if(norm(g.dir)!==norm(r.dir)&&!isBranch(g.dir,r.dir,{})&&!isBranch(r.dir,g.dir,{}))return;
+      g.t.forEach(function(x){var t=parseNav(x.departure_date_time).getTime();if(t>lim+60000&&t<lim+90*60000&&x.departure_date_time>best)best=x.departure_date_time})});
+    if(best){el.querySelector('.d').insertAdjacentHTML('beforeend','<small class="late">'+ico('alert')+'En retard ce soir · dernier passage vers '+hhmm(best)+'</small>');el.querySelector('.ls,.hm span:last-child').classList.add('lsx')}
+  });
+}
 function loadFirstLast(){
   var me=cur;$('firstLast').innerHTML='<p class="mut" style="margin:16px 4px">Premier et dernier passage…</p>';
   firstLastFor(cur.id,curLine).then(function(rows){
     if(me!==cur)return;if(curDirs.length){var fr=rows.filter(function(r){return curDirs.some(function(k){return norm(r.dir)===k||isBranch(r.dir,dirNames[k]||'',{})})});if(fr.length)rows=fr}var soon=lastSoon(rows);
     $('firstLast').innerHTML=rows.length?(soon.length?'<div class="alert night">'+ico('moon')+'<div><b>Dernier passage '+esc(soon[0].di.code?'ligne '+soon[0].di.code+' ':'')+'direction '+esc(soon[0].dir)+' à '+hhmm(soon[0].l)+'</b><span data-lt="'+esc(soon[0].l)+'">dans '+mins(soon[0].l)+' min</span></div></div>':'')+
-      '<div class="sec">Premier et dernier passage aujourd\'hui</div><div class="card lc fl">'+rows.map(function(r,i){var sn=soon.indexOf(r)>=0;
+      '<div class="sec">Premier et dernier passage prévus aujourd\'hui</div><div class="card lc fl">'+rows.map(function(r,i){var sn=soon.indexOf(r)>=0;
       return '<div class="row"'+(i?'':' style="border-top:0"')+'>'+badge(r.di)+'<span class="d">'+esc(r.dir)+(sn?'<small class="lastsoon" data-lt="'+esc(r.l)+'">dans '+mins(r.l)+' min</small>':'')+'</span><span class="hm"><span><small>Premier</small>'+(r.f?hhmm(r.f):'–')+'</span><span'+(sn?' class="ls"':'')+'><small>Dernier</small>'+(r.l?hhmm(r.l):'–')+'</span></span></div>'}).join('')+'</div>':'';
+    flRows=rows;flFor=me;markLateLast();
   }).catch(function(){if(me===cur)$('firstLast').innerHTML='<p class="mut" style="margin:16px 4px">Premier et dernier passage indisponibles.</p>'});
 }
 /* ---------- annonces vocales (synthèse vocale du téléphone : passe dans les écouteurs, 0 requête) ---------- */
