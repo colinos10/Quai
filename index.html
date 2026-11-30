@@ -528,6 +528,9 @@ ol.pl{position:relative}
 .vn{display:flex;gap:10px;text-align:center}.vn b{display:block;font-size:17px}.vn small{font-size:11px;color:var(--mut)}.vn .ve b{color:#0ea5e9}
 .hrow{display:flex;gap:8px}.hrow select{flex:1;min-width:0}.hrow input{width:110px}
 #fShare{border:0;background:none;color:var(--acc);width:40px;height:40px;display:grid;place-items:center}#fShare svg{width:20px;height:20px}
+.crowd{padding:14px 16px}.cnow{margin:0 0 10px;font-size:15px}.cnow b.c3{color:#dc2626}.cnow b.c2{color:#d97706}.cnow b.c1{color:var(--ok)}
+.cbars{display:flex;align-items:flex-end;gap:3px;height:70px}.cbars i{flex:1;border-radius:3px 3px 0 0;background:var(--soft)}.cbars i.c2{background:color-mix(in srgb,#d97706 45%,var(--soft))}.cbars i.c3{background:color-mix(in srgb,#dc2626 55%,var(--soft))}.cbars i.on{outline:2px solid var(--ink);outline-offset:1px}
+.caxis{display:flex;justify-content:space-between;font-size:11px;color:var(--mut);margin-top:4px}
 </style>
 </head>
 <body>
@@ -637,6 +640,8 @@ ol.pl{position:relative}
       <div id="ttBox"></div>
       <button class="mb" id="eqBtn"><svg><use href="#i-lift"/></svg><span><b>Ascenseurs et escalators</b><small>Pratique avec une poussette ou une valise</small></span><svg class="chev"><use href="#i-down"/></svg></button>
       <div id="eqBox"></div>
+      <button class="mb" id="crowdBtn"><svg><use href="#i-walk"/></svg><span><b>Affluence habituelle</b><small>Les heures chargées dans cette station</small></span><svg class="chev"><use href="#i-down"/></svg></button>
+      <div id="crowdBox"></div>
     </div>
   </section>
 
@@ -688,9 +693,11 @@ ol.pl{position:relative}
     </div>
     <div class="sec">Affichage</div>
     <div class="card">
+      <div class="field"><label for="lang">Langue</label><select id="lang"><option value="fr">Français</option><option value="en">English</option></select></div>
       <div class="field"><label>Couleur</label><div class="sw8" id="accents"></div></div>
       <div class="field"><label class="sw"><span>Noir pur (écran OLED)<small>En mode sombre, fond 100 % noir : les pixels s'éteignent, ça économise la batterie.</small></span><input type="checkbox" id="oled"></label></div>
       <div class="field"><label class="sw"><span>Annonces vocales<small>Dans le suivi de trajet, Quai annonce à voix haute (dans tes écouteurs s'ils sont connectés). Le bouton 🔊 marche toujours.</small></span><input type="checkbox" id="voice"></label></div>
+      <div class="field"><label class="sw"><span>Notifications<small>Pendant un suivi (🔊 ou « Suivre ce trajet »), une notification et une vibration quand ton train approche ou quand descendre, même écran éteint. Garde Quai ouvert en arrière-plan.</small></span><input type="checkbox" id="notif"></label></div>
       <div class="field"><label class="sw"><span>Favoris du moment en haut<small>Le matin « Boulot », le soir « Maison » passent en premier. Coupé automatiquement si tu réordonnes tes favoris à la main.</small></span><input type="checkbox" id="autoTop"></label></div>
       <div class="field"><div class="sw"><span>Taille du texte</span><select id="zoom" style="width:auto"><option value="1">Normale</option><option value="1.12">Grande</option><option value="1.25">Très grande</option></select></div></div>
     </div>
@@ -1398,8 +1405,68 @@ function shareText(j){
   var from=trip.from.id==='me'?'':' de '+trip.from.name;
   return 'Je pars à '+hhmm(j.departure_date_time)+from+(lines?', je prends '+lines:'')+'. J\'arrive à '+trip.to.name+' vers '+hhmm(j.arrival_date_time)+'.';
 }
+/* ---------- anglais : traduction de l'écran à la volée (en.js n'est chargé que si English est choisi) ---------- */
+var LANG=load('lang','fr'),EN=null,enParts=null;
+function trS(t){
+  if(!EN||!t||!/[A-Za-zÀ-ÿ]{2}/.test(t))return t;var k=t.trim();
+  if(EN.exact[k])return t.replace(k,EN.exact[k]);
+  var o=t;EN.rx.forEach(function(r){o=o.replace(r[0],r[1])});
+  enParts.forEach(function(p){if(o.indexOf(p[0])>=0)o=o.split(p[0]).join(p[1])});
+  k=o.trim();if(EN.exact[k])o=o.replace(k,EN.exact[k]);
+  return o;
+}
+var TR_ATTR=['placeholder','aria-label','title'];
+function trNode(n){
+  if(n.nodeType===3){var v=n.nodeValue,w=trS(v);if(w!==v)n.nodeValue=w;return}
+  if(n.nodeType!==1||n.tagName==='SCRIPT'||n.tagName==='STYLE'||n.tagName==='svg'||n.isContentEditable)return;
+  if(n.tagName==='INPUT'||n.tagName==='TEXTAREA'){TR_ATTR.forEach(function(a){var v=n.getAttribute(a);if(v){var w=trS(v);if(w!==v)n.setAttribute(a,w)}});return}
+  TR_ATTR.forEach(function(a){var v=n.getAttribute&&n.getAttribute(a);if(v){var w=trS(v);if(w!==v)n.setAttribute(a,w)}});
+  for(var c=n.firstChild;c;c=c.nextSibling)trNode(c);
+}
+function startEn(){
+  if(LANG!=='en')return;document.documentElement.lang='en';
+  var sc=document.createElement('script');sc.src='en.js';sc.onload=function(){
+    EN=window.QUAI_EN;enParts=EN.parts.slice().sort(function(a,b){return b[0].length-a[0].length});
+    trNode(document.body);document.title='Quai';
+    new MutationObserver(function(ms){ms.forEach(function(m){if(m.type==='characterData')trNode(m.target);else for(var i=0;i<m.addedNodes.length;i++)trNode(m.addedNodes[i])})}).observe(document.body,{childList:true,subtree:true,characterData:true});
+  };document.head.appendChild(sc);
+}
+$('lang').value=LANG;
+$('lang').addEventListener('change',function(){store('lang',$('lang').value);location.reload()});
+/* ---------- affluence habituelle : profils horaires des validations (open data IDFM, sans quota PRIM), gardés 30 jours ---------- */
+var CROWD_DS='https://data.iledefrance-mobilites.fr/api/explore/v2.1/catalog/datasets/validations-reseau-ferre-profils-horaires-par-jour-type-1er-semestre/records';
+function dayCat(){var d=new Date().getDay();return d===0?'DIJFP':d===6?'SAHV':'JOHV'}
+function crowdFetch(num,cat){
+  /* le nom de la colonne « zone d'arrêt » change selon les années : on essaie, puis on retient celle qui marche */
+  var tries=[],known=load('crowdF',null);['ida','id_refa_lda','lda','id_zdc'].forEach(function(f){[num,'"'+num+'"'].forEach(function(v){tries.push(f+'='+v)})});
+  if(known)tries.unshift(known.replace('#',num));
+  function go(i){if(i>=tries.length)return Promise.reject(new Error('Pas de données d\'affluence pour cette station.'));
+    var url=CROWD_DS+'?limit=100&where='+encodeURIComponent(tries[i]+' and cat_jour="'+cat+'"');
+    return vfetch(url).then(function(d){var r=d.results||[];if(!r.length)return go(i+1);store('crowdF',tries[i].replace(num,'#'));return r},function(){return go(i+1)})}
+  return go(0);
+}
+function crowdProfile(stopId){
+  var num=numId(stopId),cat=dayCat(),k='crowd/'+num+'/'+cat;
+  return cached(function(){return crowdFetch(num,cat)},k,30*DAY,true,false,function(rows){
+    var h=[];for(var i=0;i<24;i++)h.push(0);
+    rows.forEach(function(r){var hk=null,pk=null;for(var x in r){if(/^trnc/i.test(x))hk=x;if(/^pourc/i.test(x))pk=x}
+      var m=String(r[hk]||'').match(/^(\d+)/),v=parseFloat(String(r[pk]||'0').replace(',','.'));if(m&&v>0)h[+m[1]%24]+=v});
+    return{h:h};
+  });
+}
+$('crowdBtn').addEventListener('click',function(){
+  var box=$('crowdBox');if(box.innerHTML){box.innerHTML='';return}
+  if(!cur||cur.src!=='p'){box.innerHTML='<p class="mut" style="margin:8px 4px">Disponible avec la source PRIM.</p>';return}
+  var me=cur;box.innerHTML='<p class="mut" style="margin:8px 4px">Chargement…</p>';
+  crowdProfile(cur.id).then(function(d){if(me!==cur)return;var h=d.h,mx=Math.max.apply(null,h);if(!mx)throw new Error('Pas de données d\'affluence pour cette station.');
+    var hr=new Date().getHours(),order=[];for(var i=5;i<29;i++)order.push(i%24);
+    var lvl=function(v){var r=v/mx;return r>=.7?['Très chargé','c3']:r>=.4?['Chargé','c2']:['Plutôt calme','c1']},L0=lvl(h[hr]);
+    var calm='';if(L0[1]!=='c1'){for(var j=1;j<6;j++){var hh=(hr+j)%24;if(h[hh]/mx<.4){calm=' · plus calme vers '+hh+' h';break}}}
+    box.innerHTML='<div class="card crowd"><p class="cnow"><b class="'+L0[1]+'">'+L0[0]+'</b> en général à cette heure'+calm+'</p><div class="cbars">'+order.map(function(x){var r=h[x]/mx;return '<i class="'+lvl(h[x])[1]+(x===hr?' on':'')+'" style="height:'+Math.max(4,Math.round(r*100))+'%" title="'+x+' h"></i>'}).join('')+'</div><div class="caxis"><span>5 h</span><span>12 h</span><span>18 h</span><span>0 h</span></div><p class="note" style="margin:8px 0 0">Moyenne des validations ('+(dayCat()==='JOHV'?'jours de semaine':dayCat()==='SAHV'?'samedis':'dimanches')+'), open data Île-de-France Mobilités · sans quota PRIM</p></div>';
+  }).catch(function(e){if(me===cur)box.innerHTML='<p class="mut" style="margin:8px 4px">'+esc(e.message)+'</p>'});
+});
 function toast(t){var el=$('toast');el.textContent=t;el.className='toast on';clearTimeout(el._h);el._h=setTimeout(function(){el.className='toast'},2200)}
-function shareOrCopy(txt){
+function shareOrCopy(txt){txt=trS(txt);
   if(navigator.share)return navigator.share({text:txt}).catch(function(){});
   if(navigator.clipboard)return navigator.clipboard.writeText(txt).then(function(){toast('Copié, colle-le dans ton message')},function(){toast(txt)});
   toast(txt);
@@ -1541,10 +1608,12 @@ function paintFollow(){
 }
 function followTick(){
   if(!follow)return;
-  follow.st.forEach(function(x,i){var m=mins(x.t);if(x.k==='off'&&m<=1&&m>=-1&&!follow.done[i]){follow.done[i]=1;store('follow',follow);try{navigator.vibrate&&navigator.vibrate([300,150,300,150,300])}catch(e){}toast(x.txt+' !');if(load('voice',true))say('Prochain arrêt : '+x.txt.replace(/^Descends à /,'')+'. Prépare-toi à descendre.')}
-    if(x.k==='on'&&m<=2&&m>=0&&!follow.done['b'+i]){follow.done['b'+i]=1;store('follow',follow);if(load('voice',true))say(x.txt.replace(/^Monte dans/,'Ton train arrive : monte dans')+', dans '+minWord(m)+'.')}});
+  follow.st.forEach(function(x,i){var m=mins(x.t);if(x.k==='off'&&m<=1&&m>=-1&&!follow.done[i]){follow.done[i]=1;store('follow',follow);notify(x.txt,'Prochain arrêt : prépare-toi à descendre','follow');try{navigator.vibrate&&navigator.vibrate([300,150,300,150,300])}catch(e){}toast(x.txt+' !');if(load('voice',true))say('Prochain arrêt : '+x.txt.replace(/^Descends à /,'')+'. Prépare-toi à descendre.')}
+    if(x.k==='on'&&m<=2&&m>=0&&!follow.done['b'+i]){follow.done['b'+i]=1;store('follow',follow);notify(x.txt,m<1?'Ton train arrive':'Dans '+m+' min','follow');if(load('voice',true))say(x.txt.replace(/^Monte dans/,'Ton train arrive : monte dans')+', dans '+minWord(m)+'.')}});
   paintFollow();
 }
+/* en arrière-plan, le suivi continue (calcul local, 0 requête) pour vibrer et notifier */
+setInterval(function(){if(follow&&document.hidden)followTick()},20000);
 document.addEventListener('click',function(e){if(e.target.closest('#fStop'))stopFollow();if(e.target.closest('#fShare')&&follow)shareOrCopy('J\'arrive à '+follow.to+' vers '+hhmm(follow.end)+' 🚇')});
 
 /* ---------- recherche communautaire ---------- */
@@ -1578,7 +1647,7 @@ function openStop(s){
   cur=s;curLine=s.line||null;curLines={};lineOrder=[];curDirs=s.line?fDirs(s).slice():[];dirOrder=[];dirNames={};var nn=fDirNames(s);curDirs.forEach(function(k,ix){dirNames[k]=nn[ix]||k});
   if(curLine){curLines[curLine.id]=curLine;lineOrder.push(curLine.id)}
   show('stop');$('title').textContent=stationName(s);
-  $('depList').innerHTML='';$('stopAlerts').innerHTML='';$('firstLast').innerHTML='';$('ttBox').innerHTML='';$('eqBox').innerHTML='';
+  $('depList').innerHTML='';$('stopAlerts').innerHTML='';$('firstLast').innerHTML='';$('ttBox').innerHTML='';$('eqBox').innerHTML='';$('crowdBox').innerHTML='';
   $('moreBox').className=s.src==='c'?'more hide':'more';
   renderChips();updStar();loadDeps();
   stopTimer();lastTouch=Date.now();if(cfg.auto)timer=setInterval(function(){if(Date.now()-lastTouch>6e5){stopTimer();$('stopInfo').innerHTML+=' · auto en pause';return}if(!document.hidden)loadDeps(true)},60000);
@@ -1677,7 +1746,7 @@ function pickVoice(){try{var vs=speechSynthesis.getVoices();voiceFr=vs.filter(fu
 if(window.speechSynthesis){pickVoice();try{speechSynthesis.onvoiceschanged=pickVoice}catch(e){}}
 function say(t){
   if(!window.speechSynthesis){toast('Annonces vocales indisponibles sur ce téléphone');return}
-  try{speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(t);u.lang='fr-FR';if(voiceFr)u.voice=voiceFr;u.rate=1;speechSynthesis.speak(u)}catch(e){}
+  try{speechSynthesis.cancel();if(EN){t=trS(t).replace(/ heures /g,':')}var u=new SpeechSynthesisUtterance(t);u.lang=EN?'en-GB':'fr-FR';if(voiceFr&&!EN)u.voice=voiceFr;u.rate=1;speechSynthesis.speak(u)}catch(e){}
 }
 function lineWord(code,mode){mode=String(mode||'');return /rer/i.test(mode)||/^[A-E]$/.test(code||'')?'RER '+code:/bus|noctilien/i.test(mode)?'Bus '+code:/tram/i.test(mode)||/^T\d/.test(code||'')?'Tram '+String(code).replace(/^T/,''):/train|transilien/i.test(mode)?'Ligne '+code:'Ligne '+code}
 function minWord(m){return m<1?'moins d\'une minute':m===1?'1 minute':m+' minutes'}
@@ -1692,6 +1761,19 @@ function speechFor(el){
 function spkBtn(g,on){var a=g.t[0]||{},b=g.t[1]||{};var k=(g.di.code||'')+'|'+norm(g.dir);
   return '<button class="spk'+(on?' on':'')+'" aria-label="Annoncer à voix haute" data-k="'+esc(k)+'" data-c="'+esc(g.di.code||'')+'" data-m="'+esc(modeName(g.di))+'" data-d="'+esc(g.dir)+'" data-a="'+esc(a.departure_date_time||'')+'" data-b="'+esc(b.departure_date_time||'')+'" data-q="'+esc(a.q||'')+'" data-da="'+esc(a.dep||'')+'" data-ar="'+esc(a.arr||'')+'">'+ico(on?'spk-on':'spk')+'</button>'}
 /* suivi vocal : une annonce à chaque minute qui passe (10 min max), puis à l'approche ; s'arrête tout seul */
+/* ---------- notifications du téléphone : quand Quai est en arrière-plan pendant un suivi (aucun serveur, 0 requête) ---------- */
+$('notif').checked=notifOn();
+$('notif').addEventListener('change',function(){var c=$('notif');
+  if(!c.checked){store('notif',false);return}
+  if(!window.Notification){c.checked=false;toast('Notifications indisponibles sur ce téléphone');return}
+  Notification.requestPermission().then(function(p){if(p==='granted'){store('notif',true);toast('Notifications activées')}else{c.checked=false;store('notif',false);toast('Autorise les notifications pour Quai dans Chrome')}});
+});
+function notifOn(){return load('notif',false)&&window.Notification&&Notification.permission==='granted'}
+function notify(title,body,tag){
+  if(!notifOn()||!document.hidden)return;title=trS(title);body=trS(body);
+  var o={body:body,tag:tag||'quai',renotify:true,icon:'icon-192.png',badge:'icon-192.png',vibrate:[200,100,200],silent:false};
+  try{if(navigator.serviceWorker&&navigator.serviceWorker.controller)navigator.serviceWorker.ready.then(function(r){r.showNotification(title,o)});else new Notification(title,o)}catch(e){}
+}
 var watch=null;
 function watchTick(){
   if(!watch)return;
@@ -1700,7 +1782,7 @@ function watchTick(){
   var a=e.getAttribute('data-a'),b=e.getAttribute('data-b');if(a&&mins(a)<0){a=b}
   if(!a||Date.now()>watch.until){say('Fin du suivi vocal.');watch=null;paintSpk();return}
   var m=mins(a),key=m<1?'app':String(m);
-  if(key!==watch.last&&(m<=10)){watch.last=key;say(speechFor(e))}
+  if(key!==watch.last&&(m<=10)){watch.last=key;say(speechFor(e));if(m<=3)notify((e.getAttribute('data-m')||'Ligne')+' '+(e.getAttribute('data-c')||'')+' → '+(e.getAttribute('data-d')||''),m<1?'À l\'approche : prépare-toi !':'Départ dans '+m+' min','watch')}
   if(m<1&&!watch.ended){watch.ended=Date.now()}
   if(watch.ended&&Date.now()-watch.ended>9e4){watch=null;paintSpk()}
   /* horaires rafraîchis toutes les 60 s pendant le suivi (1 requête par minute, s'arrête avec le suivi) */
@@ -2313,6 +2395,7 @@ $('gNext').addEventListener('click',function(){if(gi<GUIDE.length-1){gi++;paintG
 $('gSkip').addEventListener('click',endGuide);
 $('reGuide').addEventListener('click',showGuide);
 if(cfg.src==='p'&&!cfg.key)show('set');else if(!openHashFav())show(H||'fav');else loadDeps(true);
+startEn();
 checkImport();addEventListener('hashchange',checkImport);
 if(!(cfg.src==='p'&&!cfg.key))autoHome();
 if(!load('seenGuide',0)&&!favs.length)showGuide();

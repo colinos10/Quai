@@ -1,8 +1,8 @@
 // Réseau d'abord : on charge toujours la dernière version de l'app quand il y a du réseau,
 // et on garde une copie pour l'ouvrir même avec un réseau faible ou absent.
 // Les horaires (API) ne sont jamais mis en cache : ils doivent rester frais.
-var CACHE = 'quai-v44';
-var SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'rame.json'];
+var CACHE = 'quai-v45';
+var SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'rame.json', 'en.js'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(SHELL); }));
@@ -25,4 +25,13 @@ self.addEventListener('fetch', function (e) {
       return r;
     }).catch(function () { return caches.match(e.request); })
   );
+});
+
+/* notification touchée : on rouvre Quai */
+self.addEventListener('notificationclick', function (e) {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (cs) {
+    for (var i = 0; i < cs.length; i++) { if ('focus' in cs[i]) return cs[i].focus(); }
+    return self.clients.openWindow('./');
+  }));
 });

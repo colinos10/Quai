@@ -86,3 +86,6 @@ Données : Île-de-France Mobilités (PRIM). Quai n'est pas une app officielle d
 - **Vélib' proches** (onglet Chercher) : vélos mécaniques, électriques et places libres. Open data Paris, sans quota PRIM.
 - **Retour du boulot** (Réglages) : à partir de l'heure choisie, Quai s'ouvre directement sur ton trajet.
 - **Partager mon arrivée** pendant le suivi d'un trajet.
+- **English** : Réglages → Affichage → Langue. La traduction (en.js) n'est chargée que si l'anglais est choisi.
+- **Affluence habituelle** sur l'écran d'une station : heures chargées d'après les validations (open data IDFM, gardé 30 jours, sans quota PRIM).
+- **Notifications** pendant un suivi (🔊 ou « Suivre ce trajet ») : vibration et notification quand le train approche ou quand descendre, même écran éteint, sans serveur.
