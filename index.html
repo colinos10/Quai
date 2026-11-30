@@ -346,7 +346,7 @@ html.oled[data-theme=dark]{--bg:#000;--card:#0c0e0d;--soft:#181b19;--line:#1c201
 /* annonces vocales */
 .spk{width:34px;height:34px;flex:none;border:0;border-radius:10px;background:var(--soft);color:var(--mut);display:grid;place-items:center;align-self:center}
 .spk svg{width:18px;height:18px}
-.spk.on{background:var(--acc);color:var(--acc-ink);animation:pulse 1.6s ease-in-out infinite}
+.spk.on{background:var(--acc);color:var(--acc-ink);animation:pulse 1.6s ease-in-out 3}
 @keyframes pulse{50%{opacity:.6}}
 
 /* sens */
@@ -498,13 +498,13 @@ html.oled[data-theme=dark]{--bg:#000;--card:#0c0e0d;--soft:#181b19;--line:#1c201
 .mapr{display:flex;gap:8px;margin:0 0 10px}
 .mapr .mapl{flex:1;min-width:0;justify-content:center;white-space:nowrap;margin:0;height:44px;padding:0 10px;border-radius:999px;background:var(--card);box-shadow:var(--shadow);font-size:14px}
 .mapr .mapl svg{flex:none}
-.mapl.live{gap:8px}.ldot{flex:none;display:inline-block;width:10px;height:10px;border-radius:50%;background:#e11d48;box-shadow:0 0 0 0 rgba(225,29,72,.6);animation:lp 1.6s infinite}
+.mapl.live{gap:8px}.ldot{flex:none;display:inline-block;width:10px;height:10px;border-radius:50%;background:#e11d48;box-shadow:0 0 0 0 rgba(225,29,72,.6);animation:lp 1.6s 3}
 @keyframes lp{70%{box-shadow:0 0 0 8px rgba(225,29,72,0)}100%{box-shadow:0 0 0 0 rgba(225,29,72,0)}}
 .trw{background:none;border:0}
 ol.pl{position:relative}
 .ptr{position:absolute;left:15px;width:30px;height:30px;margin-top:-15px;border:0;padding:0;background:none;display:grid;place-items:center;z-index:2;transition:top 1s linear}
 .ptr svg{width:26px;height:26px;fill:#fff;stroke:var(--c);stroke-width:3;paint-order:stroke;stroke-linejoin:round;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
-.ptr.q svg{animation:pq 1.4s ease-in-out infinite}@keyframes pq{50%{transform:scale(1.2)}}
+.ptr.q svg{stroke:var(--ink)}
 @media (prefers-reduced-motion:reduce){.ptr{transition:none}.ptr.q svg{animation:none}}
 .trn{width:30px;height:30px;display:grid;place-items:center;transition:transform .4s}
 .trn svg{width:26px;height:26px;fill:var(--c);stroke:#111;stroke-width:1.8;stroke-linejoin:round;filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))}
@@ -1637,7 +1637,7 @@ function startFollow(j){
     st.push({k:'on',t:x.departure_date_time,txt:'Monte dans '+(modeName(di)==='Bus'?'le bus ':modeName(di)==='RER'?'le RER ':'la ')+(di.code||'')+' à '+cleanDir((x.from||{}).name),c:di});
     st.push({k:'off',t:x.arrival_date_time,txt:'Descends à '+cleanDir((x.to||{}).name),c:di});});
   if(!st.length){toast('Rien à suivre sur ce trajet');return}
-  follow={st:st,end:j.arrival_date_time,to:trip.to.name,done:{}};store('follow',follow);
+  follow={st:st,end:j.arrival_date_time,to:trip.to.name,done:{}};store('follow',follow);ftStart();
   try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}
   toast('Suivi lancé : garde Quai ouvert, il vibrera et t\'annoncera chaque arrêt');if(load('voice',true))say('Suivi lancé. '+st[0].txt+' à '+hhmm(st[0].t).replace(':',' heures ')+'.');paintFollow();window.scrollTo(0,0);
 }
@@ -1658,7 +1658,8 @@ function followTick(){
   paintFollow();
 }
 /* en arrière-plan, le suivi continue (calcul local, 0 requête) pour vibrer et notifier */
-setInterval(function(){if(follow&&document.hidden)followTick()},20000);
+var FT=null;function ftStart(){if(!FT)FT=setInterval(function(){if(!follow){clearInterval(FT);FT=null;return}if(document.hidden)followTick()},20000)}
+if(follow)ftStart();
 document.addEventListener('click',function(e){if(e.target.closest('#fStop'))stopFollow();if(e.target.closest('#fShare')&&follow)shareOrCopy('J\'arrive à '+follow.to+' vers '+hhmm(follow.end)+' 🚇')});
 
 /* ---------- recherche communautaire ---------- */
@@ -1839,9 +1840,9 @@ document.addEventListener('click',function(e){
   var k=b.getAttribute('data-k');
   if(watch&&watch.k===k){watch=null;try{speechSynthesis.cancel()}catch(x){}say('Suivi vocal arrêté.');paintSpk();return}
   watch={k:k,el:b,until:Date.now()+15*6e4,ref:Date.now()};var a=b.getAttribute('data-a');watch.last=a?(mins(a)<1?'app':String(mins(a))):'';
-  say(speechFor(b));paintSpk();toast('Suivi vocal activé : Quai t\'annonce chaque minute. Touche 🔊 pour arrêter.');
+  wtStart();say(speechFor(b));paintSpk();toast('Suivi vocal activé : Quai t\'annonce chaque minute. Touche 🔊 pour arrêter.');
 },true);
-setInterval(watchTick,5000);
+var WT=null;function wtStart(){if(!WT)WT=setInterval(function(){watchTick();if(!watch){clearInterval(WT);WT=null}},5000)}
 
 /* ---------- recherche vocale (reconnaissance du téléphone, 0 requête Quai) ---------- */
 var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -1888,7 +1889,7 @@ $('qDirs')&&document.addEventListener('click',function(e){
   var qb=e.target.closest('.qbtn');if(qb){e.stopPropagation();openQuai(qb.getAttribute('data-l'))}
 });
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&qm){try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(function(w){wakeL=w},function(){})}catch(x){}paintQuai(false)}});
-setInterval(function(){if(qm&&!document.hidden)paintQuai(false)},15000);
+
 
 /* ---------- préparation hors connexion : horaires prévus de la journée pour chaque station favorite ---------- */
 function offKey(stopId,lineId){return 'quai_off_'+stopId+'|'+(lineId||'*')}
@@ -2063,20 +2064,20 @@ function planLive(r,i,me){
   function draw(){
     var ol=document.querySelector('#lnPlan ol.pl');if(me!==curPlan||!ol||$('v-line').className){clearInterval(PLIVE);return}
     var lis=ol.querySelectorAll('li'),idx={};for(var k=0;k<lis.length;k++){var n=lis[k].getAttribute('data-n')||lis[k].textContent;idx[norm(n)]=lis[k]}
-    var old=ol.querySelectorAll('.ptr');for(var k=0;k<old.length;k++)old[k].remove();
+    var old=ol.querySelectorAll('.ptr'),used=0;
     if(!data)return;var ps=trainPos([data],now()),cnt=0;
     ps.forEach(function(p){var a=idx[norm(p.fn)],b=idx[norm(p.next)];if(!a||!b)return;
       var ya=a.offsetTop+a.offsetHeight/2,yb=b.offsetTop+b.offsetHeight/2;cnt++;
-      var d=document.createElement('button');d.className='ptr'+(p.q?' q':'');d.style.top=(ya+(yb-ya)*p.g)+'px';d.style.setProperty('--c',col);
+      var d=old[used++];if(!d){d=document.createElement('button');d.innerHTML='<svg viewBox="0 0 24 24"><path d="M12 21 4 5h16z"/></svg>';ol.appendChild(d)}d.className='ptr'+(p.q?' q':'');d.style.top=(ya+(yb-ya)*p.g)+'px';d.style.setProperty('--c',col);
       d.setAttribute('aria-label',p.q?'Rame à quai à '+p.from:'Rame vers '+p.next);
-      d.innerHTML='<svg viewBox="0 0 24 24"><path d="M12 21 4 5h16z"/></svg>';
       d.onclick=function(e){e.stopPropagation();toast(p.q?'À quai à '+p.from:'Vers '+p.next+' · '+Math.max(0,Math.round((p.at-now())/60000))+' min')};
-      ol.appendChild(d)});
+      });
+    for(var k=used;k<old.length;k++)old[k].remove();
     var c=$('lnCount');if(c)c.textContent=cnt?cnt+' rame'+(cnt>1?'s':'')+' en circulation dans ce sens · positions estimées':'';
   }
   function load(f){routeLive(r,i,null,f).then(function(d){if(me!==curPlan)return;data=d;draw()})}
   function start(){load(false);me.__t=Date.now();
-    PLIVE=setInterval(function(){if(document.hidden)return;if(!ecoOn()&&Date.now()-me.__t>LIVE_TTL){me.__t=Date.now();load(false)}draw()},ecoOn()?15000:5000)}
+    PLIVE=setInterval(function(){if(document.hidden)return;if(!ecoOn()&&Date.now()-me.__t>LIVE_TTL){me.__t=Date.now();load(false)}draw()},ecoOn()?20000:8000)}
   /* mode éco : rien n'est chargé tout seul, sauf si c'est déjà en cache */
   if(ecoOn()&&!cacheEntry('p'+livePath(r))){var c=$('lnCount');if(c)c.innerHTML='<button class="mapl" id="lnShowT" style="height:34px;margin:4px 0 0">Afficher les rames (1 requête)</button>';
     setTimeout(function(){var b=$('lnShowT');if(b)b.onclick=function(){b.remove();start()}},0)}
@@ -2151,7 +2152,7 @@ function liveMap(o){
           if(all.length)map.fitBounds(all,{padding:[30,30]})}
         draw()})}
       refresh(false);
-      me.anim=setInterval(function(){if(!document.hidden)draw()},ecoOn()?5000:1000);
+      me.anim=setInterval(function(){if(!document.hidden)draw()},ecoOn()?5000:2000);
       /* les horaires reçus couvrent l'heure suivante : l'animation continue même sans rafraîchir ; en mode éco, pas de rafraîchissement */
       if(!ecoOn())me.ref=setInterval(function(){if(!document.hidden)refresh(false)},LIVE_TTL);
     }});
@@ -2387,7 +2388,8 @@ pruneCache(false);pruneOff();
 $('offline').checked=load('offline',true);$('offline').addEventListener('change',function(){store('offline',$('offline').checked);if($('offline').checked)prepareOffline()});
 $('offNow').addEventListener('click',function(){if(navigator.onLine===false){toast('Pas de réseau pour le moment');return}prepareOffline(true).then(function(n){toast('Hors connexion prêt')})});
 paintNet();setTimeout(function(){prepareOffline()},4000);
-function tick(){$('clock').textContent=new Date().toTimeString().substr(0,5);liveTick()}
+function tick(){if(document.hidden)return;$('clock').textContent=new Date().toTimeString().substr(0,5);liveTick();if(qm)paintQuai(false)}
+document.addEventListener('visibilitychange',function(){if(!document.hidden)$('clock').textContent=new Date().toTimeString().substr(0,5)});
 tick();setInterval(tick,15000);
 /* en revenant dans Quai : on recharge si les horaires affichés ont plus de 30 s (le cache évite toute requête sinon) */
 var shownAt=Date.now();
