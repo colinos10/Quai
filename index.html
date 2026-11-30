@@ -531,6 +531,9 @@ ol.pl{position:relative}
 .crowd{padding:14px 16px}.cnow{margin:0 0 10px;font-size:15px}.cnow b.c3{color:#dc2626}.cnow b.c2{color:#d97706}.cnow b.c1{color:var(--ok)}
 .cbars{display:flex;align-items:flex-end;gap:3px;height:70px}.cbars i{flex:1;border-radius:3px 3px 0 0;background:var(--soft)}.cbars i.c2{background:color-mix(in srgb,#d97706 45%,var(--soft))}.cbars i.c3{background:color-mix(in srgb,#dc2626 55%,var(--soft))}.cbars i.on{outline:2px solid var(--ink);outline-offset:1px}
 .caxis{display:flex;justify-content:space-between;font-size:11px;color:var(--mut);margin-top:4px}
+#featList{padding:10px 16px 12px}
+.fgrp{font-size:13px;font-weight:800;color:var(--acc);text-transform:uppercase;letter-spacing:.04em;margin:16px 0 2px}
+.fsw{padding:8px 0;border-top:1px solid var(--line)}.fgrp+.fsw{border-top:0}
 </style>
 </head>
 <body>
@@ -686,6 +689,8 @@ ol.pl{position:relative}
         <input id="base" type="text" autocomplete="off">
       </div>
     </div>
+    <div class="sec">Fonctionnalités</div>
+    <div class="card" id="featList"></div>
     <div class="sec">Retour du boulot</div>
     <div class="card">
       <div class="field"><label for="homeT">Ouvrir mon trajet tout seul</label><p class="hint">À partir de cette heure (et pendant 4 h), Quai s'ouvre directement sur ton trajet, avec les prochains départs.</p>
@@ -1055,7 +1060,7 @@ function renderFavs(){
     var many=byStop[f.id].length>1||!f.line;
     depsFor(f.id,many?null:f.line,fresh).then(function(d){paintFav(f,i,f.line&&many?filterLine(d,f.line.id):d)},function(e){var b=$('fv'+i);if(b)b.innerHTML='<div class="msg">'+(e.eco?'Mode éco : touche ↻ en haut pour charger.':esc(e.message))+'</div>'});
     /* le soir seulement : dernier passage (1 requête par station et par jour) */
-    if(isEvening())firstLastFor(f.id,f.line).then(function(rows){var fd=fDirs(f),nm=fDirNames(f);if(fd.length){var fr=rows.filter(function(r){var nr=norm(r.dir);return fd.indexOf(nr)>=0||nm.some(function(n){return isBranch(r.dir,n,{})||isBranch(n,r.dir,{})})});if(fr.length)rows=fr;else return}var sn=lastSoon(rows),bx=$('fn'+i);if(!bx||!sn.length)return;
+    if(feat('lastm')&&isEvening())firstLastFor(f.id,f.line).then(function(rows){var fd=fDirs(f),nm=fDirNames(f);if(fd.length){var fr=rows.filter(function(r){var nr=norm(r.dir);return fd.indexOf(nr)>=0||nm.some(function(n){return isBranch(r.dir,n,{})||isBranch(n,r.dir,{})})});if(fr.length)rows=fr;else return}var sn=lastSoon(rows),bx=$('fn'+i);if(!bx||!sn.length)return;
       bx.innerHTML='<div class="night-row">'+ico('moon')+'<span>Dernier '+esc(sn[0].di.code||'')+' direction '+esc(sn[0].dir)+' à '+hhmm(sn[0].l)+' · <b data-lt="'+esc(sn[0].l)+'">dans '+mins(sn[0].l)+' min</b></span></div>'}).catch(function(){});
   });
   order.slice(8).forEach(function(j){var bx=$('fv'+j);if(bx)bx.innerHTML='<div class="msg">Touche pour voir les horaires.</div>'});
@@ -1082,7 +1087,7 @@ function paintFav(f,i,d){
   $('fa'+i).innerHTML=al.length?'<div class="fal '+LVL_CLS[al[0].lv]+'">'+ico('alert')+'<span>'+esc(al[0].t)+'</span></div>':'';
   box.innerHTML=g.map(function(x){var tn=termNote(x);return '<div class="row">'+(f.line?'':badge(x.di))+spkBtn(x,watch&&watch.k===(x.di.code||'')+'|'+norm(x.dir))+'<span class="d">'+esc(x.dir)+tn+rowMeta(x)+goHtml(x,+f.walk||0)+'</span><span class="t">'+timeHtml(x.t[0],x.t[1])+'</span></div>'}).join('')||'<div class="msg">Aucun départ prochainement.</div>';
   /* plus aucun départ : si le dernier est passé, on l'indique avec l'heure du premier (requête déjà faite le soir, gardée la journée) */
-  if(!g.length)firstLastFor(f.id,f.line).then(function(rows){
+  if(!g.length&&(feat('night')||feat('lastm')))firstLastFor(f.id,f.line).then(function(rows){
     var fd2=fDirs(f),nm=fDirNames(f);if(fd2.length){var fr=rows.filter(function(r){var nr=norm(r.dir);return fd2.indexOf(nr)>=0||nm.some(function(n){return isBranch(r.dir,n,{})||isBranch(n,r.dir,{})})});if(fr.length)rows=fr}
     if(!rows.length||rows.some(function(r){return r.l&&mins(r.l)>=0}))return;
     var fst=rows.map(function(r){return r.f}).filter(Boolean).sort()[0],m=$('fv'+i)&&$('fv'+i).querySelector('.msg');if(!m)return;
@@ -1100,6 +1105,7 @@ function paintFav(f,i,d){
 /* travaux à venir sur les lignes des favoris : réutilise les infos trafic (en cache jusqu'à 12 h), 1 requête par mode et par demi-journée */
 var WORKS_MODES=['physical_mode:Metro','physical_mode:RapidTransit','physical_mode:Tramway','physical_mode:LocalTrain'];
 function upcomingWorks(){
+  if(!feat('works')){$('favWorks').innerHTML='';return}
   var ids={};favLines().forEach(function(l){ids[l.id]=l});if(!Object.keys(ids).length||cfg.src!=='p'){$('favWorks').innerHTML='';return}
   var modes=load('worksModes',['physical_mode:Metro','physical_mode:RapidTransit']);
   Promise.all(modes.map(function(m){var path='/physical_modes/'+m+'/traffic_reports?count=100&disable_geojson=true',e=cacheEntry('p'+path);
@@ -1465,6 +1471,45 @@ $('crowdBtn').addEventListener('click',function(){
     box.innerHTML='<div class="card crowd"><p class="cnow"><b class="'+L0[1]+'">'+L0[0]+'</b> en général à cette heure'+calm+'</p><div class="cbars">'+order.map(function(x){var r=h[x]/mx;return '<i class="'+lvl(h[x])[1]+(x===hr?' on':'')+'" style="height:'+Math.max(4,Math.round(r*100))+'%" title="'+x+' h"></i>'}).join('')+'</div><div class="caxis"><span>5 h</span><span>12 h</span><span>18 h</span><span>0 h</span></div><p class="note" style="margin:8px 0 0">Moyenne des validations ('+(dayCat()==='JOHV'?'jours de semaine':dayCat()==='SAHV'?'samedis':'dimanches')+'), open data Île-de-France Mobilités · sans quota PRIM</p></div>';
   }).catch(function(e){if(me===cur)box.innerHTML='<p class="mut" style="margin:8px 4px">'+esc(e.message)+'</p>'});
 });
+/* ---------- fonctionnalités à activer / désactiver : masquées à l'écran et plus aucune requête ---------- */
+var FEATS=[
+ ['g','Favoris'],
+ ['live','Trains en direct','Rames sur le plan des lignes, carte en direct et « Mes lignes en direct »','#lnLive,#myLive{display:none!important}'],
+ ['works','Travaux à venir','Les travaux des 8 prochains jours sur tes lignes, dans Favoris','#favWorks{display:none!important}'],
+ ['lastm','Dernier métro','Le soir : « Dernier … dans X min » et dernier passage en retard','.night-row,.alert.night,.late{display:none!important}'],
+ ['night','Service terminé et bus de nuit','Heure du premier passage et bouton « Rentrer en bus de nuit »','.nightgo{display:none!important}'],
+ ['trips','Raccourcis de trajets','Tes trajets enregistrés en haut des Favoris','#favTrips .ftr:not(#myLive){display:none!important}'],
+ ['bis','Trajet bis','Proposer un trajet sans la ligne perturbée','.bis{display:none!important}'],
+ ['g','Stations'],
+ ['firstlast','Premier et dernier passage','En bas de l\'écran d\'une station','#firstLast{display:none!important}'],
+ ['tt','Tous les horaires','Les passages prévus jusqu\'à la fin de la journée','#ttBtn,#ttBox{display:none!important}'],
+ ['eq','Ascenseurs et escalators','État des équipements de la station','#eqBtn,#eqBox{display:none!important}'],
+ ['crowd','Affluence habituelle','Les heures chargées de la station','#crowdBtn,#crowdBox{display:none!important}'],
+ ['quai','Mode quai','Écran géant des prochains passages','.qbtn{display:none!important}'],
+ ['plan','Plan des lignes','Bouton « Plan » sur les stations et dans Trafic','.plan:not(.qbtn),.tplan{display:none!important}'],
+ ['spk','Bouton 🔊','Annonce vocale d\'un départ','.spk{display:none!important}'],
+ ['g','Trajets'],
+ ['wheel','Option sans escaliers','Case « Sans escaliers » dans Trajet','.topts2{display:none!important}'],
+ ['walk','Comparaison à pied','Indique quand marcher est aussi rapide','.walkc{display:none!important}'],
+ ['rame','Position dans la rame','Où monter pour la sortie ou la correspondance','.rame{display:none!important}'],
+ ['follow','Suivre ce trajet','Vibration et annonces à chaque arrêt','.fw,.followBox{display:none!important}'],
+ ['sharearr','Partager mon arrivée','Pendant le suivi d\'un trajet','#fShare{display:none!important}'],
+ ['g','Recherche et cartes'],
+ ['near','Stations près de moi','Dans Chercher','#nearBtn{display:none!important}'],
+ ['velib','Vélib\' proches','Dans Chercher (sans quota PRIM)','#velibBtn{display:none!important}'],
+ ['mic','Dictée vocale','Bouton micro dans les recherches','.mic{display:none!important}'],
+ ['maps','Cartes','Boutons « Carte » et « Voir sur la carte »','#lnMap,.mapj,#velibMap{display:none!important}']];
+var FEAT=load('feat',{});
+function feat(k){return FEAT[k]!==false}
+function applyFeats(){var css='';FEATS.forEach(function(f){if(f[0]!=='g'&&!feat(f[0]))css+=f[3]});var st=$('featCss');if(!st){st=document.createElement('style');st.id='featCss';document.head.appendChild(st)}st.textContent=css}
+function paintFeats(){
+  $('featList').innerHTML='<p class="hint" style="margin:0 0 6px">Désactive ce dont tu ne te sers pas : c\'est masqué et ne fait plus aucune requête.</p>'+FEATS.map(function(f){
+    if(f[0]==='g')return '<div class="fgrp">'+esc(f[1])+'</div>';
+    return '<label class="sw fsw"><span>'+esc(f[1])+'<small>'+esc(f[2])+'</small></span><input type="checkbox" data-f="'+f[0]+'"'+(feat(f[0])?' checked':'')+'></label>'}).join('');
+}
+$('featList').addEventListener('change',function(e){var c=e.target.closest('input[data-f]');if(!c)return;FEAT[c.getAttribute('data-f')]=c.checked;store('feat',FEAT);applyFeats();
+  if(c.getAttribute('data-f')==='live'&&!c.checked){clearInterval(PLIVE);stopLive()}});
+applyFeats();paintFeats();
 function toast(t){var el=$('toast');el.textContent=t;el.className='toast on';clearTimeout(el._h);el._h=setTimeout(function(){el.className='toast'},2200)}
 function shareOrCopy(txt){txt=trS(txt);
   if(navigator.share)return navigator.share({text:txt}).catch(function(){});
@@ -1490,7 +1535,7 @@ function findTrip(forceT){
   fromP.then(function(fromId){
     addRecent();renderSaved();
     /* arrondi à la minute : deux recherches identiques coûtent une seule requête pendant 1 min */
-    var path='/journeys?from='+encodeURIComponent(fromId)+'&to='+encodeURIComponent(trip.to.id)+'&datetime='+dt+'&count=3&data_freshness=realtime&depth=0&disable_geojson=true&max_walking_direct_path_duration=2700'+(load('wheel',false)?'&wheelchair=true':'')+avoid.map(function(a){return '&forbidden_uris[]='+encodeURIComponent(a.id)}).join('');
+    var path='/journeys?from='+encodeURIComponent(fromId)+'&to='+encodeURIComponent(trip.to.id)+'&datetime='+dt+'&count=3&data_freshness=realtime&depth=0&disable_geojson=true&max_walking_direct_path_duration=2700'+(load('wheel',false)&&feat('wheel')?'&wheelchair=true':'')+avoid.map(function(a){return '&forbidden_uris[]='+encodeURIComponent(a.id)}).join('');
     return cached(api,path,6e4,true,forceT===true);
   }).then(function(d){
     var js=(d.journeys||[]);
@@ -1543,7 +1588,7 @@ function paintJourneys(js,age){
     lastJs=js; /* les boutons des cartes utilisent ces index */
     var best=js[0];
     var walkHtml=walk?'<div class="card walkc">'+ico('walk')+'<div><b>À pied : '+dur(walk.duration)+'</b><small>'+(best&&walk.duration<=best.duration+300?(walk.duration<=best.duration?'Plus rapide que les transports !':'Presque aussi rapide que les transports'):'Arrivée '+hhmm(walk.arrival_date_time))+'</small></div></div>':'';
-    $('tRes').innerHTML=avoidBar()+(load('wheel',false)?'<p class="hint wh">'+ico('lift')+'<span>Itinéraires sans escaliers (ascenseurs, accès de plain-pied)</span></p>':'')+js.map(function(j,ix){
+    $('tRes').innerHTML=avoidBar()+(load('wheel',false)&&feat('wheel')?'<p class="hint wh">'+ico('lift')+'<span>Itinéraires sans escaliers (ascenseurs, accès de plain-pied)</span></p>':'')+js.map(function(j,ix){
       var pts=(j.sections||[]).filter(function(x){return x.type==='public_transport'});
       var chain=(j.sections||[]).filter(function(x){return x.type==='public_transport'||(x.type==='street_network'&&x.duration>60)}).map(function(x){return x.type==='public_transport'?badge(x.display_informations||{}):'<span class="wk">'+ico('walk')+'</span>'}).join('<i class="ar">›</i>');
       var steps=(j.sections||[]).map(function(x,k){
@@ -1683,7 +1728,7 @@ function loadDeps(force){
     $('stopAlerts').innerHTML=al.map(function(x){var m=(x.messages||[])[0];return '<div class="alert">'+ico('alert')+'<div>'+esc(m?stripHtml(m.text):(x.cause||'Perturbation'))+'</div></div>'}).join('');
     if(d.__off){$('stopInfo').innerHTML='<span class="live off"></span>Hors connexion · horaires prévus du jour'}else if(d.__age){$('stopInfo').innerHTML='<span class="live off"></span>Hors ligne · horaires '+ageTxt(d.__age)}else stamp(siriRef(cur.id)&&siriOn()?cacheAge('p/stop-monitoring?MonitoringRef='+encodeURIComponent(siriRef(cur.id))):Math.min(cacheAge('p'+depPath(cur.id,curLine,curLine?12:30)),cacheAge('p'+depPath(cur.id,null,30))));renderChips();updStar();
     lastGs=gs;markLateLast();
-    if(!$('firstLast').innerHTML)loadFirstLast();
+    if(!$('firstLast').innerHTML&&feat('firstlast'))loadFirstLast();
   }).catch(function(e){if(me===cur){$('stopInfo').textContent='';$('depList').innerHTML=errBox(e)}});
 }
 function renderChips(){
@@ -2013,6 +2058,7 @@ $('lnMap').addEventListener('click',function(){var st=(curPlan&&curPlan.st||[]).
 var LIVE=null,PLIVE=null;
 /* rames sur le plan en liste : 1 requête pour le sens affiché (gardée 3 min), redessinée toutes les 5 s sans réseau */
 function planLive(r,i,me){
+  if(!feat('live'))return;
   clearInterval(PLIVE);var data=null,col=me.l.color?'#'+me.l.color:'#777';
   function draw(){
     var ol=document.querySelector('#lnPlan ol.pl');if(me!==curPlan||!ol||$('v-line').className){clearInterval(PLIVE);return}
