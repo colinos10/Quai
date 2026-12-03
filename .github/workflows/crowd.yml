@@ -1,0 +1,23 @@
+name: Affluence (open data IDFM)
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 4 3 * *"   # le 3 de chaque mois
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python tools/build_crowd.py
+      - name: Commit crowd.json
+        run: |
+          git config user.name "quai-bot"
+          git config user.email "quai-bot@users.noreply.github.com"
+          git add crowd.json
+          git diff --cached --quiet || git commit -m "Affluence : mise à jour depuis l'open data IDFM"
+          git push
