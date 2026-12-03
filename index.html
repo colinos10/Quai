@@ -1447,18 +1447,33 @@ function startEn(){
 $('lang').value=LANG;
 $('lang').addEventListener('change',function(){store('lang',$('lang').value);location.reload()});
 /* ---------- affluence habituelle : profils horaires des validations (open data IDFM, sans quota PRIM), gardés 30 jours ---------- */
-var CROWD_DS='https://data.iledefrance-mobilites.fr/api/explore/v2.1/catalog/datasets/validations-reseau-ferre-profils-horaires-par-jour-type-1er-semestre/records';
+/* jeux trimestriels d'IDFM : on prend le plus récent qui répond, et on lit ses colonnes une fois (gardé 30 jours) */
+var CROWD_API='https://data.iledefrance-mobilites.fr/api/explore/v2.1/catalog/datasets/';
+var CROWD_DS=['2eme','1er','4eme','3eme'].map(function(q){return 'validations-reseau-ferre-profils-horaires-par-jour-type-'+q+'-trimestre'});
 function dayCat(){var d=new Date().getDay();return d===0?'DIJFP':d===6?'SAHV':'JOHV'}
-function crowdFetch(num,cat){
-  /* le nom de la colonne « zone d'arrêt » change selon les années : on essaie, puis on retient celle qui marche */
-  var tries=[],known=load('crowdF',null);['ida','id_refa_lda','lda','id_zdc'].forEach(function(f){[num,'"'+num+'"'].forEach(function(v){tries.push(f+'='+v)})});
-  if(known)tries.unshift(known.replace('#',num));
-  /* une réponse vide est gardée aussi (station sans données) ; une panne réseau ne l'est pas */
+var CS_P=null;
+function crowdSchema(){
+  var sc=load('crowdS',null);if(sc&&Date.now()-sc.t<30*DAY)return Promise.resolve(sc);
+  if(CS_P)return CS_P;CS_P=crowdSchema0().then(function(o){CS_P=null;return o},function(e){CS_P=null;throw e});return CS_P;
+}
+function crowdSchema0(){
   var netErr=0;
-  function go(i){if(i>=tries.length)return netErr===tries.length?Promise.reject(new Error('Réseau indisponible.')):Promise.resolve([]);
-    var url=CROWD_DS+'?limit=100&where='+encodeURIComponent(tries[i]+' and cat_jour="'+cat+'"');
-    return vfetch(url).then(function(d){var r=d.results||[];if(!r.length)return go(i+1);store('crowdF',tries[i].replace(num,'#'));return r},function(){netErr++;return go(i+1)})}
+  function go(i){if(i>=CROWD_DS.length)return Promise.reject(new Error(netErr?'Données d\'affluence injoignables pour le moment.':'Pas de données d\'affluence disponibles.'));
+    return vfetch(CROWD_API+CROWD_DS[i]).then(function(d){
+      var fs=d.fields||((d.dataset||{}).fields)||[],by={};fs.forEach(function(f){by[f.name]=f.type});
+      var zf=['ida','id_refa_lda','lda','id_zdc','id_refa_zdc'].filter(function(n){return by[n]})[0]||Object.keys(by).filter(function(n){return /^id.*(lda|zdc|refa)|^ida/i.test(n)})[0];
+      var cf=Object.keys(by).filter(function(n){return /cat_?jour/i.test(n)})[0];
+      if(!zf||!cf)return go(i+1);
+      var o={ds:CROWD_DS[i],f:zf,q:!/int|double|decimal/.test(by[zf]),cat:cf,t:Date.now()};store('crowdS',o);return o;
+    },function(){netErr++;return go(i+1)})}
   return go(0);
+}
+function crowdFetch(num,cat){
+  return crowdSchema().then(function(sc){
+    var w=sc.f+'='+(sc.q?'"'+num+'"':num)+' and '+sc.cat+'="'+cat+'"';
+    return vfetch(CROWD_API+sc.ds+'/records?limit=100&where='+encodeURIComponent(w)).then(function(d){return d.results||[]},
+      function(e){store('crowdS',null);throw e});
+  });
 }
 function crowdProfile(stopId){
   var num=numId(stopId),cat=dayCat(),k='crowd/'+num+'/'+cat;
