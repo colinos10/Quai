@@ -90,3 +90,4 @@ Données : Île-de-France Mobilités (PRIM). Quai n'est pas une app officielle d
 - **Affluence habituelle** sur l'écran d'une station : heures chargées d'après les validations (open data IDFM, gardé 30 jours, sans quota PRIM).
 - **Notifications** pendant un suivi (🔊 ou « Suivre ce trajet ») : vibration et notification quand le train approche ou quand descendre, même écran éteint, sans serveur.
 - **Fonctionnalités** (Réglages) : chaque option s'active ou se désactive ; désactivée, elle est masquée et ne fait plus aucune requête.
+- L'affluence vient de **crowd.json**, recalculé le 3 de chaque mois par une tâche GitHub (.github/workflows/crowd.yml) depuis l'open data IDFM.
