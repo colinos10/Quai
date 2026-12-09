@@ -540,7 +540,7 @@ ol.pl{position:relative}
 .cpill.c1 b,.cpill.c1 svg{color:var(--ok)}.cpill.c2 b,.cpill.c2 svg{color:#d97706}.cpill.c3 b,.cpill.c3 svg{color:#dc2626}
 .fcrowd{padding:2px 0 12px}
 
-#tArr{height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 10px;font:inherit;font-weight:700}
+.topts{flex-wrap:wrap}#tArrW{display:flex;gap:8px;flex-basis:100%;order:3}#tArrW.hide{display:none}#tArrD{flex:1;min-width:0}#tArrD,#tArr{height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 10px;font:inherit;font-weight:700}
 .arrh{display:flex;align-items:center;gap:10px;background:color-mix(in srgb,var(--acc) 14%,var(--card));border-radius:16px;padding:12px 14px;margin:0 0 12px;font-size:15px}
 .arrh svg{width:20px;height:20px;color:var(--acc);flex:none}
 .bikec>svg{color:#16a34a}
@@ -641,7 +641,7 @@ ol.pl{position:relative}
     <button class="near" id="tMe"><svg><use href="#i-loc"/></svg>Partir de ma position</button>
     <div class="card hide" id="tSug"></div>
     <div class="topts2"><label class="wchk"><input type="checkbox" id="wheel"> <svg><use href="#i-lift"/></svg>Sans escaliers</label></div>
-    <div class="topts"><select id="tTime" aria-label="Heure de départ"><option value="0">Partir maintenant</option><option value="15">Dans 15 min</option><option value="30">Dans 30 min</option><option value="60">Dans 1 h</option><option value="120">Dans 2 h</option><option value="240">Dans 4 h</option><option value="arr">Arriver avant…</option></select><input type="time" id="tArr" class="hide" aria-label="Heure d'arrivée"><button class="btn sm" id="tGo">Chercher</button></div>
+    <div class="topts"><select id="tTime" aria-label="Heure de départ"><option value="0">Partir maintenant</option><option value="15">Dans 15 min</option><option value="30">Dans 30 min</option><option value="60">Dans 1 h</option><option value="120">Dans 2 h</option><option value="240">Dans 4 h</option><option value="arr">Arriver avant…</option></select><span id="tArrW" class="hide"><input type="date" id="tArrD" aria-label="Date d'arrivée"><input type="time" id="tArr" aria-label="Heure d'arrivée"></span><button class="btn sm" id="tGo">Chercher</button></div>
     <div id="tRes"></div>
     <div id="tSaved"></div>
   </section>
@@ -1419,12 +1419,19 @@ $('tMe').addEventListener('click',function(){
   trip.from={id:'me',name:'Ma position'};$('tFrom').value='Ma position';if(trip.to)findTrip();else $('tTo').focus();
 });
 $('tSwap').addEventListener('click',function(){var a=trip.from;trip.from=trip.to;trip.to=a;var v=$('tFrom').value;$('tFrom').value=$('tTo').value;$('tTo').value=v;if(trip.from&&trip.to)findTrip()});
-$('tTime').addEventListener('change',function(){var a=$('tTime').value==='arr';$('tArr').className=a?'':'hide';
+$('tTime').addEventListener('change',function(){var a=$('tTime').value==='arr';$('tArrW').className=a?'':'hide';if(a)$('tArrD').min=isoDay(new Date());
   if(a){if(!$('tArr').value)$('tArr').value=load('tArr','09:00');if(!(trip.from&&trip.to))$('tArr').focus()}
   if(trip.from&&trip.to)findTrip()});
 $('tArr').addEventListener('change',function(){store('tArr',$('tArr').value);if(trip.from&&trip.to)findTrip()});
+$('tArrD').addEventListener('change',function(){if(trip.from&&trip.to)findTrip()});
+function isoDay(d){var p=function(x){return ('0'+x).slice(-2)};return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())}
 /* heure d'arrivée voulue → aujourd'hui, ou demain si l'heure est passée */
-function arrDt(){var v=$('tArr').value||'09:00',d=new Date(),p=function(x){return ('0'+x).slice(-2)};d.setHours(+v.substr(0,2),+v.substr(3,2),0,0);if(d.getTime()<Date.now()+5*6e4)d.setDate(d.getDate()+1);
+/* date choisie, sinon aujourd'hui (ou demain si l'heure est passée) */
+function arrDate(){var v=$('tArr').value||'09:00',dv=$('tArrD').value,d;
+  if(dv){d=new Date(+dv.substr(0,4),+dv.substr(5,2)-1,+dv.substr(8,2),+v.substr(0,2),+v.substr(3,2))}
+  else{d=new Date();d.setHours(+v.substr(0,2),+v.substr(3,2),0,0);if(d.getTime()<Date.now()+5*6e4)d.setDate(d.getDate()+1)}
+  return d}
+function arrDt(){var d=arrDate(),p=function(x){return ('0'+x).slice(-2)};
   return ''+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'T'+p(d.getHours())+p(d.getMinutes())+'00'}
 function arrMode(){return $('tTime').value==='arr'}
 $('wheel').checked=!!load('wheel',false);$('wheel').addEventListener('change',function(){store('wheel',$('wheel').checked);if(trip.from&&trip.to)findTrip()});
@@ -1691,7 +1698,9 @@ function paintJourneys(js,age){
     var best=js[0];
     var bikeHtml=bike&&feat('bss')?'<div class="card walkc bikec">'+ico('bike')+'<div><b>En Vélib\' : '+dur(bike.duration)+'</b><small>'+(best&&bike.duration<best.duration?'Plus rapide que les transports !':'Arrivée '+hhmm(bike.arrival_date_time))+' · '+esc(bssTxt(bike))+'</small></div></div>':'';
     var walkHtml=walk?'<div class="card walkc">'+ico('walk')+'<div><b>À pied : '+dur(walk.duration)+'</b><small>'+(best&&walk.duration<=best.duration+300?(walk.duration<=best.duration?'Plus rapide que les transports !':'Presque aussi rapide que les transports'):'Arrivée '+hhmm(walk.arrival_date_time))+'</small></div></div>':'';
-    var arrHint=arrMode()&&best?'<div class="arrh">'+ico('clock')+'<span>Pour arriver avant <b>'+esc($('tArr').value)+'</b>, pars à <b>'+hhmm(best.departure_date_time)+'</b></span></div>':'';
+    var ad=arrDate(),t0=new Date();t0.setHours(0,0,0,0);var dn=Math.round((new Date(ad.getFullYear(),ad.getMonth(),ad.getDate())-t0)/DAY);
+    var dTxt=dn===0?'':dn===1?' demain':' le '+ad.toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'});
+    var arrHint=arrMode()&&best?'<div class="arrh">'+ico('clock')+'<span>Pour arriver'+esc(dTxt)+' avant <b>'+esc($('tArr').value)+'</b>, pars à <b>'+hhmm(best.departure_date_time)+'</b></span></div>':'';
     $('tRes').innerHTML=arrHint+'<div id="tMeteo"></div>'+avoidBar()+(load('wheel',false)&&feat('wheel')?'<p class="hint wh">'+ico('lift')+'<span>Itinéraires sans escaliers (ascenseurs, accès de plain-pied)</span></p>':'')+js.map(function(j,ix){
       var pts=(j.sections||[]).filter(function(x){return x.type==='public_transport'});
       var chain=(j.sections||[]).filter(function(x){return x.type==='public_transport'||(x.type==='street_network'&&x.duration>60)}).map(function(x){return x.type==='public_transport'?badge(x.display_informations||{}):'<span class="wk">'+ico('walk')+'</span>'}).join('<i class="ar">›</i>');
