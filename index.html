@@ -1577,7 +1577,7 @@ var FEATS=[
  ['wheel','Option sans escaliers','Case « Sans escaliers » dans Trajet','.topts2{display:none!important}'],
  ['walk','Comparaison à pied','Indique quand marcher est aussi rapide','.walkc:not(.bikec){display:none!important}'],
  ['bss','Vélib\' dans les trajets','Propose le Vélib\' quand c\'est rapide','.bikec{display:none!important}'],
- ['meteo','Météo du trajet','Pluie prévue pendant le trajet (Open-Meteo, sans quota PRIM)','#tMeteo{display:none!important}'],
+ ['meteo','Météo du trajet','Pluie prévue pendant le trajet, avec un rappel parapluie (Open-Meteo, sans quota PRIM)','#tMeteo{display:none!important}'],
  ['rame','Position dans la rame','Où monter pour la sortie ou la correspondance','.rame{display:none!important}'],
  ['follow','Suivre ce trajet','Vibration et annonces à chaque arrêt','.fw,.followBox{display:none!important}'],
  ['sharearr','Partager mon arrivée','Pendant le suivi d\'un trajet','#fShare{display:none!important}'],
@@ -1673,7 +1673,7 @@ function coordOf(pl){if(!pl)return null;var o=pl[pl.embedded_type]||{},c=o.coord
 /* météo (Open-Meteo : gratuit, sans clé, hors quota PRIM) : seulement si le trajet fait marcher ou pédaler, gardée 30 min */
 function walkMin(j){var w=0;(j.sections||[]).forEach(function(x){if(x.type==='street_network'||x.type==='transfer'&&x.transfer_type==='walking')w+=x.duration||0});return w/60}
 function tripMeteo(js,extra){
-  var box=$('tMeteo');if(!box||!feat('meteo'))return;var all=js.concat(extra.filter(Boolean)),need=all.some(function(j){return walkMin(j)>=8||isBss(j)});if(!need||!all[0])return;
+  var box=$('tMeteo');if(!box||!feat('meteo'))return;var all=js.concat(extra.filter(Boolean)),walky=all.some(function(j){return walkMin(j)>=8||isBss(j)});if(!all[0])return;
   var c=null;all.forEach(function(j){(j.sections||[]).forEach(function(x){c=c||coordOf(x.from)||coordOf(x.to)})});if(!c)return;
   var la=c.lat.toFixed(2),lo=c.lon.toFixed(2),url='https://api.open-meteo.com/v1/forecast?latitude='+la+'&longitude='+lo+'&hourly=precipitation_probability,precipitation&forecast_hours=12&timezone=Europe%2FParis';
   var d0=parseNav(all[0].departure_date_time).getTime(),d1=parseNav(all[0].arrival_date_time).getTime();
@@ -1681,7 +1681,7 @@ function tripMeteo(js,extra){
     if(!$('tMeteo'))return;var worst=null;
     m.t.forEach(function(t,i){var ts=new Date(t).getTime();if(ts+36e5<d0||ts>d1+36e5)return;if(!worst||m.p[i]>worst.p)worst={h:new Date(t).getHours(),p:m.p[i]||0,r:m.r[i]||0}});
     if(!worst)return;
-    $('tMeteo').innerHTML=worst.p>=40?'<p class="meteo rain">'+ico('rain')+'<span><b>Pluie probable vers '+worst.h+' h</b> ('+worst.p+' %) · prends plutôt les transports</span></p>':'<p class="meteo">'+ico('sun')+'<span>Pas de pluie prévue pendant ton trajet</span></p>';
+    $('tMeteo').innerHTML=worst.p>=40?'<p class="meteo rain">'+ico('rain')+'<span><b>Pluie probable vers '+worst.h+' h</b> ('+worst.p+' %) · pense au parapluie ☂'+(walky?', ou privilégie les transports':'')+'</span></p>':'<p class="meteo">'+ico('sun')+'<span>Pas de pluie prévue pendant ton trajet</span></p>';
   }).catch(function(){});
 }
 function paintJourneys(js,age){
