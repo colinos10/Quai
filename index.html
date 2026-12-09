@@ -539,6 +539,16 @@ ol.pl{position:relative}
 .cpill svg{width:15px;height:15px;flex:none}.cpill b{font-weight:800}
 .cpill.c1 b,.cpill.c1 svg{color:var(--ok)}.cpill.c2 b,.cpill.c2 svg{color:#d97706}.cpill.c3 b,.cpill.c3 svg{color:#dc2626}
 .fcrowd{padding:2px 0 12px}
+
+#tArr{height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 10px;font:inherit;font-weight:700}
+.arrh{display:flex;align-items:center;gap:10px;background:color-mix(in srgb,var(--acc) 14%,var(--card));border-radius:16px;padding:12px 14px;margin:0 0 12px;font-size:15px}
+.arrh svg{width:20px;height:20px;color:var(--acc);flex:none}
+.bikec>svg{color:#16a34a}
+.meteo{display:flex;align-items:center;gap:8px;margin:4px 4px 12px;color:var(--mut);font-size:14px}.meteo svg{width:20px;height:20px;flex:none;color:#eab308}
+.meteo.rain svg{color:#3b82f6}.meteo.rain{color:var(--ink)}
+.works.strike>svg{color:#dc2626}.works.strike>div>b{color:#dc2626}
+.works.lifts>svg{color:#0ea5e9}.works.sugg>svg{color:#eab308}.works.sugg p{margin:2px 0 0;color:var(--mut)}
+.works .bisrow{display:flex;gap:16px;margin-top:6px}.works .bisrow button{border:0;background:none;color:var(--acc);font-weight:800;padding:6px 0;font-size:14px}
 </style>
 </head>
 <body>
@@ -571,6 +581,8 @@ ol.pl{position:relative}
   <symbol id="i-grip" viewBox="0 0 24 24"><g fill="currentColor"><circle cx="9" cy="6" r="1.7"/><circle cx="15" cy="6" r="1.7"/><circle cx="9" cy="12" r="1.7"/><circle cx="15" cy="12" r="1.7"/><circle cx="9" cy="18" r="1.7"/><circle cx="15" cy="18" r="1.7"/></g></symbol>
   <symbol id="i-eye" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></g></symbol>
   <symbol id="i-eye-off" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18M10.6 5.1A10.6 10.6 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6A16.6 16.6 0 0 0 2 12s3.6 7 10 7a9.8 9.8 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2"/></g></symbol>
+  <symbol id="i-rain" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 15a4.5 4.5 0 1 1 1.2-8.8A5.5 5.5 0 0 1 18.5 9 3.5 3.5 0 0 1 17 15z"/><path d="M8 18l-1 2M12 18l-1 2M16 18l-1 2"/></g></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></g></symbol>
   <symbol id="i-bike" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="16" r="3.5"/><circle cx="18.5" cy="16" r="3.5"/><path d="M5.5 16 9 9h6l3.5 7M9 9 12 16h1.5M14 6h2.5l-1.5 3"/></g></symbol>
   <symbol id="i-tool" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 6.5a4 4 0 0 0 5 5l-8.5 8.5a2.1 2.1 0 0 1-3-3z"/><path d="M14.5 6.5 17 4l3 3-2.5 2.5"/></g></symbol>
   <symbol id="i-home" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/></g></symbol>
@@ -590,7 +602,7 @@ ol.pl{position:relative}
   <section id="v-fav">
     <div class="followBox"></div>
     <div id="favBanner"></div>
-    <div id="favTrips"></div><div id="favWorks"></div>
+    <div id="favTrips"></div><div id="favSuggest"></div><div id="favWorks"></div><div id="favLifts"></div>
     <div class="favbar hide" id="favBar"><span class="mut" id="favCount"></span><button id="favRef" class="hide" aria-label="Actualiser les favoris" title="Actualiser">↻</button><button id="orderBtn">Ordre</button><button id="editBtn">Modifier</button></div>
     <div id="favList"></div>
     <div class="empty" id="favEmpty">
@@ -629,7 +641,7 @@ ol.pl{position:relative}
     <button class="near" id="tMe"><svg><use href="#i-loc"/></svg>Partir de ma position</button>
     <div class="card hide" id="tSug"></div>
     <div class="topts2"><label class="wchk"><input type="checkbox" id="wheel"> <svg><use href="#i-lift"/></svg>Sans escaliers</label></div>
-    <div class="topts"><select id="tTime" aria-label="Heure de départ"><option value="0">Partir maintenant</option><option value="15">Dans 15 min</option><option value="30">Dans 30 min</option><option value="60">Dans 1 h</option><option value="120">Dans 2 h</option><option value="240">Dans 4 h</option></select><button class="btn sm" id="tGo">Chercher</button></div>
+    <div class="topts"><select id="tTime" aria-label="Heure de départ"><option value="0">Partir maintenant</option><option value="15">Dans 15 min</option><option value="30">Dans 30 min</option><option value="60">Dans 1 h</option><option value="120">Dans 2 h</option><option value="240">Dans 4 h</option><option value="arr">Arriver avant…</option></select><input type="time" id="tArr" class="hide" aria-label="Heure d'arrivée"><button class="btn sm" id="tGo">Chercher</button></div>
     <div id="tRes"></div>
     <div id="tSaved"></div>
   </section>
@@ -1050,7 +1062,7 @@ function renderFavs(){
   $('favCount').textContent=nVis+' favori'+(nVis>1?'s':'')+(nHid?' · '+nHid+' masqué'+(nHid>1?'s':''):'');
   if(ordering){$('favBanner').innerHTML='';$('favCount').textContent='Glisse pour l\'ordre · 👁 pour masquer';return renderOrder()}
   if(editing){$('favBanner').innerHTML='';return renderEdit()}
-  favAlerts={};paintBanner();upcomingWorks();
+  favAlerts={};paintBanner();upcomingWorks();favLifts();paintSuggest();
   var order=favOrder(),dp=autoTop()?dayPart():'';
   $('favList').innerHTML=order.map(function(i){var f=favs[i];
     var b=f.line?badge(f.line):(f.src==='c'?'<span class="l">'+esc(f.code)+'</span>':'');
@@ -1124,16 +1136,58 @@ function upcomingWorks(){
       (d.traffic_reports||[]).forEach(function(tr){(tr.lines||[]).forEach(function(ln){if(!ids[ln.id])return;found[ln.id]=modes[mi];
         (ln.links||[]).forEach(function(k){var x=dis[k.id];if(!x||x.status!=='future'||seen[x.id])return;
           var p=(x.application_periods||[])[0];if(!p)return;var b=parseNav(p.begin).getTime();if(b-Date.now()>8*DAY)return;
-          var sv=EFFECT[(x.severity||{}).effect]||[1];if(sv[0]<2)return;seen[x.id]=1;
+          var all=(x.messages||[]).map(function(m){return stripHtml(m.text||'')}).join(' ')+' '+((x.cause||'')+'');
+          /* grève : signalée dès qu'elle est annoncée pour aujourd'hui ou demain, quelle que soit sa gravité */
+          var strike=feat('strike')&&/mouvement social|gr[eè]ve|préavis/i.test(all)&&b-Date.now()<2*DAY;
+          var sv=EFFECT[(x.severity||{}).effect]||[1];if(sv[0]<2&&!strike)return;seen[x.id]=1;
           var t=msgOf(x,'title')||((x.messages||[])[0]?stripHtml(x.messages[0].text):'Travaux');if(t.length>110)t=t.substr(0,107)+'…';
-          out.push({l:ids[ln.id],t:t,b:b,when:periodTxt(x)})})})})});
+          out.push({l:ids[ln.id],t:t,b:b,when:periodTxt(x),strike:strike})})})})});
     /* apprend le mode de chaque ligne favorite pour ne charger que celui-là la prochaine fois */
     var ms=[];for(var k in ids){var m=found[k];if(m&&ms.indexOf(m)<0)ms.push(m)}if(ms.length&&ms.join()!==modes.join())store('worksModes',ms);
-    out.sort(function(a,b){return a.b-b.b});
-    $('favWorks').innerHTML=out.length?'<div class="works">'+ico('tool')+'<div><b>À venir sur tes lignes</b>'+out.slice(0,2).map(function(w){return '<p>'+badge(w.l)+' <span>'+esc(w.t)+'</span><small>'+esc(w.when)+'</small></p>'}).join('')+(out.length>2?'<button id="worksMore">+ '+(out.length-2)+' autre'+(out.length>3?'s':'')+' · voir le trafic</button>':'')+'</div></div>':'';
+    out.sort(function(a,b){return (b.strike?1:0)-(a.strike?1:0)||a.b-b.b});
+    var st=out.filter(function(w){return w.strike});
+    var dayW=function(b){var d=new Date(b),t=new Date();t.setHours(0,0,0,0);var n=Math.round((new Date(d.getFullYear(),d.getMonth(),d.getDate())-t)/DAY);return n<=0?'aujourd\'hui':n===1?'demain':'bientôt'};
+    $('favWorks').innerHTML=out.length?'<div class="works'+(st.length?' strike':'')+'">'+ico(st.length?'alert':'tool')+'<div><b>'+(st.length?'Mouvement social '+dayW(st[0].b)+' sur '+(st.length>1?'tes lignes':'ta ligne'):'À venir sur tes lignes')+'</b>'+out.slice(0,2).map(function(w){return '<p>'+badge(w.l)+' <span>'+esc(w.t)+'</span><small>'+esc(w.when)+'</small></p>'}).join('')+(out.length>2?'<button id="worksMore">+ '+(out.length-2)+' autre'+(out.length>3?'s':'')+' · voir le trafic</button>':'')+'</div></div>':'';
   });
 }
 document.addEventListener('click',function(e){if(e.target.closest('#worksMore'))show('traffic')});
+/* ascenseurs en panne dans mes stations favorites : 1 requête par station et par jour au plus (0 en mode éco) */
+/* suggestions : stations ouvertes souvent à la même heure (3 jours différents en 3 semaines), tout reste sur le téléphone */
+function logVisit(s){
+  if(!feat('suggest')||!s||!s.id)return;var u=load('usage',{}),d=new Date(),p=function(x){return ('0'+x).slice(-2)};
+  var k=s.id,e=u[k]||{s:{src:s.src,id:s.id,name:s.name,type:s.type,code:s.code,slug:s.slug},v:[]};
+  e.v.push(''+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+p(d.getHours()));if(e.v.length>30)e.v=e.v.slice(-30);u[k]=e;
+  var ks=Object.keys(u);if(ks.length>40){ks.sort(function(a,b){return (u[a].v.slice(-1)[0]||'')<(u[b].v.slice(-1)[0]||'')?-1:1});delete u[ks[0]]}
+  store('usage',u);
+}
+function suggestion(){
+  var u=load('usage',{}),no=load('noSuggest',{}),fav={},best=null,lim=new Date(Date.now()-21*DAY),p=function(x){return ('0'+x).slice(-2)};
+  var limS=''+lim.getFullYear()+p(lim.getMonth()+1)+p(lim.getDate());favs.forEach(function(f){fav[f.id]=1});
+  Object.keys(u).forEach(function(k){if(fav[k]||no[k])return;var byH={};
+    u[k].v.forEach(function(v){if(v.substr(0,8)<limS)return;var h=+v.substr(8,2);[h-1,h,h+1].forEach(function(x){x=(x+24)%24;(byH[x]=byH[x]||{})[v.substr(0,8)]=1})});
+    for(var h in byH){var n=Object.keys(byH[h]).length;if(n>=3&&(!best||n>best.n))best={k:k,h:+h,n:n,s:u[k].s}}});
+  return best;
+}
+function paintSuggest(){
+  var box=$('favSuggest'),x=feat('suggest')?suggestion():null;if(!x){box.innerHTML='';return}
+  box.innerHTML='<div class="works sugg">'+ico('star')+'<div><b>Tu regardes souvent '+esc(stationName(x.s))+' vers '+x.h+' h</b><p>L\'ajouter à tes favoris ?</p><div class="bisrow"><button id="sgYes">Choisir la ligne</button><button id="sgNo">Non merci</button></div></div></div>';
+  $('sgYes').onclick=function(){openStop(x.s);toast('Choisis ta ligne et ton sens, puis touche l\'étoile')};
+  $('sgNo').onclick=function(){var no=load('noSuggest',{});no[x.k]=1;store('noSuggest',no);paintSuggest()};
+}
+function eqPath(id){return '/stop_areas/'+clean(id)+'/equipment_reports?count=50&depth=1&disable_geojson=true'}
+function slimEq(d){var list=[];(d.equipment_reports||[]).forEach(function(r){(r.stop_area_equipments||[]).forEach(function(sa){(sa.equipment_details||[]).forEach(function(q){var a=q.current_availability||{};
+  list.push({id:q.id,name:q.name,type:q.embedded_type,status:a.status,cause:(a.cause||{}).label,effect:(a.effect||{}).label,end:((a.periods||[])[0]||{}).end})})})});return{list:list}}
+function favLifts(){
+  var box=$('favLifts');if(!feat('lifts')||cfg.src!=='p'){box.innerHTML='';return}
+  var seen={},st=[];favs.forEach(function(f){if(f.hidden||f.src!=='p'||seen[f.id])return;seen[f.id]=1;st.push(f)});st=st.slice(0,6);if(!st.length){box.innerHTML='';return}
+  Promise.all(st.map(function(f){var path=eqPath(f.id),e=cacheEntry('p'+path);
+    if(e&&Date.now()-e.t<DAY)return Promise.resolve({f:f,d:e.v});
+    if(ecoOn())return Promise.resolve({f:f,d:e?e.v:{list:[]}});
+    return cached(api,path,6e5,true,false,slimEq).then(function(d){return{f:f,d:d}},function(){return{f:f,d:{list:[]}}})})).then(function(rs){
+    var out=[];rs.forEach(function(r){var s2={};(r.d.list||[]).forEach(function(q){if(q.type==='elevator'&&q.status==='unavailable'&&!s2[q.id]){s2[q.id]=1;out.push({f:r.f,q:q})}})});
+    box.innerHTML=out.length?'<div class="works lifts">'+ico('lift')+'<div><b>Ascenseur'+(out.length>1?'s':'')+' en panne dans tes stations</b>'+out.slice(0,3).map(function(o){return '<p><span><b>'+esc(stationName(o.f))+'</b> · '+esc(o.q.name||'Ascenseur')+'</span>'+(o.q.end&&o.q.end.substr(0,4)<'2090'?'<small>Retour prévu '+esc(fmtDt(o.q.end))+'</small>':'')+'</p>'}).join('')+(out.length>3?'<small>+ '+(out.length-3)+' autre'+(out.length>4?'s':'')+'</small>':'')+'</div></div>':'';
+  });
+}
 function paintBanner(){
   var list=[];for(var k in favAlerts)if(favAlerts[k])list.push(favAlerts[k]);
   if(!list.length){$('favBanner').innerHTML='';return}
@@ -1365,7 +1419,14 @@ $('tMe').addEventListener('click',function(){
   trip.from={id:'me',name:'Ma position'};$('tFrom').value='Ma position';if(trip.to)findTrip();else $('tTo').focus();
 });
 $('tSwap').addEventListener('click',function(){var a=trip.from;trip.from=trip.to;trip.to=a;var v=$('tFrom').value;$('tFrom').value=$('tTo').value;$('tTo').value=v;if(trip.from&&trip.to)findTrip()});
-$('tTime').addEventListener('change',function(){if(trip.from&&trip.to)findTrip()});
+$('tTime').addEventListener('change',function(){var a=$('tTime').value==='arr';$('tArr').className=a?'':'hide';
+  if(a){if(!$('tArr').value)$('tArr').value=load('tArr','09:00');if(!(trip.from&&trip.to))$('tArr').focus()}
+  if(trip.from&&trip.to)findTrip()});
+$('tArr').addEventListener('change',function(){store('tArr',$('tArr').value);if(trip.from&&trip.to)findTrip()});
+/* heure d'arrivée voulue → aujourd'hui, ou demain si l'heure est passée */
+function arrDt(){var v=$('tArr').value||'09:00',d=new Date(),p=function(x){return ('0'+x).slice(-2)};d.setHours(+v.substr(0,2),+v.substr(3,2),0,0);if(d.getTime()<Date.now()+5*6e4)d.setDate(d.getDate()+1);
+  return ''+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'T'+p(d.getHours())+p(d.getMinutes())+'00'}
+function arrMode(){return $('tTime').value==='arr'}
 $('wheel').checked=!!load('wheel',false);$('wheel').addEventListener('change',function(){store('wheel',$('wheel').checked);if(trip.from&&trip.to)findTrip()});
 $('tGo').addEventListener('click',function(){curVia=null;avoid=[];var i=savedIdx(trip.from||{},trip.to||{},null);if(trip.from&&trip.to&&i>=0)curVia=savedTrips[i].via;findTrip()});
 function navNow(off){var d=new Date(Date.now()+(+off||0)*6e4);var p=function(v){return ('0'+v).slice(-2)};return ''+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'T'+p(d.getHours())+p(d.getMinutes())+'00'}
@@ -1490,6 +1551,9 @@ var FEATS=[
  ['g','Favoris'],
  ['live','Trains en direct','Rames sur le plan des lignes, carte en direct et « Mes lignes en direct »','#lnLive,#myLive{display:none!important}'],
  ['works','Travaux à venir','Les travaux des 8 prochains jours sur tes lignes, dans Favoris','#favWorks{display:none!important}'],
+ ['strike','Grève signalée la veille','Bandeau « Mouvement social demain » sur tes lignes',''],
+ ['lifts','Ascenseurs en panne','Alerte quand un ascenseur de tes stations favorites est hors service (1 requête par station et par jour)','#favLifts{display:none!important}'],
+ ['suggest','Suggestions de favoris','Propose les stations que tu regardes souvent à la même heure (calculé sur le téléphone)','#favSuggest{display:none!important}'],
  ['lastm','Dernier métro','Le soir : « Dernier … dans X min » et dernier passage en retard','.night-row,.alert.night,.late{display:none!important}'],
  ['night','Service terminé et bus de nuit','Heure du premier passage et bouton « Rentrer en bus de nuit »','.nightgo{display:none!important}'],
  ['trips','Raccourcis de trajets','Tes trajets enregistrés en haut des Favoris','#favTrips .ftr:not(#myLive){display:none!important}'],
@@ -1504,7 +1568,9 @@ var FEATS=[
  ['spk','Bouton 🔊','Annonce vocale d\'un départ','.spk{display:none!important}'],
  ['g','Trajets'],
  ['wheel','Option sans escaliers','Case « Sans escaliers » dans Trajet','.topts2{display:none!important}'],
- ['walk','Comparaison à pied','Indique quand marcher est aussi rapide','.walkc{display:none!important}'],
+ ['walk','Comparaison à pied','Indique quand marcher est aussi rapide','.walkc:not(.bikec){display:none!important}'],
+ ['bss','Vélib\' dans les trajets','Propose le Vélib\' quand c\'est rapide','.bikec{display:none!important}'],
+ ['meteo','Météo du trajet','Pluie prévue pendant le trajet (Open-Meteo, sans quota PRIM)','#tMeteo{display:none!important}'],
  ['rame','Position dans la rame','Où monter pour la sortie ou la correspondance','.rame{display:none!important}'],
  ['follow','Suivre ce trajet','Vibration et annonces à chaque arrêt','.fw,.followBox{display:none!important}'],
  ['sharearr','Partager mon arrivée','Pendant le suivi d\'un trajet','#fShare{display:none!important}'],
@@ -1545,19 +1611,20 @@ var lastAge=0;
 function findTrip(forceT){
   if(!trip.from||!trip.to){$('tRes').innerHTML=errBox({message:'Choisis un départ et une arrivée dans la liste.'});return}
   $('tSug').className='card hide';$('tRes').innerHTML='<div class="empty">Recherche du trajet…</div>';
-  var dt=navNow($('tTime').value),fromP=trip.from.id==='me'?locate().then(function(p){return p.lon+';'+p.lat}):Promise.resolve(trip.from.id);
+  var dt=arrMode()?arrDt():navNow($('tTime').value),fromP=trip.from.id==='me'?locate().then(function(p){return p.lon+';'+p.lat}):Promise.resolve(trip.from.id);
   fromP.then(function(fromId){
     addRecent();renderSaved();
     /* arrondi à la minute : deux recherches identiques coûtent une seule requête pendant 1 min */
-    var path='/journeys?from='+encodeURIComponent(fromId)+'&to='+encodeURIComponent(trip.to.id)+'&datetime='+dt+'&count=3&data_freshness=realtime&depth=0&disable_geojson=true&max_walking_direct_path_duration=2700'+(load('wheel',false)&&feat('wheel')?'&wheelchair=true':'')+avoid.map(function(a){return '&forbidden_uris[]='+encodeURIComponent(a.id)}).join('');
+    var path='/journeys?from='+encodeURIComponent(fromId)+'&to='+encodeURIComponent(trip.to.id)+'&datetime='+dt+(arrMode()?'&datetime_represents=arrival':'')+'&count=3&data_freshness=realtime&depth=0&disable_geojson=true&max_walking_direct_path_duration=2700'+(feat('bss')&&!load('noBss',false)?'&direct_path_mode[]=walking&direct_path_mode[]=bss':'')+(load('wheel',false)&&feat('wheel')?'&wheelchair=true':'')+avoid.map(function(a){return '&forbidden_uris[]='+encodeURIComponent(a.id)}).join('');
     return cached(api,path,6e4,true,forceT===true);
   }).then(function(d){
     var js=(d.journeys||[]);
     if(!js.length){$('tRes').innerHTML=errBox({message:d.error&&d.error.message?d.error.message:'Aucun trajet trouvé.'});return}
     /* ton itinéraire habituel en premier */
+    if(arrMode())js=js.slice().sort(function(a,b){var pa=(a.sections||[]).some(function(x){return x.type==='public_transport'}),pb=(b.sections||[]).some(function(x){return x.type==='public_transport'});return (pb-pa)||(b.departure_date_time>a.departure_date_time?1:-1)});
     if(curVia){var vk=viaKey(curVia);js=js.slice().sort(function(a,b){return (viaKey(viaOf(b))===vk?1:0)-(viaKey(viaOf(a))===vk?1:0)})}
     lastJs=js;lastWalk=null;lastAge=d.__age;paintJourneys(js,d.__age);
-  }).catch(function(e){$('tRes').innerHTML=errBox(e)});
+  }).catch(function(e){if(feat('bss')&&!load('noBss',false)&&/400|direct_path/.test(e.message||'')){store('noBss',true);findTrip(forceT);return}$('tRes').innerHTML=errBox(e)});
 }
 /* ---------- position dans le train (données RATP « Positionnement dans la rame », chargées une fois, à la demande) ---------- */
 var RAME=null,rameP=null;
@@ -1591,18 +1658,41 @@ function rameHtml(j,k,di){
 }
 
 function avoidBar(){return avoid.length?'<div class="avbar">'+avoid.map(function(a,i){return '<button class="avx" data-i="'+i+'">Sans '+badge(a)+' ✕</button>'}).join('')+'</div>':''}
-var lastWalk=null;
+var lastWalk=null,lastBike=null;
+function isBss(j){return (j.tags||[]).indexOf('bss')>=0||(j.sections||[]).some(function(x){return x.type==='bss_rent'||x.type==='bss_put_back'})}
+function bssTxt(j){var w=0,b=0;(j.sections||[]).forEach(function(x){if(x.type==='street_network'){if(x.mode==='bike')b+=x.duration;else w+=x.duration}});return Math.round(b/60)+' min à vélo'+(w>60?' + '+Math.round(w/60)+' min à pied':'')}
+/* coordonnées d'un lieu Navitia */
+function coordOf(pl){if(!pl)return null;var o=pl[pl.embedded_type]||{},c=o.coord||(o.stop_area||{}).coord||pl.coord;return c&&c.lat?{lat:+c.lat,lon:+c.lon}:null}
+/* météo (Open-Meteo : gratuit, sans clé, hors quota PRIM) : seulement si le trajet fait marcher ou pédaler, gardée 30 min */
+function walkMin(j){var w=0;(j.sections||[]).forEach(function(x){if(x.type==='street_network'||x.type==='transfer'&&x.transfer_type==='walking')w+=x.duration||0});return w/60}
+function tripMeteo(js,extra){
+  var box=$('tMeteo');if(!box||!feat('meteo'))return;var all=js.concat(extra.filter(Boolean)),need=all.some(function(j){return walkMin(j)>=8||isBss(j)});if(!need||!all[0])return;
+  var c=null;all.forEach(function(j){(j.sections||[]).forEach(function(x){c=c||coordOf(x.from)||coordOf(x.to)})});if(!c)return;
+  var la=c.lat.toFixed(2),lo=c.lon.toFixed(2),url='https://api.open-meteo.com/v1/forecast?latitude='+la+'&longitude='+lo+'&hourly=precipitation_probability,precipitation&forecast_hours=12&timezone=Europe%2FParis';
+  var d0=parseNav(all[0].departure_date_time).getTime(),d1=parseNav(all[0].arrival_date_time).getTime();
+  cached(vfetch,url,30*6e4,true,false,function(d){var h=d.hourly||{};return{t:h.time||[],p:h.precipitation_probability||[],r:h.precipitation||[]}}).then(function(m){
+    if(!$('tMeteo'))return;var worst=null;
+    m.t.forEach(function(t,i){var ts=new Date(t).getTime();if(ts+36e5<d0||ts>d1+36e5)return;if(!worst||m.p[i]>worst.p)worst={h:new Date(t).getHours(),p:m.p[i]||0,r:m.r[i]||0}});
+    if(!worst)return;
+    $('tMeteo').innerHTML=worst.p>=40?'<p class="meteo rain">'+ico('rain')+'<span><b>Pluie probable vers '+worst.h+' h</b> ('+worst.p+' %) · prends plutôt les transports</span></p>':'<p class="meteo">'+ico('sun')+'<span>Pas de pluie prévue pendant ton trajet</span></p>';
+  }).catch(function(){});
+}
 function paintJourneys(js,age){
     if(!RAME)loadRame().then(function(d){if(d&&lastJs===js)paintJourneys(js,age)});
     var vk=curVia?viaKey(curVia):null;
     /* trajet 100 % à pied : affiché à part, comme comparaison */
-    var walk=null,orig=js;js=js.filter(function(j){var pt=(j.sections||[]).some(function(x){return x.type==='public_transport'});if(!pt&&!walk){walk=j;return false}return pt});
+    var walk=null,bike=null,orig=js;js=js.filter(function(j){var pt=(j.sections||[]).some(function(x){return x.type==='public_transport'});if(pt)return true;
+      if(isBss(j)){if(!bike)bike=j;return false}if(!walk){walk=j;return false}return false});
+    if(bike)lastBike=bike;else if(orig===lastJs)bike=lastBike;
     if(!js.length&&walk){js=[walk];walk=null}
     if(walk)lastWalk=walk;else if(orig===lastJs)walk=lastWalk;
+    setTimeout(function(){tripMeteo(js,[walk,bike])},0);
     lastJs=js; /* les boutons des cartes utilisent ces index */
     var best=js[0];
+    var bikeHtml=bike&&feat('bss')?'<div class="card walkc bikec">'+ico('bike')+'<div><b>En Vélib\' : '+dur(bike.duration)+'</b><small>'+(best&&bike.duration<best.duration?'Plus rapide que les transports !':'Arrivée '+hhmm(bike.arrival_date_time))+' · '+esc(bssTxt(bike))+'</small></div></div>':'';
     var walkHtml=walk?'<div class="card walkc">'+ico('walk')+'<div><b>À pied : '+dur(walk.duration)+'</b><small>'+(best&&walk.duration<=best.duration+300?(walk.duration<=best.duration?'Plus rapide que les transports !':'Presque aussi rapide que les transports'):'Arrivée '+hhmm(walk.arrival_date_time))+'</small></div></div>':'';
-    $('tRes').innerHTML=avoidBar()+(load('wheel',false)&&feat('wheel')?'<p class="hint wh">'+ico('lift')+'<span>Itinéraires sans escaliers (ascenseurs, accès de plain-pied)</span></p>':'')+js.map(function(j,ix){
+    var arrHint=arrMode()&&best?'<div class="arrh">'+ico('clock')+'<span>Pour arriver avant <b>'+esc($('tArr').value)+'</b>, pars à <b>'+hhmm(best.departure_date_time)+'</b></span></div>':'';
+    $('tRes').innerHTML=arrHint+'<div id="tMeteo"></div>'+avoidBar()+(load('wheel',false)&&feat('wheel')?'<p class="hint wh">'+ico('lift')+'<span>Itinéraires sans escaliers (ascenseurs, accès de plain-pied)</span></p>':'')+js.map(function(j,ix){
       var pts=(j.sections||[]).filter(function(x){return x.type==='public_transport'});
       var chain=(j.sections||[]).filter(function(x){return x.type==='public_transport'||(x.type==='street_network'&&x.duration>60)}).map(function(x){return x.type==='public_transport'?badge(x.display_informations||{}):'<span class="wk">'+ico('walk')+'</span>'}).join('<i class="ar">›</i>');
       var steps=(j.sections||[]).map(function(x,k){
@@ -1615,7 +1705,7 @@ function paintJourneys(js,age){
       var isSaved=savedIdx(trip.from,trip.to,viaOf(j))>=0,usual=vk&&viaKey(viaOf(j))===vk;
       return '<details class="card jr'+(usual?' usual':'')+'"'+(ix?'':' open')+'><summary>'+(usual?'<span class="ut">'+ico('star')+'Ton trajet habituel</span>':'')+'<div class="jt"><span class="big">'+hhmm(j.departure_date_time)+' → '+hhmm(j.arrival_date_time)+'</span><span class="dd">'+dur(j.duration)+'</span></div><div class="jc">'+chain+'</div><small class="mut">'+(pts.length<2?'Direct':(pts.length-1)+' correspondance'+(pts.length>2?'s':''))+(j.durations&&j.durations.walking?' · '+dur(j.durations.walking)+' à pied':'')+'</small></summary><div class="steps">'+steps+
         '<div class="svr"><button class="sv'+(isSaved?' on':'')+'" data-j="'+ix+'">'+ico(isSaved?'star':'star-o')+(isSaved?'Enregistré':'Enregistrer')+'</button><button class="sh" data-j="'+ix+'">'+ico('share')+'Partager</button></div><div class="svr"><button class="fw" data-j="'+ix+'">'+ico('route')+'Suivre ce trajet</button><button class="sh mapj" data-j="'+ix+'">'+ico('map')+'Carte</button></div></div></details>';
-    }).join('')+walkHtml+(age?'<p class="note">Hors ligne · résultat '+ageTxt(age)+'</p>':'');
+    }).join('')+walkHtml+bikeHtml+(age?'<p class="note">Hors ligne · résultat '+ageTxt(age)+'</p>':'');
 }
 
 /* ---------- « Je suis dans le train » : horaires du trajet, vibration 1 min avant de descendre (0 requête) ---------- */
@@ -1704,6 +1794,7 @@ $('cList').addEventListener('click',function(e){
 
 /* ---------- station ---------- */
 function openStop(s){
+  logVisit(s);
   cur=s;curLine=s.line||null;curLines={};lineOrder=[];curDirs=s.line?fDirs(s).slice():[];dirOrder=[];dirNames={};var nn=fDirNames(s);curDirs.forEach(function(k,ix){dirNames[k]=nn[ix]||k});
   if(curLine){curLines[curLine.id]=curLine;lineOrder.push(curLine.id)}
   show('stop');$('title').textContent=stationName(s);
@@ -2215,11 +2306,7 @@ $('ttBtn').addEventListener('click',function(){
 $('eqBtn').addEventListener('click',function(){
   if($('eqBox').innerHTML){$('eqBox').innerHTML='';return}
   var me=cur;$('eqBox').innerHTML='<p class="mut" style="margin:8px 4px">Chargement…</p>';
-  cached(api,'/stop_areas/'+clean(cur.id)+'/equipment_reports?count=50&depth=1&disable_geojson=true',6e5,true,false,function(d){
-    var list=[];(d.equipment_reports||[]).forEach(function(r){(r.stop_area_equipments||[]).forEach(function(sa){(sa.equipment_details||[]).forEach(function(q){var a=q.current_availability||{};
-      list.push({id:q.id,name:q.name,type:q.embedded_type,status:a.status,cause:(a.cause||{}).label,effect:(a.effect||{}).label,end:((a.periods||[])[0]||{}).end})})})});
-    return{list:list};
-  }).then(function(d){
+  cached(api,eqPath(cur.id),6e5,true,false,slimEq).then(function(d){
     if(me!==cur)return;var seen={},L=d.list.filter(function(q){if(seen[q.id])return false;seen[q.id]=1;return true});
     if(!L.length){$('eqBox').innerHTML='<div class="card eq"><p class="mut">Pas d\'information sur les équipements de cette station.</p></div>';return}
     var down=L.filter(function(q){return q.status==='unavailable'}),lifts=L.filter(function(q){return q.type==='elevator'}).length;

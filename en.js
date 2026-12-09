@@ -3,6 +3,7 @@ window.QUAI_EN={
 /* expressions avec des nombres ou des noms : appliquées en premier */
 rx:[
  [/\bDépart dans (\d+) min/g,'Leaving in $1 min'],[/^Dans (\d+) min$/g,'In $1 min'],
+ [/Pour arriver avant (\d\d:\d\d), pars à (\d\d:\d\d)/g,'To arrive by $1, leave at $2'],[/Tu regardes souvent (.+) vers (\d+) h/g,'You often check $1 around $2:00'],[/Pluie probable vers (\d+) h \((\d+) %\) · prends plutôt les transports/g,'Rain likely around $1:00 ($2%) · better take transit'],[/Mouvement social aujourd'hui sur (ta ligne|tes lignes)/g,function(m,x){return 'Strike today on your line'+(x==='tes lignes'?'s':'')}],[/Mouvement social demain sur (ta ligne|tes lignes)/g,function(m,x){return 'Strike tomorrow on your line'+(x==='tes lignes'?'s':'')}],[/Ascenseurs? en panne dans tes stations/g,'Lifts out of order at your stations'],[/Retour prévu /g,'Back '],[/En Vélib' : /g,'By Vélib’: '],[/(\d+) min à vélo/g,'$1 min cycling'],
  [/\bPars dans (\d+) min\b/g,'Leave in $1 min'],[/\bPars maintenant\b/g,'Leave now'],[/\(ligne (\S+)\)/g,'(line $1)'],[/(\d+) \/ (\d+) stations prêtes pour aujourd'hui/g,'$1 / $2 stations ready for today'],[/\bTéléchargement…/g,'Downloading…'],
  [/\bdans moins d'une minute\b/g,'in under a minute'],
  [/\bdans (\d+) min\b/g,'in $1 min'],
