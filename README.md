@@ -97,3 +97,9 @@ Données : Île-de-France Mobilités (PRIM). Quai n'est pas une app officielle d
 - **Mouvement social signalé la veille** sur tes lignes.
 - **Suggestions de favoris**, calculées sur le téléphone à partir des stations que tu consultes souvent.
 - **Météo à l'accueil** : bande en haut des Favoris (maintenant + 13 heures qui défilent, rappel parapluie), position GPS ou lieu choisi.
+
+### Sécurité
+- La clé API reste sur le téléphone (localStorage). Elle n'est envoyée qu'à l'adresse de l'API, en HTTPS obligatoire, et n'est jamais incluse dans les liens de partage ni dans les sauvegardes.
+- Une politique de sécurité (CSP) limite les scripts autorisés. La bibliothèque de cartes est vérifiée par empreinte (SRI).
+- Toutes les données externes (API, liens de partage, sauvegardes) sont échappées ou validées champ par champ avant affichage.
+- Position : seulement arrondie (~1 km pour la météo, ~100 m pour Vélib') quand elle est envoyée à un service tiers.
