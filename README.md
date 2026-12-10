@@ -96,3 +96,4 @@ Données : Île-de-France Mobilités (PRIM). Quai n'est pas une app officielle d
 - **Vélib' dans les trajets** et **météo du trajet** (Open-Meteo, sans quota PRIM).
 - **Mouvement social signalé la veille** sur tes lignes.
 - **Suggestions de favoris**, calculées sur le téléphone à partir des stations que tu consultes souvent.
+- **Météo à l'accueil** : bande en haut des Favoris (maintenant + 13 heures qui défilent, rappel parapluie), position GPS ou lieu choisi.
