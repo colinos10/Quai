@@ -578,6 +578,7 @@ ol.pl{position:relative}
 #repSheet .impbox{max-height:88vh;overflow:auto}
 .repwh{margin:0 0 8px}.repsel{display:flex;align-items:center;gap:8px;margin:0 0 14px}.repsel.hide{display:none}.repsel select{flex:1;min-width:0;height:42px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 8px;font:inherit}
 .repsel .hide{display:none}
+.repq{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.repq button{border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:14px;padding:10px 14px;font:inherit;font-weight:700;font-size:14px;text-align:left}.repq button.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 18%,var(--card))}
 </style>
 </head>
 <body>
@@ -792,7 +793,8 @@ ol.pl{position:relative}
   <div class="reptypes" id="repTypes"></div>
   <div class="sec" style="margin:4px 0 6px">Ligne</div><div class="replines" id="repLines"></div>
   <div class="sec" style="margin:4px 0 6px">Où ?</div><div class="seg repwh" id="repWh"><button data-w="st" class="on">À une station</button><button data-w="btw">Entre 2 stations</button><button data-w="no">Je ne sais pas</button></div>
-  <div class="repsel" id="repSt"><select id="repS1" aria-label="Station"></select><span id="repAnd" class="hide">et</span><select id="repS2" class="hide" aria-label="Station suivante"></select></div>
+  <div class="repq" id="repQ"></div>
+  <div class="repsel hide" id="repSt"><select id="repS1" aria-label="Station"></select><span id="repAnd" class="hide">et</span><select id="repS2" class="hide" aria-label="Station suivante"></select></div>
   <button class="btn" id="repSend" disabled>Envoyer</button><button class="btn sec2" id="repNo">Annuler</button>
   <p class="note" style="margin:8px 0 0">Anonyme · visible par tous pendant 45 min · pas de signalement de contrôleurs (interdit par la loi)</p></div></div>
 <div class="guide hide" id="guide"><div class="gslides" id="gSlides"></div><div class="gnav"><button id="gSkip">Passer</button><div id="gDots"></div><button class="btn" id="gNext">Suivant</button></div></div>
@@ -1148,7 +1150,7 @@ function renderFavs(){
   $('favCount').textContent=nVis+' favori'+(nVis>1?'s':'')+(nHid?' · '+nHid+' masqué'+(nHid>1?'s':''):'');
   if(ordering){$('favBanner').innerHTML='';$('favCount').textContent='Glisse pour l\'ordre · 👁 pour masquer';return renderOrder()}
   if(editing){$('favBanner').innerHTML='';return renderEdit()}
-  favAlerts={};paintBanner();paintReports(false);upcomingWorks();favLifts();paintSuggest();if(!$('favWx').innerHTML)paintWx();
+  favAlerts={};paintBanner();paintReports(false);if(!window.__stnPre&&fbOn()&&!ecoOn()){window.__stnPre=1;setTimeout(function(){favLines().forEach(function(l){lineStations(l).catch(function(){})})},5000)}upcomingWorks();favLifts();paintSuggest();if(!$('favWx').innerHTML)paintWx();
   var order=favOrder(),dp=autoTop()?dayPart():'';
   $('favList').innerHTML=order.map(function(i){var f=favs[i];
     var b=f.line?badge(f.line):(f.src==='c'?'<span class="l">'+esc(f.code)+'</span>':'');
@@ -1754,15 +1756,32 @@ function openRep(ctx){
   $('repLines').innerHTML=ls.slice(0,30).map(function(l,i){return '<button data-i="'+i+'" class="'+(repSel.l===l?'on':'')+'">'+badge(l)+'</button>'}).join('');
   $('repLines').onclick=function(e){var b=e.target.closest('button');if(!b)return;repSel.l=ls[+b.getAttribute('data-i')];[].forEach.call($('repLines').children,function(x){x.className=x===b?'on':''});loadSt();upd()};
   /* stations de la ligne choisie */
-  function loadSt(){var sel1=$('repS1'),sel2=$('repS2');if(!repSel.l){sel1.innerHTML='<option value="">Choisis d\'abord la ligne</option>';sel2.innerHTML='';return}
-    sel1.innerHTML='<option value="">Chargement…</option>';var me=repSel.l;
-    lineStationNames(repSel.l).then(function(names){if(me!==repSel.l)return;
-      if(!names.length&&repSel.here)names=[repSel.here];
-      var opt=function(sel){return '<option value="">'+(sel?'—':'Choisis la station')+'</option>'+names.map(function(n){return '<option'+(norm(n)===norm(sel||'')?' selected':'')+'>'+esc(n)+'</option>'}).join('')};
-      sel1.innerHTML=opt(repSel.here);sel2.innerHTML=opt('');whUpd()}).catch(function(){sel1.innerHTML='<option value="">Stations indisponibles</option>'});
+  var stl=[];
+  function nearestSt(){if(!lastPos||Date.now()-(lastPos.t||0)>15*6e4)return '';var best=null;
+    stl.forEach(function(x){if(!x.c)return;var d=distM(+lastPos.lat,+lastPos.lon,x.c[0],x.c[1]);if(!best||d<best.d)best={n:x.n,d:d}});return best&&best.d<1500?best.n:''}
+  function anchor(){return repSel.here||nearestSt()}
+  function fillSel(){var opt=function(sel){return '<option value="">'+(sel?'—':'Choisis la station')+'</option>'+stl.map(function(x){return '<option'+(norm(x.n)===norm(sel||'')?' selected':'')+'>'+esc(x.n)+'</option>'}).join('')};
+    $('repS1').innerHTML=opt(repSel.pick&&repSel.pick.a||anchor());$('repS2').innerHTML=opt(repSel.pick&&repSel.pick.b||'')}
+  /* raccourcis : la station où l'on est, et les 2 intervalles qui l'entourent */
+  function quick(){
+    var q=$('repQ');if(repSel.w==='no'||!repSel.l){q.innerHTML='';return}
+    if(!stl.length){q.innerHTML='<span class="mut">Chargement des stations…</span>';return}
+    var a=anchor(),i=-1;stl.forEach(function(x,k){if(i<0&&norm(x.n)===norm(a))i=k});var ch=[];
+    if(repSel.w==='st'){if(a)ch.push({a:a,t:'📍 '+a})}
+    else if(i>=0){if(i>0)ch.push({a:stl[i-1].n,b:a,t:stl[i-1].n+' ↔ '+a});if(i<stl.length-1)ch.push({a:a,b:stl[i+1].n,t:a+' ↔ '+stl[i+1].n})}
+    if(!a)ch.push({gps:1,t:'📍 Me localiser'});
+    if(!repSel.pick&&ch.length&&!ch[0].gps&&!repSel.other)repSel.pick={a:ch[0].a,b:ch[0].b};
+    q.innerHTML=ch.map(function(c,k){var on=repSel.pick&&!repSel.other&&repSel.pick.a===c.a&&(repSel.pick.b||'')===(c.b||'');return '<button data-k="'+k+'" class="'+(on?'on':'')+'">'+esc(c.t)+'</button>'}).join('')+'<button data-k="o" class="'+(repSel.other?'on':'')+'">Autre…</button>';
+    q.onclick=function(e){var b=e.target.closest('button');if(!b)return;var k=b.getAttribute('data-k');
+      if(k==='o'){repSel.other=true;repSel.pick=null;fillSel();$('repSt').className='repsel';quick();return}
+      var c=ch[+k];if(c.gps){q.innerHTML='<span class="mut">Localisation…</span>';locate().then(function(){quick()}).catch(function(){toast('Position introuvable');quick()});return}
+      repSel.other=false;repSel.pick={a:c.a,b:c.b};$('repSt').className='repsel hide';quick()};
   }
-  function whUpd(){var w=repSel.w;$('repSt').className='repsel'+(w==='no'?' hide':'');$('repAnd').className=w==='btw'?'':'hide';$('repS2').className=w==='btw'?'':'hide';
-    [].forEach.call($('repWh').children,function(x){x.className=x.getAttribute('data-w')===w?'on':''})}
+  function loadSt(){stl=[];repSel.pick=null;repSel.other=false;$('repSt').className='repsel hide';quick();if(!repSel.l)return;var me=repSel.l;
+    lineStations(repSel.l,function(part){if(me!==repSel.l)return;stl=part;quick()}).then(function(all){if(me!==repSel.l)return;stl=all.length?all:(repSel.here?[{n:repSel.here}]:[]);quick()}).catch(function(){$('repQ').innerHTML='<span class="mut">Stations indisponibles</span>'});
+  }
+  function whUpd(){var w=repSel.w;repSel.pick=null;repSel.other=false;$('repSt').className='repsel hide';$('repAnd').className=w==='btw'?'':'hide';$('repS2').className=w==='btw'?'':'hide';
+    [].forEach.call($('repWh').children,function(x){x.className=x.getAttribute('data-w')===w?'on':''});quick()}
   $('repWh').onclick=function(e){var b=e.target.closest('button');if(!b)return;repSel.w=b.getAttribute('data-w');whUpd()};
   loadSt();whUpd();
   $('repTypes').innerHTML=REP_TYPES.map(function(t){return '<button data-t="'+t[0]+'"><i>'+t[1]+'</i><span>'+esc(t[2])+'</span></button>'}).join('');
@@ -1774,7 +1793,7 @@ function openRep(ctx){
 $('repNo').addEventListener('click',function(){$('repSheet').className='impsheet hide'});
 $('repSend').addEventListener('click',function(){
   if(!(repSel.l&&repSel.t))return;var b=$('repSend');b.disabled=true;
-  var cut=function(x,n){return x.length>n?x.substr(0,n-1)+'…':x},a1=$('repS1').value,a2=$('repS2').value;
+  var cut=function(x,n){return x.length>n?x.substr(0,n-1)+'…':x},a1=repSel.other?$('repS1').value:(repSel.pick&&repSel.pick.a||''),a2=repSel.other?$('repS2').value:(repSel.pick&&repSel.pick.b||'');
   repSel.st=repSel.w==='no'?'':repSel.w==='btw'&&a1&&a2?cut(a1,28)+' ↔ '+cut(a2,28):a1?cut(a1,60):'';
   var t=now(),bucket=Math.floor(t/12e4),id=devId()+'_'+bucket,l=repSel.l;
   var f={code:{stringValue:String(l.code).substr(0,5)},color:{stringValue:/^[0-9a-f]{6}$/i.test(l.color)?l.color:''},mode:{stringValue:l.mode||''},type:{stringValue:repSel.t},st:{stringValue:repSel.st.substr(0,60)},dev:{stringValue:devId()},
@@ -2400,14 +2419,19 @@ function planStations(routeId){
     rows.forEach(function(x){var sp=x.stop_point||{},sa=sp.stop_area||{},n=cleanDir(sa.name||sp.name),c=sp.coord||sa.coord;if(n&&(!out.length||out[out.length-1].n!==n))out.push({n:n,id:sa.id||'',c:c&&c.lat?[+c.lat,+c.lon]:null})});return{st:out};
   });
 }
-/* stations d'une ligne (toutes branches), pour « Où ? » dans Signaler : requêtes partagées avec le plan, gardées 7 jours */
-function lineStationNames(l){
-  var findId=l.id?Promise.resolve(l.id):cached(api,'/physical_modes/physical_mode:'+(l.mode==='rer'?'RapidTransit':'Metro')+'/lines?count=100&depth=0&disable_geojson=true',7*DAY,true).then(function(d){
+/* stations d'une ligne (toutes branches), pour « Où ? » dans Signaler : requêtes partagées avec le plan, gardées 7 jours.
+   cb(partiel) est appelé dès le premier sens reçu, pour afficher sans attendre les autres. */
+var STN={};
+function lineStations(l,cb){
+  var k=repKey(l.code,lineMode(l));if(STN[k]){if(cb)cb(STN[k]);return Promise.resolve(STN[k])}
+  var findId=l.id?Promise.resolve(l.id):cached(api,'/physical_modes/physical_mode:'+(lineMode(l)==='rer'?'RapidTransit':'Metro')+'/lines?count=100&depth=0&disable_geojson=true',7*DAY,true).then(function(d){
     var x=(d.lines||[]).filter(function(y){return String(y.code).toUpperCase()===String(l.code).toUpperCase()})[0];return x?x.id:null});
   return findId.then(function(id){if(!id)return[];return lineRoutes({id:id}).then(function(rs){
-    return Promise.all(rs.slice(0,3).map(function(r){return planStations(r.id).catch(function(){return{st:[]}})})).then(function(ds){
-      var out=[],seen={};ds.forEach(function(d){(d.st||[]).forEach(function(x){if(!seen[norm(x.n)]){seen[norm(x.n)]=1;out.push(x.n)}})});return out})})});
+    var out=[],seen={};function merge(d){(d.st||[]).forEach(function(x){if(!seen[norm(x.n)]){seen[norm(x.n)]=1;out.push({n:x.n,c:x.c})}})}
+    var first=rs[0]?planStations(rs[0].id).then(function(d){merge(d);if(cb)cb(out.slice());return d}).catch(function(){}):Promise.resolve();
+    return first.then(function(){return Promise.all(rs.slice(1,3).map(function(r){return planStations(r.id).catch(function(){return{st:[]}})}))}).then(function(ds){(ds||[]).forEach(merge);STN[k]=out;return out})})});
 }
+function lineStationNames(l){return lineStations(l).then(function(a){return a.map(function(x){return x.n})})}
 function lineRoutes(l){
   return cached(api,'/lines/'+encodeURIComponent(l.id)+'/routes?depth=1&count=60&disable_geojson=true',7*DAY,true,false,function(d){
     var seen={},r=[];(d.routes||[]).forEach(function(x){var dn=cleanDir((x.direction||{}).name||((x.direction||{}).stop_area||{}).name||x.name);if(!dn||seen[norm(dn)])return;seen[norm(dn)]=1;r.push({id:x.id,dir:dn})});return{r:r};
