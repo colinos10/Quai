@@ -560,6 +560,15 @@ ol.pl{position:relative}
 .wxset{display:flex;flex-direction:column;gap:8px;font-size:14px}.wxb{display:flex;gap:14px}.wxb button{border:0;background:none;color:var(--acc);font-weight:800;padding:4px 0;font-size:14px}
 #wxQ{height:42px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px;font:inherit}
 .wxo{display:block;width:100%;text-align:left;border:0;background:none;color:var(--ink);padding:8px 2px;font-weight:700;border-top:1px solid var(--line)}.wxo small{margin-left:6px;color:var(--mut);font-weight:400}
+.reps{background:var(--card);box-shadow:var(--shadow);border-radius:18px;padding:12px 14px;margin:0 0 12px}.reps.slim{box-shadow:none;background:none;padding:0 2px;margin:0 0 8px}
+.reph{display:flex;align-items:center;gap:8px;margin-bottom:4px}.reph svg{width:20px;height:20px;color:#f59e0b;flex:none}.reph b{flex:1}
+.rep{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}.reph+.rep,.reps.slim .rep:first-child{border-top:0}
+.repb{flex:1;min-width:0}.repb b{display:block;font-size:15px}.repb small{color:var(--mut);font-size:12px}
+.repv{display:flex;gap:14px;margin-top:4px}.repv button{border:0;background:none;color:var(--acc);font-weight:800;padding:4px 0;font-size:13px}
+.repadd,.repmore{border:0;background:none;color:var(--acc);font-weight:800;font-size:14px;padding:6px 0}
+.replines{display:flex;flex-wrap:wrap;gap:6px}.replines button{border:2px solid transparent;background:none;border-radius:12px;padding:2px}.replines button.on{border-color:var(--ink)}
+.reptypes{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}.reptypes button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 12px;font:inherit;font-size:14px}.reptypes button.on{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
+#repSheet .impbox{max-height:88vh;overflow:auto}
 </style>
 </head>
 <body>
@@ -615,6 +624,7 @@ ol.pl{position:relative}
     <div class="followBox"></div>
     <div id="favWx"></div>
     <div id="favBanner"></div>
+    <div id="favReports"></div>
     <div id="favTrips"></div><div id="favSuggest"></div><div id="favWorks"></div><div id="favLifts"></div>
     <div class="favbar hide" id="favBar"><span class="mut" id="favCount"></span><button id="favRef" class="hide" aria-label="Actualiser les favoris" title="Actualiser">↻</button><button id="orderBtn">Ordre</button><button id="editBtn">Modifier</button></div>
     <div id="favList"></div>
@@ -667,6 +677,7 @@ ol.pl{position:relative}
     <p class="hint" id="favHint"></p>
     <div id="stopAlerts"></div>
     <div id="crowdNow"></div>
+    <div id="stopRep"></div>
     <div id="depList"></div>
     <div id="firstLast"></div>
     <div class="more" id="moreBox">
@@ -693,6 +704,7 @@ ol.pl{position:relative}
     <div class="seg" id="mode">
       <button data-m="physical_mode:Metro" class="on">Métro</button><button data-m="physical_mode:RapidTransit">RER</button><button data-m="physical_mode:LocalTrain">Transilien</button><button data-m="physical_mode:Tramway">Tram</button><button data-m="physical_mode:Bus">Bus</button>
     </div>
+    <div id="trRep"></div>
     <div id="tList"></div>
     
   </section>
@@ -766,6 +778,11 @@ ol.pl{position:relative}
 </main>
 
 <div class="toast" id="toast"></div>
+<div class="impsheet hide" id="repSheet"><div class="impbox"><h2>Signaler</h2><p class="hint" id="repWhere"></p>
+  <div class="sec" style="margin:8px 0 6px">Ligne</div><div class="replines" id="repLines"></div>
+  <div class="sec" style="margin:12px 0 6px">Ce qui se passe</div><div class="reptypes" id="repTypes"></div>
+  <button class="btn" id="repSend" disabled>Envoyer</button><button class="btn sec2" id="repNo">Annuler</button>
+  <p class="note" style="margin:8px 0 0">Anonyme · visible par tous pendant 45 min · pas de signalement de contrôleurs (interdit par la loi)</p></div></div>
 <div class="guide hide" id="guide"><div class="gslides" id="gSlides"></div><div class="gnav"><button id="gSkip">Passer</button><div id="gDots"></div><button class="btn" id="gNext">Suivant</button></div></div>
 <div class="impsheet hide" id="imp"><div class="impbox"><h2>Importer des favoris</h2><p id="impTxt"></p><button class="btn" id="impAdd">Ajouter à mes favoris</button><button class="btn sec2" id="impRep">Remplacer mes favoris</button><button class="btn sec2" id="impNo">Annuler</button></div></div>
 <div id="ptr" aria-hidden="true"><svg><use href="#i-refresh"/></svg></div>
@@ -1040,6 +1057,7 @@ function show(v){
   if(!sub){$('title').textContent=TITLES[v];lastView=v;stopTimer()}
   if(v==='fav'||v==='trip')renderSaved();
   if(v==='set')paintHomeSet();
+  if(v==='traffic')paintReports(false);
   if(v==='fav')renderFavs();
   if(v==='search'){$('pSearch').className=cfg.src==='p'?'':'hide';$('cSearch').className=cfg.src==='c'?'':'hide';if(cfg.src==='c'&&!cLines.length)cLoadLines()}
   if(v==='traffic')loadTraffic();
@@ -1117,7 +1135,7 @@ function renderFavs(){
   $('favCount').textContent=nVis+' favori'+(nVis>1?'s':'')+(nHid?' · '+nHid+' masqué'+(nHid>1?'s':''):'');
   if(ordering){$('favBanner').innerHTML='';$('favCount').textContent='Glisse pour l\'ordre · 👁 pour masquer';return renderOrder()}
   if(editing){$('favBanner').innerHTML='';return renderEdit()}
-  favAlerts={};paintBanner();upcomingWorks();favLifts();paintSuggest();if(!$('favWx').innerHTML)paintWx();
+  favAlerts={};paintBanner();paintReports(false);upcomingWorks();favLifts();paintSuggest();if(!$('favWx').innerHTML)paintWx();
   var order=favOrder(),dp=autoTop()?dayPart():'';
   $('favList').innerHTML=order.map(function(i){var f=favs[i];
     var b=f.line?badge(f.line):(f.src==='c'?'<span class="l">'+esc(f.code)+'</span>':'');
@@ -1620,6 +1638,7 @@ var FEATS=[
  ['night','Service terminé et bus de nuit','Heure du premier passage et bouton « Rentrer en bus de nuit »','.nightgo{display:none!important}'],
  ['trips','Raccourcis de trajets','Tes trajets enregistrés en haut des Favoris','#favTrips .ftr:not(#myLive){display:none!important}'],
  ['bis','Trajet bis','Proposer un trajet sans la ligne perturbée','.bis{display:none!important}'],
+ ['reports','Signalements des voyageurs','« Waze du métro » : voir et signaler pannes, reprises, rames bondées (anonyme, sans quota PRIM)','#favReports,#trRep,#stopRep{display:none!important}'],
  ['wxhome','Météo à l\'accueil','Météo du moment et des prochaines heures en haut des Favoris (Open-Meteo, sans quota PRIM)','#favWx{display:none!important}'],
  ['g','Stations'],
  ['firstlast','Premier et dernier passage','En bas de l\'écran d\'une station','#firstLast{display:none!important}'],
@@ -1653,6 +1672,85 @@ function paintFeats(){
 $('featList').addEventListener('change',function(e){var c=e.target.closest('input[data-f]');if(!c)return;FEAT[c.getAttribute('data-f')]=c.checked;store('feat',FEAT);applyFeats();
   if(c.getAttribute('data-f')==='live'&&!c.checked){clearInterval(PLIVE);stopLive()}});
 applyFeats();paintFeats();
+/* ---------- « Waze du métro » : signalements des voyageurs, partagés via Firebase (Firestore, appels REST directs) ----------
+   Choix rapides uniquement (rien à modérer), anonymes, visibles 45 min, prolongés quand d'autres confirment « Toujours là ». */
+var QFB={projectId:'',apiKey:''};
+function fbOn(){return !!(QFB.projectId&&QFB.apiKey)&&feat('reports')}
+var REP_TYPES=[['courant','⚡','Panne de courant'],['panne','🛑','Train en panne / arrêté'],['interrompu','⛔','Trafic interrompu'],['ralenti','🐢','Trafic ralenti'],['reprise','🔄','Trafic reprend progressivement'],['normal','✅','Retour à la normale'],
+ ['incident','🚑','Incident voyageur'],['colis','🎒','Colis suspect'],['fermee','🚧','Station fermée'],['bonde','🧍','Rame bondée'],['quai','👥','Quai bondé'],['clim','🌡','Ni chauffage ni clim'],['ascenseur','🛗','Ascenseur ou escalator en panne'],['sale','🧹','Rame sale']];
+var REP_BY={};REP_TYPES.forEach(function(t){REP_BY[t[0]]=t});
+var STD_LINES=[['1','FFCD00','metro'],['2','003CA6','metro'],['3','837902','metro'],['3B','6EC4E8','metro'],['4','CF009E','metro'],['5','FF7E2E','metro'],['6','6ECA97','metro'],['7','FA9ABA','metro'],['7B','6ECA97','metro'],['8','E19BDF','metro'],['9','B6BD00','metro'],['10','C9910D','metro'],['11','704B1C','metro'],['12','007852','metro'],['13','6EC4E8','metro'],['14','62259D','metro'],['A','E2312F','rer'],['B','5291CE','rer'],['C','FFCE00','rer'],['D','00814F','rer'],['E','C04191','rer']];
+function lineMode(l){var m=String(l.commercial_mode||l.physical_mode||l.mode||'').toLowerCase();return /metro|métro/.test(m)?'metro':/rer|rapid/.test(m)?'rer':/tram/.test(m)?'tram':/bus/.test(m)?'bus':/train|transilien|local/.test(m)?'train':(/^(\d{1,2}|3B|7B)$/.test(l.code||'')?'metro':/^[A-E]$/.test(l.code||'')?'rer':'')}
+function repKey(code,mode){return (mode||'')+'|'+String(code||'').toUpperCase()}
+function devId(){var d=load('devId','');if(!/^[a-z0-9]{12}$/.test(d)){d='';var c='abcdefghijklmnopqrstuvwxyz0123456789';for(var i=0;i<12;i++)d+=c.charAt(Math.floor(Math.random()*36));store('devId',d)}return d}
+function fsBase(){return 'https://firestore.googleapis.com/v1/projects/'+encodeURIComponent(QFB.projectId)+'/databases/(default)/documents'}
+function fsPost(path,body){return fetch(fsBase()+path+(path.indexOf('?')>=0?'&':'?')+'key='+encodeURIComponent(QFB.apiKey),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(function(r){return r.json().catch(function(){return{}}).then(function(j){if(!r.ok){var e=new Error((j.error&&j.error.message)||('Erreur '+r.status));e.status=r.status;throw e}return j})})}
+function fsTs(ms){return new Date(ms).toISOString()}
+function fsVal(v){if(!v)return null;if('stringValue' in v)return v.stringValue;if('integerValue' in v)return +v.integerValue;if('timestampValue' in v)return new Date(v.timestampValue).getTime();return null}
+/* signalements encore actifs : 1 requête, gardée 1 min (et rien en mode éco sans action) */
+function repList(force){
+  if(!fbOn())return Promise.resolve([]);
+  if(ecoOn()&&!force){var e=cacheEntry('pfs:active');return Promise.resolve(e?e.v.r:[])}
+  return cached(function(){return fsPost(':runQuery',{structuredQuery:{from:[{collectionId:'reports'}],where:{fieldFilter:{field:{fieldPath:'exp'},op:'GREATER_THAN',value:{timestampValue:fsTs(now())}}},orderBy:[{field:{fieldPath:'exp'},direction:'DESCENDING'}],limit:80}})},'fs:active',60e3,false,force,function(rows){
+    return{r:(rows||[]).filter(function(x){return x.document}).map(function(x){var f=x.document.fields||{},g=function(k){return fsVal(f[k])};
+      return{id:x.document.name.split('/').pop(),name:x.document.name,code:g('code'),color:g('color'),mode:g('mode'),type:g('type'),st:g('st')||'',at:g('at'),exp:g('exp'),yes:g('yes')||0,no:g('no')||0}})}}).then(function(d){
+    return d.r.filter(function(r){return r.exp>now()&&REP_BY[r.type]&&!(r.no>=2&&r.no>r.yes)}).sort(function(a,b){return b.at-a.at})});
+}
+function repHtml(r,full){
+  var t=REP_BY[r.type],v=load('voted',{})[r.id],ago=Math.max(0,Math.round((now()-r.at)/6e4));
+  return '<div class="rep" data-r="'+esc(r.id)+'">'+badge({code:r.code,color:r.color})+'<div class="repb"><b>'+t[1]+' '+esc(t[2])+'</b><small>'+(r.st?esc(r.st)+' · ':'')+(ago<1?'à l\'instant':'il y a '+ago+' min')+(r.yes?' · confirmé '+r.yes+' fois':'')+'</small>'+
+    (full?'<div class="repv">'+(v?'<span class="mut">Merci pour ta réponse</span>':'<button data-v="yes">👍 Toujours là</button><button data-v="no">✓ C\'est fini</button>')+'</div>':'')+'</div></div>';
+}
+function repVote(id,kind){
+  var voted=load('voted',{});if(voted[id])return;var r=(cacheEntry('pfs:active')||{v:{r:[]}}).v.r.filter(function(x){return x.id===id})[0];if(!r)return;
+  var w={update:{name:r.name,fields:{}},updateMask:{fieldPaths:[]},updateTransforms:[{fieldPath:kind,increment:{integerValue:'1'}}],currentDocument:{exists:true}};
+  if(kind==='yes'){w.update.fields.exp={timestampValue:fsTs(Math.max(r.exp,now()+30*6e4))};w.updateMask.fieldPaths=['exp']}
+  fsPost(':commit',{writes:[w]}).then(function(){voted[id]=1;var k=Object.keys(voted);if(k.length>200)delete voted[k[0]];store('voted',voted);toast(kind==='yes'?'Merci, signalement prolongé':'Merci, c\'est noté');paintReports(true)})
+    .catch(function(e){toast('Vote impossible : '+e.message)});
+}
+document.addEventListener('click',function(e){var b=e.target.closest('.rep [data-v]');if(!b)return;e.stopPropagation();repVote(b.closest('.rep').getAttribute('data-r'),b.getAttribute('data-v'))});
+/* affichage : Favoris (mes lignes), Trafic (tout), station (ses lignes) */
+function paintReports(force){
+  if(!fbOn()){$('favReports').innerHTML='';$('trRep').innerHTML=fbOn()?'':'';$('stopRep').innerHTML='';return}
+  repList(force).then(function(all){
+    var mine={};favLines().forEach(function(l){mine[repKey(l.code,lineMode(l))]=1;mine[repKey(l.code,'')]=1});
+    var fr=all.filter(function(r){return mine[repKey(r.code,r.mode)]||mine[repKey(r.code,'')]});
+    $('favReports').innerHTML=fr.length?'<div class="reps"><div class="reph">'+ico('alert')+'<b>Signalé par des voyageurs</b></div>'+fr.slice(0,3).map(function(r){return repHtml(r,true)}).join('')+(fr.length>3?'<button class="repmore" id="repMore">+ '+(fr.length-3)+' · voir dans Trafic</button>':'')+'</div>':'';
+    $('trRep').innerHTML='<div class="reps"><div class="reph">'+ico('alert')+'<b>Signalements des voyageurs</b><button class="repadd" id="repAdd">+ Signaler</button></div>'+(all.length?all.slice(0,20).map(function(r){return repHtml(r,true)}).join(''):'<p class="mut" style="margin:6px 0 2px">Rien de signalé en ce moment.</p>')+'</div>';
+    if(cur&&$('v-stop').className===''){var codes={};for(var k in curLines){var l=curLines[k];codes[repKey(l.code,lineMode(l))]=1}
+      var sr=all.filter(function(r){return codes[repKey(r.code,r.mode)]});
+      $('stopRep').innerHTML='<div class="reps slim">'+sr.slice(0,3).map(function(r){return repHtml(r,true)}).join('')+'<button class="repadd" id="repHere">⚡ Signaler un problème ici</button></div>'}
+  }).catch(function(){$('trRep').innerHTML='<div class="reps"><div class="reph">'+ico('alert')+'<b>Signalements des voyageurs</b><button class="repadd" id="repAdd">+ Signaler</button></div><p class="mut">Indisponibles pour le moment.</p></div>'});
+}
+/* fenêtre « Signaler » */
+var repSel={l:null,t:null,st:''};
+function openRep(ctx){
+  if(!fbOn()){toast('Signalements pas encore activés');return}
+  var ls=[],seen={};function add(l){if(!l||!l.code)return;var k=repKey(l.code,lineMode(l));if(seen[k])return;seen[k]=1;ls.push({code:l.code,color:l.color||'',mode:lineMode(l)})}
+  (ctx.lines||[]).forEach(add);favLines().forEach(add);STD_LINES.forEach(function(x){add({code:x[0],color:x[1],mode:x[2]})});
+  repSel={l:ctx.lines&&ctx.lines.length===1?ls[0]:null,t:null,st:ctx.st||''};
+  $('repWhere').textContent=repSel.st?'À '+repSel.st:'Choisis la ligne et ce qui se passe.';
+  $('repLines').innerHTML=ls.slice(0,30).map(function(l,i){return '<button data-i="'+i+'" class="'+(repSel.l===l?'on':'')+'">'+badge(l)+'</button>'}).join('');
+  $('repLines').onclick=function(e){var b=e.target.closest('button');if(!b)return;repSel.l=ls[+b.getAttribute('data-i')];[].forEach.call($('repLines').children,function(x){x.className=x===b?'on':''});upd()};
+  $('repTypes').innerHTML=REP_TYPES.map(function(t){return '<button data-t="'+t[0]+'">'+t[1]+' '+esc(t[2])+'</button>'}).join('');
+  $('repTypes').onclick=function(e){var b=e.target.closest('button');if(!b)return;repSel.t=b.getAttribute('data-t');[].forEach.call($('repTypes').children,function(x){x.className=x===b?'on':''});upd()};
+  function upd(){$('repSend').disabled=!(repSel.l&&repSel.t)}upd();
+  $('repSheet').className='impsheet';
+}
+$('repNo').addEventListener('click',function(){$('repSheet').className='impsheet hide'});
+$('repSend').addEventListener('click',function(){
+  if(!(repSel.l&&repSel.t))return;var b=$('repSend');b.disabled=true;
+  var t=now(),bucket=Math.floor(t/12e4),id=devId()+'_'+bucket,l=repSel.l;
+  var f={code:{stringValue:String(l.code).substr(0,5)},color:{stringValue:/^[0-9a-f]{6}$/i.test(l.color)?l.color:''},mode:{stringValue:l.mode||''},type:{stringValue:repSel.t},st:{stringValue:repSel.st.substr(0,60)},dev:{stringValue:devId()},
+    at:{timestampValue:fsTs(t)},exp:{timestampValue:fsTs(t+45*6e4)},yes:{integerValue:'0'},no:{integerValue:'0'}};
+  fsPost('/reports?documentId='+id,{fields:f}).then(function(){$('repSheet').className='impsheet hide';toast('Merci ! Ton signalement est visible par tous');paintReports(true)})
+    .catch(function(e){b.disabled=false;toast(e.status===409?'Attends 2 minutes entre deux signalements':'Envoi impossible : '+e.message)});
+});
+document.addEventListener('click',function(e){
+  if(e.target.closest('#repAdd'))openRep({});
+  if(e.target.closest('#repMore'))show('traffic');
+  if(e.target.closest('#repHere')){var ls=[];for(var k in curLines)ls.push(curLines[k]);if(curLine)ls=[curLine];openRep({lines:ls,st:cur?stationName(cur):''})}
+});
 function toast(t){var el=$('toast');el.textContent=t;el.className='toast on';clearTimeout(el._h);el._h=setTimeout(function(){el.className='toast'},2200)}
 function shareOrCopy(txt){txt=trS(txt);
   if(navigator.share)return navigator.share({text:txt}).catch(function(){});
@@ -1898,7 +1996,7 @@ function loadDeps(force){
     var al=(d.disruptions||[]).filter(function(x){return x.status==='active'&&(!curLine||!(x.impacted_objects||[]).length||(x.impacted_objects||[]).some(function(o){return (o.pt_object||{}).id===curLine.id||!(o.pt_object||{}).id}))}).slice(0,3);
     $('stopAlerts').innerHTML=al.map(function(x){var m=(x.messages||[])[0];return '<div class="alert">'+ico('alert')+'<div>'+esc(m?stripHtml(m.text):(x.cause||'Perturbation'))+'</div></div>'}).join('');
     if(d.__off){$('stopInfo').innerHTML='<span class="live off"></span>Hors connexion · horaires prévus du jour'}else if(d.__age){$('stopInfo').innerHTML='<span class="live off"></span>Hors ligne · horaires '+ageTxt(d.__age)}else stamp(siriRef(cur.id)&&siriOn()?cacheAge('p/stop-monitoring?MonitoringRef='+encodeURIComponent(siriRef(cur.id))):Math.min(cacheAge('p'+depPath(cur.id,curLine,curLine?12:30)),cacheAge('p'+depPath(cur.id,null,30))));renderChips();updStar();
-    lastGs=gs;markLateLast();
+    lastGs=gs;markLateLast();paintReports(false);
     if(!$('firstLast').innerHTML&&feat('firstlast'))loadFirstLast();
   }).catch(function(e){if(me===cur){$('stopInfo').textContent='';$('depList').innerHTML=errBox(e)}});
 }

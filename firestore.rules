@@ -1,0 +1,39 @@
+rules_version = '2';
+// Quai — « Waze du métro » : signalements anonymes, choix rapides uniquement.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /reports/{id} {
+      allow read: if true;
+
+      // création : champs connus seulement, valeurs contrôlées, 1 signalement par téléphone toutes les 2 minutes
+      allow create: if request.resource.data.keys().hasOnly(['code','color','mode','type','st','dev','at','exp','yes','no'])
+        && request.resource.data.keys().hasAll(['code','color','mode','type','st','dev','at','exp','yes','no'])
+        && request.resource.data.code is string && request.resource.data.code.matches('^[0-9A-Za-z]{1,5}$')
+        && request.resource.data.color is string && request.resource.data.color.matches('^([0-9A-Fa-f]{6})?$')
+        && request.resource.data.mode in ['metro','rer','tram','bus','train','']
+        && request.resource.data.type in ['courant','panne','interrompu','ralenti','reprise','normal','incident','colis','fermee','bonde','quai','clim','ascenseur','sale']
+        && request.resource.data.st is string && request.resource.data.st.size() <= 60
+        && request.resource.data.dev is string && request.resource.data.dev.matches('^[a-z0-9]{12}$')
+        && request.resource.data.at is timestamp
+        && request.resource.data.at > request.time - duration.value(5, 'm')
+        && request.resource.data.at < request.time + duration.value(5, 'm')
+        && request.resource.data.exp is timestamp
+        && request.resource.data.exp <= request.time + duration.value(50, 'm')
+        && request.resource.data.exp > request.time
+        && request.resource.data.yes == 0 && request.resource.data.no == 0
+        && id.matches('^' + request.resource.data.dev + '_[0-9]+$')
+        && math.abs(int(id.split('_')[1]) - math.floor(request.time.toMillis() / 120000)) <= 1;
+
+      // vote : +1 « Toujours là » (prolonge de 30 min max) ou +1 « C'est fini », rien d'autre
+      allow update: if resource.data.exp > request.time
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['yes','no','exp'])
+        && request.resource.data.yes + request.resource.data.no == resource.data.yes + resource.data.no + 1
+        && request.resource.data.yes >= resource.data.yes && request.resource.data.no >= resource.data.no
+        && request.resource.data.exp >= resource.data.exp
+        && request.resource.data.exp <= request.time + duration.value(31, 'm');
+
+      allow delete: if false;
+    }
+    match /{document=**} { allow read, write: if false; }
+  }
+}
