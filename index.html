@@ -569,6 +569,8 @@ ol.pl{position:relative}
 .replines{display:flex;flex-wrap:wrap;gap:6px}.replines button{border:2px solid transparent;background:none;border-radius:12px;padding:2px}.replines button.on{border-color:var(--ink)}
 .reptypes{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}.reptypes button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 12px;font:inherit;font-size:14px}.reptypes button.on{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
 #repSheet .impbox{max-height:88vh;overflow:auto}
+.repwh{margin:0 0 8px}.repsel{display:flex;align-items:center;gap:8px;margin:0 0 14px}.repsel.hide{display:none}.repsel select{flex:1;min-width:0;height:42px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 8px;font:inherit}
+.repsel .hide{display:none}
 </style>
 </head>
 <body>
@@ -781,6 +783,8 @@ ol.pl{position:relative}
 <div class="impsheet hide" id="repSheet"><div class="impbox"><h2>Signaler</h2><p class="hint" id="repWhere"></p>
   <div class="sec" style="margin:8px 0 6px">Ligne</div><div class="replines" id="repLines"></div>
   <div class="sec" style="margin:12px 0 6px">Ce qui se passe</div><div class="reptypes" id="repTypes"></div>
+  <div class="sec" style="margin:4px 0 6px">Où ?</div><div class="seg repwh" id="repWh"><button data-w="st" class="on">À une station</button><button data-w="btw">Entre 2 stations</button><button data-w="no">Je ne sais pas</button></div>
+  <div class="repsel" id="repSt"><select id="repS1" aria-label="Station"></select><span id="repAnd" class="hide">et</span><select id="repS2" class="hide" aria-label="Station suivante"></select></div>
   <button class="btn" id="repSend" disabled>Envoyer</button><button class="btn sec2" id="repNo">Annuler</button>
   <p class="note" style="margin:8px 0 0">Anonyme · visible par tous pendant 45 min · pas de signalement de contrôleurs (interdit par la loi)</p></div></div>
 <div class="guide hide" id="guide"><div class="gslides" id="gSlides"></div><div class="gnav"><button id="gSkip">Passer</button><div id="gDots"></div><button class="btn" id="gNext">Suivant</button></div></div>
@@ -1677,7 +1681,7 @@ applyFeats();paintFeats();
 var QFB={projectId:'quai-signalements',apiKey:'AIzaSyCKDJCFPE4fUw07HreoqNhk9vocFFmhbB4'};
 function fbOn(){return !!(QFB.projectId&&QFB.apiKey)&&feat('reports')}
 var REP_TYPES=[['courant','⚡','Panne de courant'],['panne','🛑','Train en panne / arrêté'],['interrompu','⛔','Trafic interrompu'],['ralenti','🐢','Trafic ralenti'],['reprise','🔄','Trafic reprend progressivement'],['normal','✅','Retour à la normale'],
- ['incident','🚑','Incident voyageur'],['colis','🎒','Colis suspect'],['fermee','🚧','Station fermée'],['bonde','🧍','Rame bondée'],['quai','👥','Quai bondé'],['clim','🌡','Ni chauffage ni clim'],['ascenseur','🛗','Ascenseur ou escalator en panne'],['sale','🧹','Rame sale']];
+ ['bloque','⏸','Coincé entre 2 stations'],['portes','🚪','Portes bloquées'],['alarme','🚨','Signal d\'alarme'],['incident','🚑','Incident voyageur'],['colis','🎒','Colis suspect'],['fermee','🚧','Station fermée'],['bonde','🧍','Rame bondée'],['quai','👥','Quai bondé'],['clim','🌡','Ni chauffage ni clim'],['ascenseur','🛗','Ascenseur ou escalator en panne'],['sale','🧹','Rame sale']];
 var REP_BY={};REP_TYPES.forEach(function(t){REP_BY[t[0]]=t});
 var STD_LINES=[['1','FFCD00','metro'],['2','003CA6','metro'],['3','837902','metro'],['3B','6EC4E8','metro'],['4','CF009E','metro'],['5','FF7E2E','metro'],['6','6ECA97','metro'],['7','FA9ABA','metro'],['7B','6ECA97','metro'],['8','E19BDF','metro'],['9','B6BD00','metro'],['10','C9910D','metro'],['11','704B1C','metro'],['12','007852','metro'],['13','6EC4E8','metro'],['14','62259D','metro'],['A','E2312F','rer'],['B','5291CE','rer'],['C','FFCE00','rer'],['D','00814F','rer'],['E','C04191','rer']];
 function lineMode(l){var m=String(l.commercial_mode||l.physical_mode||l.mode||'').toLowerCase();return /metro|métro/.test(m)?'metro':/rer|rapid/.test(m)?'rer':/tram/.test(m)?'tram':/bus/.test(m)?'bus':/train|transilien|local/.test(m)?'train':(/^(\d{1,2}|3B|7B)$/.test(l.code||'')?'metro':/^[A-E]$/.test(l.code||'')?'rer':'')}
@@ -1698,7 +1702,7 @@ function repList(force){
 }
 function repHtml(r,full){
   var t=REP_BY[r.type],v=load('voted',{})[r.id],ago=Math.max(0,Math.round((now()-r.at)/6e4));
-  return '<div class="rep" data-r="'+esc(r.id)+'">'+badge({code:r.code,color:r.color})+'<div class="repb"><b>'+t[1]+' '+esc(t[2])+'</b><small>'+(r.st?esc(r.st)+' · ':'')+(ago<1?'à l\'instant':'il y a '+ago+' min')+(r.yes?' · confirmé '+r.yes+' fois':'')+'</small>'+
+  return '<div class="rep" data-r="'+esc(r.id)+'">'+badge({code:r.code,color:r.color})+'<div class="repb"><b>'+t[1]+' '+esc(t[2])+'</b><small>'+(r.st?(r.st.indexOf(' ↔ ')>0?'Entre '+esc(r.st.replace(' ↔ ',' et ')):'À '+esc(r.st))+' · ':'')+(ago<1?'à l\'instant':'il y a '+ago+' min')+(r.yes?' · confirmé '+r.yes+' fois':'')+'</small>'+
     (full?'<div class="repv">'+(v?'<span class="mut">Merci pour ta réponse</span>':'<button data-v="yes">👍 Toujours là</button><button data-v="no">✓ C\'est fini</button>')+'</div>':'')+'</div></div>';
 }
 function repVote(id,kind){
@@ -1728,23 +1732,38 @@ function openRep(ctx){
   if(!fbOn()){toast('Signalements pas encore activés');return}
   var ls=[],seen={};function add(l){if(!l||!l.code)return;var k=repKey(l.code,lineMode(l));if(seen[k])return;seen[k]=1;ls.push({code:l.code,color:l.color||'',mode:lineMode(l)})}
   (ctx.lines||[]).forEach(add);favLines().forEach(add);STD_LINES.forEach(function(x){add({code:x[0],color:x[1],mode:x[2]})});
-  repSel={l:ctx.lines&&ctx.lines.length===1?ls[0]:null,t:null,st:ctx.st||''};
+  repSel={l:ctx.lines&&ctx.lines.length===1?ls[0]:null,t:null,st:ctx.st||'',w:'st',here:ctx.st||''};
   $('repWhere').textContent=repSel.st?'À '+repSel.st:'Choisis la ligne et ce qui se passe.';
   $('repLines').innerHTML=ls.slice(0,30).map(function(l,i){return '<button data-i="'+i+'" class="'+(repSel.l===l?'on':'')+'">'+badge(l)+'</button>'}).join('');
-  $('repLines').onclick=function(e){var b=e.target.closest('button');if(!b)return;repSel.l=ls[+b.getAttribute('data-i')];[].forEach.call($('repLines').children,function(x){x.className=x===b?'on':''});upd()};
+  $('repLines').onclick=function(e){var b=e.target.closest('button');if(!b)return;repSel.l=ls[+b.getAttribute('data-i')];[].forEach.call($('repLines').children,function(x){x.className=x===b?'on':''});loadSt();upd()};
+  /* stations de la ligne choisie */
+  function loadSt(){var sel1=$('repS1'),sel2=$('repS2');if(!repSel.l){sel1.innerHTML='<option value="">Choisis d\'abord la ligne</option>';sel2.innerHTML='';return}
+    sel1.innerHTML='<option value="">Chargement…</option>';var me=repSel.l;
+    lineStationNames(repSel.l).then(function(names){if(me!==repSel.l)return;
+      if(!names.length&&repSel.here)names=[repSel.here];
+      var opt=function(sel){return '<option value="">'+(sel?'—':'Choisis la station')+'</option>'+names.map(function(n){return '<option'+(norm(n)===norm(sel||'')?' selected':'')+'>'+esc(n)+'</option>'}).join('')};
+      sel1.innerHTML=opt(repSel.here);sel2.innerHTML=opt('');whUpd()}).catch(function(){sel1.innerHTML='<option value="">Stations indisponibles</option>'});
+  }
+  function whUpd(){var w=repSel.w;$('repSt').className='repsel'+(w==='no'?' hide':'');$('repAnd').className=w==='btw'?'':'hide';$('repS2').className=w==='btw'?'':'hide';
+    [].forEach.call($('repWh').children,function(x){x.className=x.getAttribute('data-w')===w?'on':''})}
+  $('repWh').onclick=function(e){var b=e.target.closest('button');if(!b)return;repSel.w=b.getAttribute('data-w');whUpd()};
+  loadSt();whUpd();
   $('repTypes').innerHTML=REP_TYPES.map(function(t){return '<button data-t="'+t[0]+'">'+t[1]+' '+esc(t[2])+'</button>'}).join('');
-  $('repTypes').onclick=function(e){var b=e.target.closest('button');if(!b)return;repSel.t=b.getAttribute('data-t');[].forEach.call($('repTypes').children,function(x){x.className=x===b?'on':''});upd()};
+  $('repTypes').onclick=function(e){var b=e.target.closest('button');if(!b)return;repSel.t=b.getAttribute('data-t');[].forEach.call($('repTypes').children,function(x){x.className=x===b?'on':''});
+    if(repSel.t==='bloque'){repSel.w='btw';whUpd()}upd()};
   function upd(){$('repSend').disabled=!(repSel.l&&repSel.t)}upd();
   $('repSheet').className='impsheet';
 }
 $('repNo').addEventListener('click',function(){$('repSheet').className='impsheet hide'});
 $('repSend').addEventListener('click',function(){
   if(!(repSel.l&&repSel.t))return;var b=$('repSend');b.disabled=true;
+  var cut=function(x,n){return x.length>n?x.substr(0,n-1)+'…':x},a1=$('repS1').value,a2=$('repS2').value;
+  repSel.st=repSel.w==='no'?'':repSel.w==='btw'&&a1&&a2?cut(a1,28)+' ↔ '+cut(a2,28):a1?cut(a1,60):'';
   var t=now(),bucket=Math.floor(t/12e4),id=devId()+'_'+bucket,l=repSel.l;
   var f={code:{stringValue:String(l.code).substr(0,5)},color:{stringValue:/^[0-9a-f]{6}$/i.test(l.color)?l.color:''},mode:{stringValue:l.mode||''},type:{stringValue:repSel.t},st:{stringValue:repSel.st.substr(0,60)},dev:{stringValue:devId()},
     at:{timestampValue:fsTs(t)},exp:{timestampValue:fsTs(t+45*6e4)},yes:{integerValue:'0'},no:{integerValue:'0'}};
   fsPost('/reports?documentId='+id,{fields:f}).then(function(){$('repSheet').className='impsheet hide';toast('Merci ! Ton signalement est visible par tous');paintReports(true)})
-    .catch(function(e){b.disabled=false;toast(e.status===409?'Attends 2 minutes entre deux signalements':'Envoi impossible : '+e.message)});
+    .catch(function(e){b.disabled=false;toast(e.status===409?'Attends 2 minutes entre deux signalements':e.status===403?'Refusé par le serveur (règles Firebase à mettre à jour)':'Envoi impossible : '+e.message)});
 });
 document.addEventListener('click',function(e){
   if(e.target.closest('#repAdd'))openRep({});
@@ -2299,10 +2318,7 @@ function openLine(l,here){
 }
 function loadPlan(i){
   var r=curPlan.rs[i],me=curPlan;$('lnPlan').innerHTML='<p class="mut" style="padding:16px">Chargement…</p>';
-  cached(api,'/routes/'+encodeURIComponent(r.id)+'/route_schedules?depth=1&items_per_schedule=1&data_freshness=base_schedule&disable_geojson=true&v=2',7*DAY,true,false,function(d){
-    var rows=(((d.route_schedules||[])[0]||{}).table||{}).rows||[],out=[];
-    rows.forEach(function(x){var sp=x.stop_point||{},sa=sp.stop_area||{},n=cleanDir(sa.name||sp.name),c=sp.coord||sa.coord;if(n&&(!out.length||out[out.length-1].n!==n))out.push({n:n,id:sa.id||'',c:c&&c.lat?[+c.lat,+c.lon]:null})});return{st:out};
-  }).then(function(d){
+  planStations(r.id).then(function(d){
     if(me!==curPlan)return;var st=d.st||[],l=curPlan.l,col=colHex(l.color),here=norm(curPlan.here);curPlan.st=st;
     if(!st.length){$('lnPlan').innerHTML='<p class="mut" style="padding:16px">Plan indisponible pour ce sens.</p>';return}
     $('lnPlan').innerHTML='<ol class="pl" style="--lc:'+esc(col)+'">'+st.map(function(x,k){var cls=(norm(x.n)===here?'here ':'')+(curPlan.del[norm(x.n)]?'off ':'')+(k===0||k===st.length-1?'end':'');
@@ -2360,6 +2376,20 @@ function liveSchedules(force,groups){
   return Promise.all(jobs);
 }
 /* sens d'une ligne : même requête que le plan (gardée 7 jours) */
+function planStations(routeId){
+  return cached(api,'/routes/'+encodeURIComponent(routeId)+'/route_schedules?depth=1&items_per_schedule=1&data_freshness=base_schedule&disable_geojson=true&v=2',7*DAY,true,false,function(d){
+    var rows=(((d.route_schedules||[])[0]||{}).table||{}).rows||[],out=[];
+    rows.forEach(function(x){var sp=x.stop_point||{},sa=sp.stop_area||{},n=cleanDir(sa.name||sp.name),c=sp.coord||sa.coord;if(n&&(!out.length||out[out.length-1].n!==n))out.push({n:n,id:sa.id||'',c:c&&c.lat?[+c.lat,+c.lon]:null})});return{st:out};
+  });
+}
+/* stations d'une ligne (toutes branches), pour « Où ? » dans Signaler : requêtes partagées avec le plan, gardées 7 jours */
+function lineStationNames(l){
+  var findId=l.id?Promise.resolve(l.id):cached(api,'/physical_modes/physical_mode:'+(l.mode==='rer'?'RapidTransit':'Metro')+'/lines?count=100&depth=0&disable_geojson=true',7*DAY,true).then(function(d){
+    var x=(d.lines||[]).filter(function(y){return String(y.code).toUpperCase()===String(l.code).toUpperCase()})[0];return x?x.id:null});
+  return findId.then(function(id){if(!id)return[];return lineRoutes({id:id}).then(function(rs){
+    return Promise.all(rs.slice(0,3).map(function(r){return planStations(r.id).catch(function(){return{st:[]}})})).then(function(ds){
+      var out=[],seen={};ds.forEach(function(d){(d.st||[]).forEach(function(x){if(!seen[norm(x.n)]){seen[norm(x.n)]=1;out.push(x.n)}})});return out})})});
+}
 function lineRoutes(l){
   return cached(api,'/lines/'+encodeURIComponent(l.id)+'/routes?depth=1&count=60&disable_geojson=true',7*DAY,true,false,function(d){
     var seen={},r=[];(d.routes||[]).forEach(function(x){var dn=cleanDir((x.direction||{}).name||((x.direction||{}).stop_area||{}).name||x.name);if(!dn||seen[norm(dn)])return;seen[norm(dn)]=1;r.push({id:x.id,dir:dn})});return{r:r};

@@ -11,7 +11,7 @@ service cloud.firestore {
         && request.resource.data.code is string && request.resource.data.code.matches('^[0-9A-Za-z]{1,5}$')
         && request.resource.data.color is string && request.resource.data.color.matches('^([0-9A-Fa-f]{6})?$')
         && request.resource.data.mode in ['metro','rer','tram','bus','train','']
-        && request.resource.data.type in ['courant','panne','interrompu','ralenti','reprise','normal','incident','colis','fermee','bonde','quai','clim','ascenseur','sale']
+        && request.resource.data.type in ['courant','panne','interrompu','ralenti','reprise','normal','bloque','portes','alarme','incident','colis','fermee','bonde','quai','clim','ascenseur','sale']
         && request.resource.data.st is string && request.resource.data.st.size() <= 60
         && request.resource.data.dev is string && request.resource.data.dev.matches('^[a-z0-9]{12}$')
         && request.resource.data.at is timestamp

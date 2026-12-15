@@ -7,6 +7,7 @@ rx:[
  [/Il pleut \((\d+) %\) · pense au parapluie ☂/g,"It's raining ($1%) · take an umbrella ☂"],[/Pluie vers (\d+) h \((\d+) %\) · pense au parapluie ☂/g,'Rain around $1:00 ($2%) · take an umbrella ☂'],[/(Ensoleillé|Nuageux|Brouillard|Pluie|Neige|Averses|Orage) · pas de pluie prévue d'ici (\d+) h/g,function(m,w,h){return ({'Ensoleillé':'Sunny','Nuageux':'Cloudy','Brouillard':'Fog','Pluie':'Rain','Neige':'Snow','Averses':'Showers','Orage':'Storm'})[w]+' · no rain expected until '+h+':00'}],
  [/☂ Pense au parapluie : pluie probable vers (\d+) h \((\d+) %\)/g,'☂ Take an umbrella: rain likely around $1:00 ($2%)'],[/^(\d+) h$/g,'$1:00'],[/^Météo sur l'accueil$/g,'Weather on home screen'],
  [/à l'instant/g,'just now'],[/ · confirmé (\d+) fois/g,' · confirmed $1×'],[/^À (.+)$/g,'At $1'],
+ [/^Entre (.+) et (.+) · /g,'Between $1 and $2 · '],
  [/\bPars dans (\d+) min\b/g,'Leave in $1 min'],[/\bPars maintenant\b/g,'Leave now'],[/\(ligne (\S+)\)/g,'(line $1)'],[/(\d+) \/ (\d+) stations prêtes pour aujourd'hui/g,'$1 / $2 stations ready for today'],[/\bTéléchargement…/g,'Downloading…'],
  [/\bdans moins d'une minute\b/g,'in under a minute'],
  [/\bdans (\d+) min\b/g,'in $1 min'],
