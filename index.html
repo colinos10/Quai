@@ -579,6 +579,7 @@ ol.pl{position:relative}
 .repwh{margin:0 0 8px}.repsel{display:flex;align-items:center;gap:8px;margin:0 0 14px}.repsel.hide{display:none}.repsel select{flex:1;min-width:0;height:42px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 8px;font:inherit}
 .repsel .hide{display:none}
 .repq{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.repq button{border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:14px;padding:10px 14px;font:inherit;font-weight:700;font-size:14px;text-align:left}.repq button.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 18%,var(--card))}
+.rsum{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px;font-size:13px;color:var(--mut)}.rs{display:inline-flex;align-items:center;gap:5px;background:var(--soft);border-radius:999px;padding:3px 10px 3px 4px;color:var(--ink)}.rs .l{transform:scale(.8)}
 </style>
 </head>
 <body>
@@ -1848,7 +1849,7 @@ var RAME=null,rameP=null;
 function loadRame(){if(RAME)return Promise.resolve(RAME);if(!rameP)rameP=fetch('rame.json').then(function(r){return r.json()}).then(function(d){RAME=d&&d.p&&d.a?d:{p:{},a:{}};return RAME}).catch(function(){rameP=null;return null});return rameP}
 function numId(id){var m=String(id||'').replace(/:$/,'').match(/(\d+)$/);return m?m[1]:''}
 function spOf(place){place=place||{};return (place.stop_point&&place.stop_point.id)||(place.embedded_type==='stop_point'?place.id:'')}
-function coordOf(place){place=place||{};var o=place.stop_point||place.address||place.poi||place.stop_area||place;var c=o.coord||place.coord;return c&&c.lat?{lat:+c.lat,lon:+c.lon}:null}
+function coordOf(place){place=place||{};var o=place.stop_point||place.address||place.poi||place.stop_area||place;var c=o.coord||(o.stop_area||{}).coord||place.coord;return c&&c.lat?{lat:+c.lat,lon:+c.lon}:null}
 function lineCodeOf(sec){var id='';(sec.links||[]).concat((sec.display_informations||{}).links||[]).forEach(function(l){if(l.type==='line'&&!id)id=l.id});var m=String(id).match(/(C\d+)/);return m?m[1]:''}
 function dist(a,b){var r=Math.PI/180,x=(b.lon-a.lon)*r*Math.cos((a.lat+b.lat)*r/2),y=(b.lat-a.lat)*r;return Math.sqrt(x*x+y*y)*6371000}
 var EQP={E:0,A:1,'':2};
@@ -1869,6 +1870,13 @@ function trainSvg(p,m,col){
   for(var i=0;i<m;i++){var x=(m-1-i)*(w+g),on=i+1===p;cars+='<rect x="'+x+'" y="4" width="'+w+'" height="22" rx="'+(i===0?'9':'4')+'" fill="'+(on?esc(col):'none')+'" stroke="'+(on?esc(col):'currentColor')+'" stroke-width="2" opacity="'+(on?1:.45)+'"/>'+(on?'<text x="'+(x+w/2)+'" y="20" text-anchor="middle" font-size="12" font-weight="800" fill="#fff">'+(i+1)+'</text>':'')}
   return '<svg class="train" viewBox="0 0 '+W+' 30" width="'+W+'" height="30" aria-hidden="true">'+cars+'<path d="M'+(m*(w+g)+2)+' 8l10 7-10 7z" fill="currentColor" opacity=".6"/></svg>';
 }
+/* « où monter » en une ligne sur la carte du trajet : pour chaque métro/RER où l'info existe */
+function rameSum(j){
+  if(!RAME||!feat('rame'))return '';var out=[];
+  (j.sections||[]).forEach(function(x,k){if(x.type!=='public_transport')return;var a=rameAdvice(j,k);if(!a)return;var di=x.display_informations||{};
+    out.push('<span class="rs">'+badge(di)+'<b>'+zoneWord(a.p,a.m)+'</b> · voiture '+a.p+'/'+a.m+'</span>')});
+  return out.length?'<div class="rsum">🚃 Où monter : '+out.join('')+'</div>':'';
+}
 function rameHtml(j,k,di){
   var a=rameAdvice(j,k);if(!a)return '';var col=di&&di.color?colHex(di.color):'#0f7a55';
   return '<div class="rame">'+trainSvg(a.p,a.m,col)+'<span><b>Monte '+zoneWord(a.p,a.m)+' du train</b> (voiture '+a.p+' sur '+a.m+', sens de la marche →) '+esc(a.txt)+(a.eq==='A'?' · ascenseur':a.eq==='E'?' · escalator':'')+'</span></div>';
@@ -1878,8 +1886,6 @@ function avoidBar(){return avoid.length?'<div class="avbar">'+avoid.map(function
 var lastWalk=null,lastBike=null;
 function isBss(j){return (j.tags||[]).indexOf('bss')>=0||(j.sections||[]).some(function(x){return x.type==='bss_rent'||x.type==='bss_put_back'})}
 function bssTxt(j){var w=0,b=0;(j.sections||[]).forEach(function(x){if(x.type==='street_network'){if(x.mode==='bike')b+=x.duration;else w+=x.duration}});return Math.round(b/60)+' min à vélo'+(w>60?' + '+Math.round(w/60)+' min à pied':'')}
-/* coordonnées d'un lieu Navitia */
-function coordOf(pl){if(!pl)return null;var o=pl[pl.embedded_type]||{},c=o.coord||(o.stop_area||{}).coord||pl.coord;return c&&c.lat?{lat:+c.lat,lon:+c.lon}:null}
 /* météo (Open-Meteo : gratuit, sans clé, hors quota PRIM) : seulement si le trajet fait marcher ou pédaler, gardée 30 min */
 function walkMin(j){var w=0;(j.sections||[]).forEach(function(x){if(x.type==='street_network'||x.type==='transfer'&&x.transfer_type==='walking')w+=x.duration||0});return w/60}
 function tripMeteo(js,extra){
@@ -1922,7 +1928,7 @@ function paintJourneys(js,age){
         return '';
       }).join('');
       var isSaved=savedIdx(trip.from,trip.to,viaOf(j))>=0,usual=vk&&viaKey(viaOf(j))===vk;
-      return '<details class="card jr'+(usual?' usual':'')+'"'+(ix?'':' open')+'><summary>'+(usual?'<span class="ut">'+ico('star')+'Ton trajet habituel</span>':'')+'<div class="jt"><span class="big">'+hhmm(j.departure_date_time)+' → '+hhmm(j.arrival_date_time)+'</span><span class="dd">'+dur(j.duration)+'</span></div><div class="jc">'+chain+'</div><small class="mut">'+(pts.length<2?'Direct':(pts.length-1)+' correspondance'+(pts.length>2?'s':''))+(j.durations&&j.durations.walking?' · '+dur(j.durations.walking)+' à pied':'')+'</small></summary><div class="steps">'+steps+
+      return '<details class="card jr'+(usual?' usual':'')+'"'+(ix?'':' open')+'><summary>'+(usual?'<span class="ut">'+ico('star')+'Ton trajet habituel</span>':'')+'<div class="jt"><span class="big">'+hhmm(j.departure_date_time)+' → '+hhmm(j.arrival_date_time)+'</span><span class="dd">'+dur(j.duration)+'</span></div><div class="jc">'+chain+'</div><small class="mut">'+(pts.length<2?'Direct':(pts.length-1)+' correspondance'+(pts.length>2?'s':''))+(j.durations&&j.durations.walking?' · '+dur(j.durations.walking)+' à pied':'')+'</small>'+rameSum(j)+'</summary><div class="steps">'+steps+
         '<div class="svr"><button class="sv'+(isSaved?' on':'')+'" data-j="'+ix+'">'+ico(isSaved?'star':'star-o')+(isSaved?'Enregistré':'Enregistrer')+'</button><button class="sh" data-j="'+ix+'">'+ico('share')+'Partager</button></div><div class="svr"><button class="fw" data-j="'+ix+'">'+ico('route')+'Suivre ce trajet</button><button class="sh mapj" data-j="'+ix+'">'+ico('map')+'Carte</button></div></div></details>';
     }).join('')+walkHtml+bikeHtml+(age?'<p class="note">Hors ligne · résultat '+ageTxt(age)+'</p>':'');
 }
