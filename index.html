@@ -567,7 +567,14 @@ ol.pl{position:relative}
 .repv{display:flex;gap:14px;margin-top:4px}.repv button{border:0;background:none;color:var(--acc);font-weight:800;padding:4px 0;font-size:13px}
 .repadd,.repmore{border:0;background:none;color:var(--acc);font-weight:800;font-size:14px;padding:6px 0}
 .replines{display:flex;flex-wrap:wrap;gap:6px}.replines button{border:2px solid transparent;background:none;border-radius:12px;padding:2px}.replines button.on{border-color:var(--ink)}
-.reptypes{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}.reptypes button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 12px;font:inherit;font-size:14px}.reptypes button.on{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
+.reptypes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0 14px}
+.reptypes button{border:2px solid transparent;background:var(--card);color:var(--ink);border-radius:18px;padding:12px 4px 10px;font:inherit;display:flex;flex-direction:column;align-items:center;gap:6px;min-height:96px;box-shadow:var(--shadow)}
+.reptypes button i{font-style:normal;font-size:32px;line-height:1}.reptypes button span{font-size:12.5px;font-weight:700;line-height:1.2;text-align:center}
+.reptypes button.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 18%,var(--card))}
+.fab{position:fixed;right:16px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:7;width:64px;height:64px;border-radius:50%;border:0;background:#f59e0b;color:#fff;box-shadow:0 6px 20px rgba(0,0,0,.35);display:grid;place-items:center}
+.fab svg{width:32px;height:32px}.fab:active{transform:scale(.94)}.fab.hide{display:none}
+#v-fav,#v-stop,#v-line,#v-traffic{padding-bottom:76px}
+#repSend{position:sticky;bottom:0;height:54px;font-size:17px}
 #repSheet .impbox{max-height:88vh;overflow:auto}
 .repwh{margin:0 0 8px}.repsel{display:flex;align-items:center;gap:8px;margin:0 0 14px}.repsel.hide{display:none}.repsel select{flex:1;min-width:0;height:42px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 8px;font:inherit}
 .repsel .hide{display:none}
@@ -779,10 +786,11 @@ ol.pl{position:relative}
   </section>
 </main>
 
+<button class="fab hide" id="repFab" aria-label="Signaler un problème"><svg viewBox="0 0 24 24"><path d="M12 3 2 20h20z" fill="currentColor"/><path d="M12 9v5M12 17v.5" stroke="#1a1a1a" stroke-width="2.4" stroke-linecap="round"/></svg></button>
 <div class="toast" id="toast"></div>
 <div class="impsheet hide" id="repSheet"><div class="impbox"><h2>Signaler</h2><p class="hint" id="repWhere"></p>
-  <div class="sec" style="margin:8px 0 6px">Ligne</div><div class="replines" id="repLines"></div>
-  <div class="sec" style="margin:12px 0 6px">Ce qui se passe</div><div class="reptypes" id="repTypes"></div>
+  <div class="reptypes" id="repTypes"></div>
+  <div class="sec" style="margin:4px 0 6px">Ligne</div><div class="replines" id="repLines"></div>
   <div class="sec" style="margin:4px 0 6px">Où ?</div><div class="seg repwh" id="repWh"><button data-w="st" class="on">À une station</button><button data-w="btw">Entre 2 stations</button><button data-w="no">Je ne sais pas</button></div>
   <div class="repsel" id="repSt"><select id="repS1" aria-label="Station"></select><span id="repAnd" class="hide">et</span><select id="repS2" class="hide" aria-label="Station suivante"></select></div>
   <button class="btn" id="repSend" disabled>Envoyer</button><button class="btn sec2" id="repNo">Annuler</button>
@@ -1052,6 +1060,7 @@ function depPath(stopId,line,count){return (line?'/lines/'+clean(line.id):'')+'/
 /* ---------- navigation ---------- */
 function show(v){
   ['fav','trip','search','stop','line','traffic','set'].forEach(function(x){$('v-'+x).className=x===v?'':'hide'});
+  curView=v;paintFab();
   var bs=$('tabs').querySelectorAll('button');
   for(var i=0;i<bs.length;i++)bs[i].className=bs[i].getAttribute('data-v')===(v==='stop'||v==='line'?lastView:v)?'on':'';
   var sub=v==='stop'||v==='line';
@@ -1681,7 +1690,15 @@ applyFeats();paintFeats();
 var QFB={projectId:'quai-signalements',apiKey:'AIzaSyCKDJCFPE4fUw07HreoqNhk9vocFFmhbB4'};
 function fbOn(){return !!(QFB.projectId&&QFB.apiKey)&&feat('reports')}
 var REP_TYPES=[['courant','⚡','Panne de courant'],['panne','🛑','Train en panne / arrêté'],['interrompu','⛔','Trafic interrompu'],['ralenti','🐢','Trafic ralenti'],['reprise','🔄','Trafic reprend progressivement'],['normal','✅','Retour à la normale'],
- ['bloque','⏸','Coincé entre 2 stations'],['portes','🚪','Portes bloquées'],['alarme','🚨','Signal d\'alarme'],['incident','🚑','Incident voyageur'],['colis','🎒','Colis suspect'],['fermee','🚧','Station fermée'],['bonde','🧍','Rame bondée'],['quai','👥','Quai bondé'],['clim','🌡','Ni chauffage ni clim'],['ascenseur','🛗','Ascenseur ou escalator en panne'],['sale','🧹','Rame sale']];
+ ['bloque','⏳','Coincé entre 2 stations'],['portes','🚪','Portes bloquées'],['alarme','🚨','Signal d\'alarme'],['incident','🚑','Incident voyageur'],['colis','🎒','Colis suspect'],['fermee','🚧','Station fermée'],['bonde','🧍','Rame bondée'],['quai','👥','Quai bondé'],['clim','🌡','Ni chauffage ni clim'],['ascenseur','🛗','Ascenseur ou escalator en panne'],['sale','🧹','Rame sale']];
+var curView='fav';
+/* gros bouton façon Waze : sur Favoris, station, ligne et Trafic */
+function paintFab(){var b=$('repFab');if(b)b.className='fab'+(fbOn()&&['fav','stop','line','traffic'].indexOf(curView)>=0?'':' hide')}
+function fabCtx(){
+  if(curView==='line'&&curPlan&&curPlan.l)return{lines:[curPlan.l]};
+  if(curView==='stop'&&cur){var ls=[];for(var k in curLines)ls.push(curLines[k]);if(curLine)ls=[curLine];return{lines:ls,st:stationName(cur)}}
+  var fl=favLines();return fl.length===1?{lines:fl}:{};
+}
 var REP_BY={};REP_TYPES.forEach(function(t){REP_BY[t[0]]=t});
 var STD_LINES=[['1','FFCD00','metro'],['2','003CA6','metro'],['3','837902','metro'],['3B','6EC4E8','metro'],['4','CF009E','metro'],['5','FF7E2E','metro'],['6','6ECA97','metro'],['7','FA9ABA','metro'],['7B','6ECA97','metro'],['8','E19BDF','metro'],['9','B6BD00','metro'],['10','C9910D','metro'],['11','704B1C','metro'],['12','007852','metro'],['13','6EC4E8','metro'],['14','62259D','metro'],['A','E2312F','rer'],['B','5291CE','rer'],['C','FFCE00','rer'],['D','00814F','rer'],['E','C04191','rer']];
 function lineMode(l){var m=String(l.commercial_mode||l.physical_mode||l.mode||'').toLowerCase();return /metro|métro/.test(m)?'metro':/rer|rapid/.test(m)?'rer':/tram/.test(m)?'tram':/bus/.test(m)?'bus':/train|transilien|local/.test(m)?'train':(/^(\d{1,2}|3B|7B)$/.test(l.code||'')?'metro':/^[A-E]$/.test(l.code||'')?'rer':'')}
@@ -1748,7 +1765,7 @@ function openRep(ctx){
     [].forEach.call($('repWh').children,function(x){x.className=x.getAttribute('data-w')===w?'on':''})}
   $('repWh').onclick=function(e){var b=e.target.closest('button');if(!b)return;repSel.w=b.getAttribute('data-w');whUpd()};
   loadSt();whUpd();
-  $('repTypes').innerHTML=REP_TYPES.map(function(t){return '<button data-t="'+t[0]+'">'+t[1]+' '+esc(t[2])+'</button>'}).join('');
+  $('repTypes').innerHTML=REP_TYPES.map(function(t){return '<button data-t="'+t[0]+'"><i>'+t[1]+'</i><span>'+esc(t[2])+'</span></button>'}).join('');
   $('repTypes').onclick=function(e){var b=e.target.closest('button');if(!b)return;repSel.t=b.getAttribute('data-t');[].forEach.call($('repTypes').children,function(x){x.className=x===b?'on':''});
     if(repSel.t==='bloque'){repSel.w='btw';whUpd()}upd()};
   function upd(){$('repSend').disabled=!(repSel.l&&repSel.t)}upd();
@@ -1766,6 +1783,7 @@ $('repSend').addEventListener('click',function(){
     .catch(function(e){b.disabled=false;toast(e.status===409?'Attends 2 minutes entre deux signalements':e.status===403?'Refusé par le serveur (règles Firebase à mettre à jour)':'Envoi impossible : '+e.message)});
 });
 document.addEventListener('click',function(e){
+  if(e.target.closest('#repFab')){if(navigator.vibrate)navigator.vibrate(15);openRep(fabCtx());return}
   if(e.target.closest('#repAdd'))openRep({});
   if(e.target.closest('#repMore'))show('traffic');
   if(e.target.closest('#repHere')){var ls=[];for(var k in curLines)ls.push(curLines[k]);if(curLine)ls=[curLine];openRep({lines:ls,st:cur?stationName(cur):''})}
