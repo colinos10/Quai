@@ -1674,7 +1674,7 @@ $('featList').addEventListener('change',function(e){var c=e.target.closest('inpu
 applyFeats();paintFeats();
 /* ---------- « Waze du métro » : signalements des voyageurs, partagés via Firebase (Firestore, appels REST directs) ----------
    Choix rapides uniquement (rien à modérer), anonymes, visibles 45 min, prolongés quand d'autres confirment « Toujours là ». */
-var QFB={projectId:'',apiKey:''};
+var QFB={projectId:'quai-signalements',apiKey:'AIzaSyCKDJCFPE4fUw07HreoqNhk9vocFFmhbB4'};
 function fbOn(){return !!(QFB.projectId&&QFB.apiKey)&&feat('reports')}
 var REP_TYPES=[['courant','⚡','Panne de courant'],['panne','🛑','Train en panne / arrêté'],['interrompu','⛔','Trafic interrompu'],['ralenti','🐢','Trafic ralenti'],['reprise','🔄','Trafic reprend progressivement'],['normal','✅','Retour à la normale'],
  ['incident','🚑','Incident voyageur'],['colis','🎒','Colis suspect'],['fermee','🚧','Station fermée'],['bonde','🧍','Rame bondée'],['quai','👥','Quai bondé'],['clim','🌡','Ni chauffage ni clim'],['ascenseur','🛗','Ascenseur ou escalator en panne'],['sale','🧹','Rame sale']];

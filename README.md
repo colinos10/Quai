@@ -103,3 +103,4 @@ Données : Île-de-France Mobilités (PRIM). Quai n'est pas une app officielle d
 - Une politique de sécurité (CSP) limite les scripts autorisés. La bibliothèque de cartes est vérifiée par empreinte (SRI).
 - Toutes les données externes (API, liens de partage, sauvegardes) sont échappées ou validées champ par champ avant affichage.
 - Position : seulement arrondie (~1 km pour la météo, ~100 m pour Vélib') quand elle est envoyée à un service tiers.
+- **Signalements des voyageurs** (« Waze du métro ») : Firebase Firestore, projet quai-signalements, règles dans firestore.rules.
