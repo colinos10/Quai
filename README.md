@@ -104,3 +104,5 @@ Données : Île-de-France Mobilités (PRIM). Quai n'est pas une app officielle d
 - Toutes les données externes (API, liens de partage, sauvegardes) sont échappées ou validées champ par champ avant affichage.
 - Position : seulement arrondie (~1 km pour la météo, ~100 m pour Vélib') quand elle est envoyée à un service tiers.
 - **Signalements des voyageurs** (« Waze du métro ») : Firebase Firestore, projet quai-signalements, règles dans firestore.rules.
+- **Trajet partagé en direct** : pendant le suivi, un lien secret permet à un proche de voir où tu en es et ton heure d'arrivée (Firebase, collection shares).
+- **Signalements sur les cartes** (plan des lignes et carte en direct), **trajet le moins bondé**, **merci des voyageurs**, **mes stats du mois**.

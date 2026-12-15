@@ -9,6 +9,7 @@ rx:[
  [/à l'instant/g,'just now'],[/ · confirmé (\d+) fois/g,' · confirmed $1×'],[/^À (.+)$/g,'At $1'],
  [/^Entre (.+) et (.+) · /g,'Between $1 and $2 · '],
  [/🚃 Où monter : /g,'🚃 Where to board: '],[/ · voiture (\d+)\/(\d+)/g,' · car $1/$2'],[/^en tête$/g,'front'],[/^en queue$/g,'rear'],[/^au milieu$/g,'middle'],
+ [/^En route vers (.+)$/g,'On the way to $1'],[/Arrivée vers (\d\d:\d\d)/g,'Arriving around $1'],[/^Ensuite : /g,'Then: '],[/^À bord de la (\S+)/g,'On line $1'],[/Arrivé\(e\) à /g,'Arrived at '],[/🙌 Tes signalements ont été confirmés (\d+) fois\. Merci !/g,'🙌 Your reports were confirmed $1 times. Thanks!'],[/Mes stats de (\S+)/g,'My stats for $1'],[/· horaires prévus/g,'· scheduled times'],
  [/\bPars dans (\d+) min\b/g,'Leave in $1 min'],[/\bPars maintenant\b/g,'Leave now'],[/\(ligne (\S+)\)/g,'(line $1)'],[/(\d+) \/ (\d+) stations prêtes pour aujourd'hui/g,'$1 / $2 stations ready for today'],[/\bTéléchargement…/g,'Downloading…'],
  [/\bdans moins d'une minute\b/g,'in under a minute'],
  [/\bdans (\d+) min\b/g,'in $1 min'],

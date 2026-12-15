@@ -34,6 +34,26 @@ service cloud.firestore {
 
       allow delete: if false;
     }
+    // trajet partagé en direct : lien secret (16 caractères), lisible seulement par qui a le lien, jamais listable
+    match /shares/{id} {
+      allow get: if true;
+      allow list: if false;
+      allow create: if id.matches('^[a-z0-9]{16}$') && okShare(request.resource.data);
+      allow update: if resource.data.dev == request.resource.data.dev && okShare(request.resource.data);
+      allow delete: if false;
+    }
+    function okShare(d) {
+      return d.keys().hasOnly(['dev','to','eta','cur','nxt','nxtT','code','color','upd','exp','done'])
+        && d.dev is string && d.dev.matches('^[a-z0-9]{12}$')
+        && d.to is string && d.to.size() <= 80
+        && d.cur is string && d.cur.size() <= 120
+        && d.nxt is string && d.nxt.size() <= 120
+        && d.code is string && d.code.size() <= 5
+        && d.color is string && d.color.matches('^([0-9A-Fa-f]{6})?$')
+        && d.eta is timestamp && d.nxtT is timestamp && d.upd is timestamp
+        && d.exp is timestamp && d.exp <= request.time + duration.value(6, 'h')
+        && d.done is bool;
+    }
     match /{document=**} { allow read, write: if false; }
   }
 }

@@ -580,6 +580,13 @@ ol.pl{position:relative}
 .repsel .hide{display:none}
 .repq{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.repq button{border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:14px;padding:10px 14px;font:inherit;font-weight:700;font-size:14px;text-align:left}.repq button.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 18%,var(--card))}
 .rsum{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px;font-size:13px;color:var(--mut)}.rs{display:inline-flex;align-items:center;gap:5px;background:var(--soft);border-radius:999px;padding:3px 10px 3px 4px;color:var(--ink)}.rs .l{transform:scale(.8)}
+.repm{width:30px;height:30px;border-radius:50%;background:#f59e0b;display:grid;place-items:center;font-size:16px;box-shadow:0 2px 8px rgba(0,0,0,.4);border:2px solid #fff}
+.prep{display:block;color:#f59e0b!important;font-weight:700}
+.jcrowd{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.jcrowd:empty{display:none}.lbest{font-size:13px;font-weight:800;color:var(--ok);align-self:center}
+.thx{margin:4px 0 6px;font-size:14px;font-weight:700;color:var(--ok)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px 8px;padding:14px}.stats div{text-align:center}.stats b{display:block;font-size:20px}.stats small{color:var(--mut);font-size:12px}
+#fLive{border:0;background:none;color:var(--acc);width:40px;height:40px;display:grid;place-items:center}#fLive svg{width:20px;height:20px}#fLive.on{color:#ef4444}
+.sview .gslides p{margin:6px 0}.sview .gico{font-size:46px}.sveta{font-size:18px}.svcur{font-size:17px;font-weight:700;display:flex;align-items:center;gap:8px;justify-content:center}.svnxt{color:var(--mut)}
 </style>
 </head>
 <body>
@@ -743,6 +750,7 @@ ol.pl{position:relative}
         <input id="base" type="text" autocomplete="off">
       </div>
     </div>
+    <div id="statsBox"></div>
     <div class="sec">Fonctionnalités</div>
     <div class="card" id="featList"></div>
     <div class="sec">Retour du boulot</div>
@@ -790,6 +798,7 @@ ol.pl{position:relative}
 
 <button class="fab hide" id="repFab" aria-label="Signaler un problème"><svg viewBox="0 0 24 24"><path d="M12 3 2 20h20z" fill="currentColor"/><path d="M12 9v5M12 17v.5" stroke="#1a1a1a" stroke-width="2.4" stroke-linecap="round"/></svg></button>
 <div class="toast" id="toast"></div>
+<div class="guide hide" id="shareView"><div class="gslides" id="svBody"></div><div class="gnav"><span></span><button class="btn" id="svClose">Ouvrir Quai</button></div></div>
 <div class="impsheet hide" id="repSheet"><div class="impbox"><h2>Signaler</h2><p class="hint" id="repWhere"></p>
   <div class="reptypes" id="repTypes"></div>
   <div class="sec" style="margin:4px 0 6px">Ligne</div><div class="replines" id="repLines"></div>
@@ -1072,7 +1081,7 @@ function show(v){
   $('clock').className='clock'+(sub?' hide':'');
   if(!sub){$('title').textContent=TITLES[v];lastView=v;stopTimer()}
   if(v==='fav'||v==='trip')renderSaved();
-  if(v==='set')paintHomeSet();
+  if(v==='set'){paintHomeSet();paintStats()}
   if(v==='traffic')paintReports(false);
   if(v==='fav')renderFavs();
   if(v==='search'){$('pSearch').className=cfg.src==='p'?'':'hide';$('cSearch').className=cfg.src==='c'?'':'hide';if(cfg.src==='c'&&!cLines.length)cLoadLines()}
@@ -1655,6 +1664,8 @@ var FEATS=[
  ['trips','Raccourcis de trajets','Tes trajets enregistrés en haut des Favoris','#favTrips .ftr:not(#myLive){display:none!important}'],
  ['bis','Trajet bis','Proposer un trajet sans la ligne perturbée','.bis{display:none!important}'],
  ['reports','Signalements des voyageurs','« Waze du métro » : voir et signaler pannes, reprises, rames bondées (anonyme, sans quota PRIM)','#favReports,#trRep,#stopRep{display:none!important}'],
+ ['livetrip','Trajet partagé en direct','Un lien pour qu\'un proche suive ton trajet et ton heure d\'arrivée (pendant le suivi)',''],
+ ['stats','Mes stats du mois','Trajets suivis, temps dans les transports, signalements (calculé sur le téléphone)','#statsBox{display:none!important}'],
  ['wxhome','Météo à l\'accueil','Météo du moment et des prochaines heures en haut des Favoris (Open-Meteo, sans quota PRIM)','#favWx{display:none!important}'],
  ['g','Stations'],
  ['firstlast','Premier et dernier passage','En bas de l\'écran d\'une station','#firstLast{display:none!important}'],
@@ -1710,6 +1721,7 @@ function devId(){var d=load('devId','');if(!/^[a-z0-9]{12}$/.test(d)){d='';var c
 function fsBase(){return 'https://firestore.googleapis.com/v1/projects/'+encodeURIComponent(QFB.projectId)+'/databases/(default)/documents'}
 function fsPost(path,body){return fetch(fsBase()+path+(path.indexOf('?')>=0?'&':'?')+'key='+encodeURIComponent(QFB.apiKey),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(function(r){return r.json().catch(function(){return{}}).then(function(j){if(!r.ok){var e=new Error((j.error&&j.error.message)||('Erreur '+r.status));e.status=r.status;throw e}return j})})}
 function fsTs(ms){return new Date(ms).toISOString()}
+function fsReq(method,path,body){return fetch(fsBase()+path+(path.indexOf('?')>=0?'&':'?')+'key='+encodeURIComponent(QFB.apiKey),{method:method,headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined}).then(function(r){return r.json().catch(function(){return{}}).then(function(j){if(!r.ok){var e=new Error((j.error&&j.error.message)||('Erreur '+r.status));e.status=r.status;throw e}return j})})}
 function fsVal(v){if(!v)return null;if('stringValue' in v)return v.stringValue;if('integerValue' in v)return +v.integerValue;if('timestampValue' in v)return new Date(v.timestampValue).getTime();return null}
 /* signalements encore actifs : 1 requête, gardée 1 min (et rien en mode éco sans action) */
 function repList(force){
@@ -1740,7 +1752,12 @@ function paintReports(force){
     var mine={};favLines().forEach(function(l){mine[repKey(l.code,lineMode(l))]=1;mine[repKey(l.code,'')]=1});
     var fr=all.filter(function(r){return mine[repKey(r.code,r.mode)]||mine[repKey(r.code,'')]});
     $('favReports').innerHTML=fr.length?'<div class="reps"><div class="reph">'+ico('alert')+'<b>Signalé par des voyageurs</b></div>'+fr.slice(0,3).map(function(r){return repHtml(r,true)}).join('')+(fr.length>3?'<button class="repmore" id="repMore">+ '+(fr.length-3)+' · voir dans Trafic</button>':'')+'</div>':'';
-    $('trRep').innerHTML='<div class="reps"><div class="reph">'+ico('alert')+'<b>Signalements des voyageurs</b><button class="repadd" id="repAdd">+ Signaler</button></div>'+(all.length?all.slice(0,20).map(function(r){return repHtml(r,true)}).join(''):'<p class="mut" style="margin:6px 0 2px">Rien de signalé en ce moment.</p>')+'</div>';
+    /* merci : confirmations reçues par mes signalements (gardées sur le téléphone) */
+    var mr=load('myReps',{}),gain=0;all.forEach(function(r){if(r.id in mr&&r.yes>mr[r.id]){gain+=r.yes-mr[r.id];mr[r.id]=r.yes}});
+    var ks=Object.keys(mr);if(ks.length>60)ks.slice(0,ks.length-60).forEach(function(k){delete mr[k]});store('myReps',mr);
+    if(gain){statAdd('thanks',gain);toast('🙌 Ton signalement a été confirmé par '+gain+' voyageur'+(gain>1?'s':''))}
+    var th=load('thanksAll',0)+gain;if(gain)store('thanksAll',th);
+    $('trRep').innerHTML='<div class="reps"><div class="reph">'+ico('alert')+'<b>Signalements des voyageurs</b><button class="repadd" id="repAdd">+ Signaler</button></div>'+(th?'<p class="thx">🙌 Tes signalements ont été confirmés '+th+' fois. Merci !</p>':'')+(all.length?all.slice(0,20).map(function(r){return repHtml(r,true)}).join(''):'<p class="mut" style="margin:6px 0 2px">Rien de signalé en ce moment.</p>')+'</div>';
     if(cur&&$('v-stop').className===''){var codes={};for(var k in curLines){var l=curLines[k];codes[repKey(l.code,lineMode(l))]=1}
       var sr=all.filter(function(r){return codes[repKey(r.code,r.mode)]});
       $('stopRep').innerHTML='<div class="reps slim">'+sr.slice(0,3).map(function(r){return repHtml(r,true)}).join('')+'<button class="repadd" id="repHere">⚡ Signaler un problème ici</button></div>'}
@@ -1799,7 +1816,7 @@ $('repSend').addEventListener('click',function(){
   var t=now(),bucket=Math.floor(t/12e4),id=devId()+'_'+bucket,l=repSel.l;
   var f={code:{stringValue:String(l.code).substr(0,5)},color:{stringValue:/^[0-9a-f]{6}$/i.test(l.color)?l.color:''},mode:{stringValue:l.mode||''},type:{stringValue:repSel.t},st:{stringValue:repSel.st.substr(0,60)},dev:{stringValue:devId()},
     at:{timestampValue:fsTs(t)},exp:{timestampValue:fsTs(t+45*6e4)},yes:{integerValue:'0'},no:{integerValue:'0'}};
-  fsPost('/reports?documentId='+id,{fields:f}).then(function(){$('repSheet').className='impsheet hide';toast('Merci ! Ton signalement est visible par tous');paintReports(true)})
+  fsPost('/reports?documentId='+id,{fields:f}).then(function(){var mr=load('myReps',{});mr[id]=0;store('myReps',mr);statAdd('rep',1);$('repSheet').className='impsheet hide';toast('Merci ! Ton signalement est visible par tous');paintReports(true)})
     .catch(function(e){b.disabled=false;toast(e.status===409?'Attends 2 minutes entre deux signalements':e.status===403?'Refusé par le serveur (règles Firebase à mettre à jour)':'Envoi impossible : '+e.message)});
 });
 document.addEventListener('click',function(e){
@@ -1833,7 +1850,7 @@ function findTrip(forceT){
   fromP.then(function(fromId){
     addRecent();renderSaved();
     /* arrondi à la minute : deux recherches identiques coûtent une seule requête pendant 1 min */
-    var path='/journeys?from='+encodeURIComponent(fromId)+'&to='+encodeURIComponent(trip.to.id)+'&datetime='+dt+(arrMode()?'&datetime_represents=arrival':'')+'&count=3&data_freshness=realtime&depth=0&disable_geojson=true&max_walking_direct_path_duration=2700'+(feat('bss')&&!load('noBss',false)?'&direct_path_mode[]=walking&direct_path_mode[]=bss':'')+(load('wheel',false)&&feat('wheel')?'&wheelchair=true':'')+avoid.map(function(a){return '&forbidden_uris[]='+encodeURIComponent(a.id)}).join('');
+    var path='/journeys?from='+encodeURIComponent(fromId)+'&to='+encodeURIComponent(trip.to.id)+'&datetime='+dt+(arrMode()?'&datetime_represents=arrival':'')+'&count=3&data_freshness=realtime&depth=1&disable_geojson=true&max_walking_direct_path_duration=2700'+(feat('bss')&&!load('noBss',false)?'&direct_path_mode[]=walking&direct_path_mode[]=bss':'')+(load('wheel',false)&&feat('wheel')?'&wheelchair=true':'')+avoid.map(function(a){return '&forbidden_uris[]='+encodeURIComponent(a.id)}).join('');
     return cached(api,path,6e4,true,forceT===true);
   }).then(function(d){
     var js=(d.journeys||[]);
@@ -1888,6 +1905,20 @@ function isBss(j){return (j.tags||[]).indexOf('bss')>=0||(j.sections||[]).some(f
 function bssTxt(j){var w=0,b=0;(j.sections||[]).forEach(function(x){if(x.type==='street_network'){if(x.mode==='bike')b+=x.duration;else w+=x.duration}});return Math.round(b/60)+' min à vélo'+(w>60?' + '+Math.round(w/60)+' min à pied':'')}
 /* météo (Open-Meteo : gratuit, sans clé, hors quota PRIM) : seulement si le trajet fait marcher ou pédaler, gardée 30 min */
 function walkMin(j){var w=0;(j.sections||[]).forEach(function(x){if(x.type==='street_network'||x.type==='transfer'&&x.transfer_type==='walking')w+=x.duration||0});return w/60}
+/* affluence habituelle de chaque trajet, à l'heure où tu y seras (crowd.json, 0 requête PRIM) */
+function saOf(pl){pl=pl||{};var sp=pl.stop_point||{},sa=sp.stop_area||pl.stop_area||{};return sa.id||''}
+function tripCrowd(js){
+  if(!feat('crowd')||!js.length)return;
+  crowdData().then(function(){
+    var scores=js.map(function(j){var mx=-1;(j.sections||[]).forEach(function(x){if(x.type!=='public_transport')return;
+      [[saOf(x.from),x.departure_date_time],[saOf(x.to),x.arrival_date_time]].forEach(function(q){if(!q[0]||!q[1])return;var p=((CROWD.z||{})[String(numId(q[0]))]||[])[dayCat()]||'';if(!p)return;
+        var v=parseInt(p.charAt(parseNav(q[1]).getHours()),36)/35;if(v>mx)mx=v})});return mx});
+    var ok=scores.filter(function(v){return v>=0});if(!ok.length)return;var mn=Math.min.apply(null,ok),mxs=Math.max.apply(null,ok),fast=Math.min.apply(null,js.map(function(j){return j.duration}));
+    scores.forEach(function(v,i){var el=document.querySelector('.jcrowd[data-ix="'+i+'"]');if(!el||v<0)return;var lv=v>=.7?['Très chargé','c3']:v>=.4?['Chargé','c2']:['Plutôt calme','c1'];
+      var best=js.length>1&&v===mn&&mxs-mn>=.15&&js[i].duration<=fast+6*60;
+      el.innerHTML='<span class="cpill '+lv[1]+'">'+ico('walk')+'<b>'+lv[0]+'</b></span>'+(best?'<span class="lbest">👍 Le moins bondé</span>':'')});
+  }).catch(function(){});
+}
 function tripMeteo(js,extra){
   var box=$('tMeteo');if(!box||!feat('meteo'))return;var all=js.concat(extra.filter(Boolean)),walky=all.some(function(j){return walkMin(j)>=8||isBss(j)});if(!all[0])return;
   var c=null;all.forEach(function(j){(j.sections||[]).forEach(function(x){c=c||coordOf(x.from)||coordOf(x.to)})});if(!c)return;
@@ -1909,7 +1940,7 @@ function paintJourneys(js,age){
     if(bike)lastBike=bike;else if(orig===lastJs)bike=lastBike;
     if(!js.length&&walk){js=[walk];walk=null}
     if(walk)lastWalk=walk;else if(orig===lastJs)walk=lastWalk;
-    setTimeout(function(){tripMeteo(js,[walk,bike])},0);
+    setTimeout(function(){tripMeteo(js,[walk,bike]);tripCrowd(js)},0);
     lastJs=js; /* les boutons des cartes utilisent ces index */
     var best=js[0];
     var bikeHtml=bike&&feat('bss')?'<div class="card walkc bikec">'+ico('bike')+'<div><b>En Vélib\' : '+dur(bike.duration)+'</b><small>'+(best&&bike.duration<best.duration?'Plus rapide que les transports !':'Arrivée '+hhmm(bike.arrival_date_time))+' · '+esc(bssTxt(bike))+'</small></div></div>':'';
@@ -1928,7 +1959,7 @@ function paintJourneys(js,age){
         return '';
       }).join('');
       var isSaved=savedIdx(trip.from,trip.to,viaOf(j))>=0,usual=vk&&viaKey(viaOf(j))===vk;
-      return '<details class="card jr'+(usual?' usual':'')+'"'+(ix?'':' open')+'><summary>'+(usual?'<span class="ut">'+ico('star')+'Ton trajet habituel</span>':'')+'<div class="jt"><span class="big">'+hhmm(j.departure_date_time)+' → '+hhmm(j.arrival_date_time)+'</span><span class="dd">'+dur(j.duration)+'</span></div><div class="jc">'+chain+'</div><small class="mut">'+(pts.length<2?'Direct':(pts.length-1)+' correspondance'+(pts.length>2?'s':''))+(j.durations&&j.durations.walking?' · '+dur(j.durations.walking)+' à pied':'')+'</small>'+rameSum(j)+'</summary><div class="steps">'+steps+
+      return '<details class="card jr'+(usual?' usual':'')+'"'+(ix?'':' open')+'><summary>'+(usual?'<span class="ut">'+ico('star')+'Ton trajet habituel</span>':'')+'<div class="jt"><span class="big">'+hhmm(j.departure_date_time)+' → '+hhmm(j.arrival_date_time)+'</span><span class="dd">'+dur(j.duration)+'</span></div><div class="jc">'+chain+'</div><small class="mut">'+(pts.length<2?'Direct':(pts.length-1)+' correspondance'+(pts.length>2?'s':''))+(j.durations&&j.durations.walking?' · '+dur(j.durations.walking)+' à pied':'')+'</small>'+rameSum(j)+'<span class="jcrowd" data-ix="'+ix+'"></span></summary><div class="steps">'+steps+
         '<div class="svr"><button class="sv'+(isSaved?' on':'')+'" data-j="'+ix+'">'+ico(isSaved?'star':'star-o')+(isSaved?'Enregistré':'Enregistrer')+'</button><button class="sh" data-j="'+ix+'">'+ico('share')+'Partager</button></div><div class="svr"><button class="fw" data-j="'+ix+'">'+ico('route')+'Suivre ce trajet</button><button class="sh mapj" data-j="'+ix+'">'+ico('map')+'Carte</button></div></div></details>';
     }).join('')+walkHtml+bikeHtml+(age?'<p class="note">Hors ligne · résultat '+ageTxt(age)+'</p>':'');
 }
@@ -1967,15 +1998,69 @@ function startFollow(j){
     st.push({k:'off',t:x.arrival_date_time,txt:'Descends à '+cleanDir((x.to||{}).name),c:di});});
   if(!st.length){toast('Rien à suivre sur ce trajet');return}
   follow={st:st,end:j.arrival_date_time,to:trip.to.name,done:{}};store('follow',follow);ftStart();
+  var lc={};st.forEach(function(x){if(x.k==='on'&&x.c.code)lc[x.c.code]=1});statAdd('trips',1,lc);statAdd('min',Math.round((j.duration||0)/60));
   try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}
   toast('Suivi lancé : garde Quai ouvert, il vibrera et t\'annoncera chaque arrêt');if(load('voice',true))say('Suivi lancé. '+st[0].txt+' à '+hhmm(st[0].t).replace(':',' heures ')+'.');paintFollow();window.scrollTo(0,0);
 }
-function stopFollow(){follow=null;store('follow',null);paintFollow()}
+/* ---------- trajet partagé en direct : un lien secret, mis à jour au plus 1 fois par minute pendant le suivi ---------- */
+function monthKey(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)}
+function statAdd(k,v,extra){var st=load('stats',{});var m=monthKey();if(st.m!==m)st={m:m,trips:0,min:0,lines:{},rep:0,thanks:0};st[k]=(st[k]||0)+v;if(extra)for(var c in extra)st.lines[c]=(st.lines[c]||0)+extra[c];store('stats',st)}
+function paintStats(){
+  var box=$('statsBox');if(!box)return;if(!feat('stats')){box.innerHTML='';return}var st=load('stats',{});if(st.m!==monthKey())st={trips:0,min:0,lines:{},rep:0,thanks:0};
+  var top=Object.keys(st.lines||{}).sort(function(a,b){return st.lines[b]-st.lines[a]})[0];
+  var mois=new Date().toLocaleDateString('fr-FR',{month:'long'});
+  box.innerHTML='<div class="sec">Mes stats de '+esc(mois)+'</div><div class="card stats"><div><b>'+(st.trips||0)+'</b><small>trajet'+(st.trips>1?'s':'')+' suivi'+(st.trips>1?'s':'')+'</small></div><div><b>'+(st.min>=60?Math.floor(st.min/60)+' h '+('0'+st.min%60).slice(-2):(st.min||0)+' min')+'</b><small>dans les transports</small></div><div><b>'+(top?esc(top):'—')+'</b><small>ligne la plus prise</small></div><div><b>'+(st.rep||0)+'</b><small>signalement'+(st.rep>1?'s':'')+'</small></div><div><b>'+(st.thanks||0)+'</b><small>merci reçus</small></div></div><p class="note" style="margin:6px 4px 0">Calculé sur ton téléphone, à partir des trajets que tu suis.</p>';
+}
+function rid(n){var c='abcdefghijklmnopqrstuvwxyz0123456789',o='';var a=new Uint8Array(n);(window.crypto||{getRandomValues:function(x){for(var i=0;i<x.length;i++)x[i]=Math.random()*256;return x}}).getRandomValues(a);for(var i=0;i<n;i++)o+=c.charAt(a[i]%36);return o}
+function shareState(){
+  var nx=null,last=null;follow.st.forEach(function(x){if(!nx&&mins(x.t)>=-1)nx=x;else if(!nx)last=x});
+  var cur=!nx?'Arrivé(e) à '+follow.to:nx.k==='off'?'À bord de la '+(nx.c.code||'ligne'):last&&last.k==='off'?'En correspondance':'En route vers la station';
+  return{cur:cur,nxt:nx?nx.txt:'',nxtT:nx?parseNav(nx.t).getTime():0,code:nx?String(nx.c.code||''):'',color:nx&&/^[0-9a-f]{6}$/i.test(nx.c.color||'')?nx.c.color:''};
+}
+function shareFields(done){var st=shareState(),eta=parseNav(follow.end).getTime();
+  return{dev:{stringValue:devId()},to:{stringValue:String(follow.to||'').substr(0,80)},eta:{timestampValue:fsTs(eta)},cur:{stringValue:(done?'Arrivé(e) à '+follow.to:st.cur).substr(0,120)},nxt:{stringValue:done?'':st.nxt.substr(0,120)},
+    nxtT:{timestampValue:fsTs(st.nxtT||eta)},code:{stringValue:st.code.substr(0,5)},color:{stringValue:st.color},upd:{timestampValue:fsTs(now())},exp:{timestampValue:fsTs(done?now()+10*6e4:Math.min(eta+30*6e4,now()+6*36e5))},done:{booleanValue:!!done}}}
+var shareLast=0,shareKey='';
+function shareSend(done){
+  if(!follow||!follow.share||!fbOn())return;var f=shareFields(done),k=f.cur.stringValue+'|'+f.nxt.stringValue;shareLast=Date.now();shareKey=k;
+  var mask=Object.keys(f).filter(function(x){return x!=='dev'}).map(function(x){return 'updateMask.fieldPaths='+x}).join('&');
+  fsReq('PATCH','/shares/'+follow.share+'?'+mask,{fields:f}).catch(function(){});
+}
+function shareTick(){if(!follow||!follow.share)return;var st=shareState(),k=st.cur+'|'+st.nxt;if(k!==shareKey||Date.now()-shareLast>6e4)shareSend(false)}
+function shareStart(){
+  if(!follow)return;if(follow.share){shareOrCopy(shareUrl(follow.share));return}
+  var id=rid(16);follow.share=id;store('follow',follow);
+  fsReq('POST','/shares?documentId='+id,{fields:shareFields(false)}).then(function(){shareLast=Date.now();paintFollow();
+    var url=shareUrl(id);if(navigator.share)navigator.share({title:'Mon trajet en direct',text:'Suis mon trajet en direct jusqu\'à '+follow.to+' :',url:url}).catch(function(){});else shareOrCopy(url)})
+    .catch(function(e){follow.share=null;store('follow',follow);toast(e.status===403?'Refusé par le serveur (règles Firebase à mettre à jour)':'Partage impossible : '+e.message)});
+}
+function shareUrl(id){return location.origin+location.pathname+'#suivi='+id}
+document.addEventListener('click',function(e){if(e.target.closest('#fLive'))shareStart()});
+/* vue de la personne qui reçoit le lien : lecture toutes les 30 s tant que l'écran est ouvert */
+var SV=null;
+function hmLocal(ms){var d=new Date(ms);return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)}
+function openShareView(id){
+  if(!/^[a-z0-9]{16}$/.test(id)||!QFB.projectId)return false;
+  $('shareView').className='guide sview';var stop=false;
+  function paint(d){var f=d.fields||{},g=function(k){return fsVal(f[k])},done=f.done&&f.done.booleanValue,eta=g('eta'),exp=g('exp'),upd=g('upd');
+    var m=Math.max(0,Math.round((eta-now())/6e4)),ago=Math.max(0,Math.round((now()-upd)/6e4));
+    var over=exp<now();
+    $('svBody').innerHTML='<div class="gico">'+(done?'✅':over?'⏹':'🚇')+'</div><h2>'+(done?esc(g('cur')):over?'Ce partage est terminé':'En route vers '+esc(g('to')))+'</h2>'+
+      (done||over?'':'<p class="sveta">Arrivée vers <b>'+hmLocal(eta)+'</b> · dans '+m+' min</p><p class="svcur">'+(g('code')?badge({code:g('code'),color:g('color')})+' ':'')+esc(g('cur'))+'</p>'+(g('nxt')?'<p class="svnxt">Ensuite : '+esc(g('nxt'))+' · '+hmLocal(g('nxtT'))+'</p>':''))+
+      '<p class="note">'+(over?'':'Mis à jour '+(ago<1?'à l\'instant':'il y a '+ago+' min')+' · horaires prévus')+'</p>';
+    if(done||over)stop=true;}
+  function load0(){if(stop||$('shareView').className.indexOf('hide')>=0)return;if(document.hidden)return;
+    fsReq('GET','/shares/'+id).then(paint).catch(function(e){$('svBody').innerHTML='<div class="gico">⚠️</div><h2>Partage introuvable</h2><p>'+(e.status===404?'Ce lien a expiré ou n\'existe pas.':'Connexion impossible pour le moment.')+'</p>'})}
+  $('svBody').innerHTML='<p class="mut">Chargement…</p>';load0();clearInterval(SV);SV=setInterval(load0,30000);
+  $('svClose').onclick=function(){clearInterval(SV);$('shareView').className='guide hide';history.replaceState(null,'',location.pathname)};
+  return true;
+}
+function stopFollow(){if(follow&&follow.share)shareSend(true);follow=null;store('follow',null);paintFollow()}
 function paintFollow(){
   var h='';
   if(follow&&mins(follow.end)>-10){
     var nx=null;follow.st.forEach(function(x){if(!nx&&mins(x.t)>=-1)nx=x});
-    h=nx?'<div class="follow">'+badge(nx.c)+'<div><b>'+esc(nx.txt)+'</b><span>'+hhmm(nx.t)+' · '+(mins(nx.t)<1?'maintenant':'dans '+mins(nx.t)+' min')+'</span></div><button id="fShare" aria-label="Partager mon arrivée">'+ico('share')+'</button><button id="fStop" aria-label="Arrêter le suivi">'+ico('trash')+'</button></div>'
+    h=nx?'<div class="follow">'+badge(nx.c)+'<div><b>'+esc(nx.txt)+'</b><span>'+hhmm(nx.t)+' · '+(mins(nx.t)<1?'maintenant':'dans '+mins(nx.t)+' min')+'</span></div>'+(fbOn()&&feat('livetrip')?'<button id="fLive" class="'+(follow.share?'on':'')+'" aria-label="Partager mon trajet en direct">'+ico('loc')+'</button>':'')+'<button id="fShare" aria-label="Partager mon arrivée">'+ico('share')+'</button><button id="fStop" aria-label="Arrêter le suivi">'+ico('trash')+'</button></div>'
       :'<div class="follow"><div><b>Arrivée à '+esc(follow.to)+'</b><span>Bon trajet !</span></div><button id="fStop" aria-label="Arrêter le suivi">'+ico('trash')+'</button></div>';
   }else if(follow)stopFollow();
   var a=document.querySelectorAll('.followBox');for(var i=0;i<a.length;i++)a[i].innerHTML=h;
@@ -1984,7 +2069,7 @@ function followTick(){
   if(!follow)return;
   follow.st.forEach(function(x,i){var m=mins(x.t);if(x.k==='off'&&m<=1&&m>=-1&&!follow.done[i]){follow.done[i]=1;store('follow',follow);notify(x.txt,'Prochain arrêt : prépare-toi à descendre','follow');try{navigator.vibrate&&navigator.vibrate([300,150,300,150,300])}catch(e){}toast(x.txt+' !');if(load('voice',true))say('Prochain arrêt : '+x.txt.replace(/^Descends à /,'')+'. Prépare-toi à descendre.')}
     if(x.k==='on'&&m<=2&&m>=0&&!follow.done['b'+i]){follow.done['b'+i]=1;store('follow',follow);notify(x.txt,m<1?'Ton train arrive':'Dans '+m+' min','follow');if(load('voice',true))say(x.txt.replace(/^Monte dans/,'Ton train arrive : monte dans')+', dans '+minWord(m)+'.')}});
-  paintFollow();
+  paintFollow();shareTick();
 }
 /* en arrière-plan, le suivi continue (calcul local, 0 requête) pour vibrer et notifier */
 var FT=null;function ftStart(){if(!FT)FT=setInterval(function(){if(!follow){clearInterval(FT);FT=null;return}if(document.hidden)followTick()},20000)}
@@ -2366,7 +2451,7 @@ function loadPlan(i){
     if(!st.length){$('lnPlan').innerHTML='<p class="mut" style="padding:16px">Plan indisponible pour ce sens.</p>';return}
     $('lnPlan').innerHTML='<ol class="pl" style="--lc:'+esc(col)+'">'+st.map(function(x,k){var cls=(norm(x.n)===here?'here ':'')+(curPlan.del[norm(x.n)]?'off ':'')+(k===0||k===st.length-1?'end':'');
       return '<li class="'+cls+'"'+(x.id?' data-sa="'+esc(x.id)+'" data-n="'+esc(x.n)+'"':'')+'><i></i><span><u>'+esc(x.n)+'</u>'+(curPlan.del[norm(x.n)]?'<small>Non desservie</small>':'')+'</span>'+(x.id?ico('next'):'')+'</li>'}).join('')+'</ol><p class="mut" style="padding:0 16px 12px">'+st.length+' stations<br><span id="lnCount"></span></p>';
-    planLive(r,i,me);
+    planLive(r,i,me);planReports(me);
     var h=document.querySelector('#lnPlan li.here');if(h){var y=h.getBoundingClientRect().top+window.pageYOffset-window.innerHeight/2;window.scrollTo(0,Math.max(0,y))}
     /* correspondances : 1 requête par sens, gardée 7 jours ; rien n'est affiché si l'API ne les fournit pas */
     cached(api,'/routes/'+encodeURIComponent(r.id)+'/stop_areas?depth=2&count=200&disable_geojson=true',7*DAY,true,false,function(d){
@@ -2385,6 +2470,12 @@ $('lnMap').addEventListener('click',function(){var st=(curPlan&&curPlan.st||[]).
    gardée 3 min) et on place chaque rame entre ses deux arrêts selon l'heure : l'animation ne coûte aucune requête. */
 var LIVE=null,PLIVE=null;
 /* rames sur le plan en liste : 1 requête pour le sens affiché (gardée 3 min), redessinée toutes les 5 s sans réseau */
+function planReports(me){
+  if(!fbOn())return;repList(false).then(function(all){if(me!==curPlan)return;var code=String(me.l.code||'').toUpperCase();
+    all.filter(function(r){return String(r.code).toUpperCase()===code&&r.st}).forEach(function(r){var n=r.st.split(' ↔ ')[0],t=REP_BY[r.type];
+      var li=[].filter.call(document.querySelectorAll('#lnPlan li[data-n]'),function(x){return norm(x.getAttribute('data-n'))===norm(n)})[0];if(!li)return;
+      var sp=li.querySelector('span');if(sp&&!sp.querySelector('.prep'))sp.insertAdjacentHTML('beforeend','<small class="prep">'+t[1]+' '+esc(t[2])+(r.st.indexOf(' ↔ ')>0?' (vers '+esc(r.st.split(' ↔ ')[1])+')':'')+'</small>')})}).catch(function(){});
+}
 function planLive(r,i,me){
   if(!feat('live'))return;
   clearInterval(PLIVE);var data=null,col=colHex(me.l.color);
@@ -2496,7 +2587,12 @@ function liveMap(o){
             L.polyline(c.map(function(y){return y.c}),{color:x.col,weight:multi?5:6,opacity:.95,lineCap:'round'}).addTo(map);all=all.concat(c.map(function(y){return y.c}));
             c.forEach(function(y){var k=x.code+'|'+norm(y.n);if(seenS[norm(y.n)]||seenS[k])return;seenS[k]=1;L.circleMarker(y.c,{radius:multi?3:4,color:x.col,weight:2.5,fillColor:'#fff',fillOpacity:1}).addTo(map).bindTooltip(esc(y.n),{direction:'top',className:'mtip'})})});
           if(all.length)map.fitBounds(all,{padding:[30,30]})}
-        draw()})}
+        draw();repMarkers(map,r)})}
+      var repLayer=null;
+      function repMarkers(map,rt){if(!fbOn())return;repList(false).then(function(all){if(LIVE!==me)return;if(repLayer)map.removeLayer(repLayer);repLayer=L.layerGroup().addTo(map);
+        all.forEach(function(rp){var pos=null;rt.forEach(function(x){if(pos||String(x.code).toUpperCase()!==String(rp.code).toUpperCase())return;var ps=(rp.st||'').split(' ↔ '),cs=ps.map(function(n){var y=x.st.filter(function(z){return z.c&&norm(z.n)===norm(n)})[0];return y&&y.c});
+          if(cs[0]&&cs[1])pos=[(cs[0][0]+cs[1][0])/2,(cs[0][1]+cs[1][1])/2];else if(cs[0])pos=cs[0]});
+          if(!pos)return;var t=REP_BY[rp.type];L.marker(pos,{icon:L.divIcon({className:'trw',iconSize:[30,30],iconAnchor:[15,15],html:'<div class="repm">'+t[1]+'</div>'}),zIndexOffset:2000}).addTo(repLayer).bindTooltip(esc(t[2])+(rp.st?'<br>'+esc(rp.st):''),{direction:'top',className:'mtip'})})}).catch(function(){})}
       refresh(false);
       me.anim=setInterval(function(){if(!document.hidden)draw()},ecoOn()?5000:2000);
       /* les horaires reçus couvrent l'heure suivante : l'animation continue même sans rafraîchir ; en mode éco, pas de rafraîchissement */
@@ -2797,9 +2893,10 @@ $('gSkip').addEventListener('click',endGuide);
 $('reGuide').addEventListener('click',showGuide);
 if(cfg.src==='p'&&!cfg.key)show('set');else if(!openHashFav())show(H||'fav');else loadDeps(true);
 startEn();
-checkImport();addEventListener('hashchange',checkImport);
+checkImport();addEventListener('hashchange',function(){checkImport();var m=location.hash.match(/^#suivi=([a-z0-9]{16})$/);if(m)openShareView(m[1])});
+(function(){var m=location.hash.match(/^#suivi=([a-z0-9]{16})$/);if(m)openShareView(m[1])})();
 if(!(cfg.src==='p'&&!cfg.key))autoHome();
-if(!load('seenGuide',0)&&!favs.length)showGuide();
+if(!load('seenGuide',0)&&!favs.length&&!/^#suivi=/.test(location.hash))showGuide();
 if('serviceWorker' in navigator){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
 })();
 </script>
