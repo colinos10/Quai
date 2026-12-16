@@ -1,7 +1,7 @@
 // Réseau d'abord : on charge toujours la dernière version de l'app quand il y a du réseau,
 // et on garde une copie pour l'ouvrir même avec un réseau faible ou absent.
 // Les horaires (API) ne sont jamais mis en cache : ils doivent rester frais.
-var CACHE = 'quai-v67';
+var CACHE = 'quai-v68';
 var SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg', 'icon-192.png'];
 /* fichiers de données qui changent rarement : servis depuis le cache, revérifiés au plus une fois par jour en arrière-plan.
    Ils ne sont téléchargés que s'ils servent (rame.json, crowd.json, en.js) et gardés d'une version de Quai à l'autre. */
