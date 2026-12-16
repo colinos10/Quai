@@ -1805,9 +1805,10 @@ function repHtml(r,full){
 function repVote(id,kind){
   var voted=load('voted',{});if(voted[id])return;var r=(cacheEntry('pfs:active')||{v:{r:[]}}).v.r.filter(function(x){return x.id===id})[0];if(!r)return;
   var w={update:{name:r.name,fields:{}},updateMask:{fieldPaths:[]},updateTransforms:[{fieldPath:kind,increment:{integerValue:'1'}}],currentDocument:{exists:true}};
-  if(kind==='yes'){w.update.fields.exp={timestampValue:fsTs(Math.max(r.exp,now()+30*6e4))};w.updateMask.fieldPaths=['exp']}
+  /* « Toujours là » prolonge seulement si le signalement expire dans moins de 30 min */
+  if(kind==='yes'&&now()+30*6e4>r.exp){w.update.fields.exp={timestampValue:fsTs(now()+30*6e4)};w.updateMask.fieldPaths=['exp']}
   fsPost(':commit',{writes:[w]}).then(function(){voted[id]=1;var k=Object.keys(voted);if(k.length>200)delete voted[k[0]];store('voted',voted);toast(kind==='yes'?'Merci, signalement prolongé':'Merci, c\'est noté');paintReports(true)})
-    .catch(function(e){toast('Vote impossible : '+e.message)});
+    .catch(function(e){toast(e.status===403?'Vote refusé : règles Firebase à mettre à jour (voir Quai sur GitHub)':'Vote impossible : '+e.message)});
 }
 document.addEventListener('click',function(e){var b=e.target.closest('.rep [data-v]');if(!b)return;e.stopPropagation();repVote(b.closest('.rep').getAttribute('data-r'),b.getAttribute('data-v'))});
 /* affichage : Favoris (mes lignes), Trafic (tout), station (ses lignes) */

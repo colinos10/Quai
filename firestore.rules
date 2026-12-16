@@ -30,7 +30,9 @@ service cloud.firestore {
         && request.resource.data.yes + request.resource.data.no == resource.data.yes + resource.data.no + 1
         && request.resource.data.yes >= resource.data.yes && request.resource.data.no >= resource.data.no
         && request.resource.data.exp >= resource.data.exp
-        && request.resource.data.exp <= request.time + duration.value(31, 'm');
+        // la durée ne change pas, ou elle est prolongée jusqu'à 31 min après maintenant au plus
+        && (request.resource.data.exp == resource.data.exp
+            || request.resource.data.exp <= request.time + duration.value(31, 'm'));
 
       allow delete: if false;
     }
