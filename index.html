@@ -983,7 +983,10 @@ function isBranch(head,dir,dirs){
   if(nd.indexOf(nh)>=0||nh.indexOf(nd)>=0)return true;
   var wd=words(dir);return words(head).some(function(w){return wd.indexOf(w)>=0});
 }
-function groupDeps(list){
+/* métro « fantôme » : le serveur retire souvent la rame de la liste dès qu'elle entre en station.
+   On garde en mémoire la rame qui arrivait, pour afficher « À l'approche » puis « À quai » jusqu'à son départ prévu. */
+var GHOST={};
+function groupDeps(list,skey){
   var groups={},order=[],dirsBy={};
   (list||[]).forEach(function(x){var c=(x.display_informations||{}).code||'';(dirsBy[c]=dirsBy[c]||{})[norm(dirOf(x))]=1});
   (list||[]).forEach(function(x){
@@ -997,9 +1000,28 @@ function groupDeps(list){
     if(x.stop_date_time.cx){if(groups[k].cx.length<2)groups[k].cx.push(hhmm(x.stop_date_time.departure_date_time));return}
     if(groups[k].t.length<4){groups[k].t.push(x.stop_date_time);groups[k].h.push(head)}
   });
+  if(skey)applyGhosts(skey,groups,order);
   order=order.filter(function(k){return groups[k].t.length});
   order.sort(function(a,b){return groups[a].t[0].departure_date_time<groups[b].t[0].departure_date_time?-1:1});
   return order.map(function(k){return groups[k]});
+}
+function applyGhosts(skey,groups,order){
+  var t0=Date.now();
+  for(var gk in GHOST){var gh=GHOST[gk];if(t0-gh.at>3*6e4)delete GHOST[gk]}
+  Object.keys(GHOST).forEach(function(gk){
+    if(gk.indexOf(skey+'#')!==0)return;var gh=GHOST[gk],k=gk.substr(skey.length+1),s0=gh.sdt,w=quaiWin(s0.departure_date_time,s0.dep,s0.arr);
+    if(w.dep<=0||w.arr>9e4)return; /* déjà reparti, ou encore loin : pas de fantôme */
+    var g=groups[k],tA=parseNav(s0.departure_date_time).getTime();
+    if(!g)return;
+    if(g.t.some(function(x){return Math.abs(parseNav(x.departure_date_time).getTime()-tA)<45e3}))return; /* toujours dans la liste */
+    if(g&&g.t.length&&parseNav(g.t[0].departure_date_time).getTime()<tA+30e3)return;
+    var c={};for(var p in s0)c[p]=s0[p];c.q=w.arr<=0?'quai':'app';c.ghost=1;
+    if(!g)return; /* seulement dans un groupe déjà affiché (un favori filtré ne récupère pas une autre ligne) */
+    g.t.unshift(c);g.h.unshift(gh.h);if(g.t.length>4){g.t.length=4;g.h.length=4}
+  });
+  /* mémorise la prochaine rame de chaque groupe, si elle arrive dans moins de 2 min */
+  order.forEach(function(k){var g=groups[k],a=g&&g.t[0];if(!a||a.ghost)return;var w=quaiWin(a.departure_date_time,a.dep,a.arr);
+    if(w.arr<12e4)GHOST[skey+'#'+k]={sdt:a,di:g.di,lid:g.lid,dir:g.dir,h:g.h[0],at:t0}});
 }
 /* Prochains passages (SIRI) : la source des écrans en station. Activé par défaut, coupé pour la journée si l'API refuse. */
 function siriOn(){if(!cfg.rt)return false;var o=load('siriOff',null);return !(o&&o.d===new Date().toDateString())}
@@ -1199,7 +1221,7 @@ function lineAlerts(d,lineIds){
 }
 function paintFav(f,i,d){
   var box=$('fv'+i);if(!box)return;
-  var all=groupDeps(d.departures);
+  var all=groupDeps(d.departures,f.id);
   if(f.line){var ds=[];all.forEach(function(x){if(x.lid===f.line.id&&ds.indexOf(x.dir)<0)ds.push(x.dir)});knownDirs[keyOf(f)]=ds}
   var fd=fDirs(f),g=(fd.length?all.filter(function(x){return fd.indexOf(norm(x.dir))>=0}):all).slice(0,f.line?4:5);
   var ids=f.line?[f.line.id]:g.map(function(x){return x.lid}).filter(Boolean);
@@ -2139,7 +2161,7 @@ function loadDeps(force){
   var me=cur;
   depsFor(cur.id,curLine,force).then(function(d){
     if(me!==cur)return;
-    var gs=groupDeps(d.departures),byLine={},lo=[];
+    var gs=groupDeps(d.departures,cur&&cur.id),byLine={},lo=[];
     if(curLine){dirOrder=[];gs.forEach(function(g){if(g.lid!==curLine.id)return;var k=norm(g.dir);if(dirOrder.indexOf(k)<0){dirOrder.push(k);dirNames[k]=g.dir}});curDirs.forEach(function(k){if(dirOrder.indexOf(k)<0)dirOrder.push(k)});
       if(curDirs.length)gs=gs.filter(function(g){return curDirs.indexOf(norm(g.dir))>=0})}
     gs.forEach(function(g){
@@ -2303,7 +2325,7 @@ function paintQuai(fetchNow){
   if(Date.now()-qm.start>6e5){closeQuai();toast('Mode quai fermé après 10 min pour économiser la batterie')}
 }
 function drawQuai(){
-  if(!qm||!qm.d)return;var L=curLines[qm.lid]||{},gs=groupDeps(qm.d.departures).filter(function(g){return g.lid===qm.lid});
+  if(!qm||!qm.d)return;var L=curLines[qm.lid]||{},gs=groupDeps(qm.d.departures,qm.id||(cur&&cur.id)).filter(function(g){return g.lid===qm.lid});
   var dirs=[];gs.forEach(function(g){if(dirs.indexOf(g.dir)<0)dirs.push(g.dir)});if(!qm.dir||dirs.indexOf(qm.dir)<0)qm.dir=dirs[0]||'';
   var g=gs.filter(function(x){return x.dir===qm.dir})[0];
   $('qHead').innerHTML=badge(L,1)+'<b>'+esc(stationName(cur))+'</b>';
