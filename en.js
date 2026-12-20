@@ -98,3 +98,16 @@ parts:[
 ['Raison : ','Reason: '],['Ascenseur','Lift'],['Escalator','Escalator'],['Équipement','Equipment'],['Aucune information sur les équipements de cette station.','No equipment information for this station.'],
 ['Astuce : après une recherche, touche « Enregistrer ce trajet » pour le retrouver ici et dans tes favoris.','Tip: after a search, tap “Save” to find the trip here and in your favourites.']
 ]};
+
+// Quai 72
+window.QUAI_EN.parts.push(
+ ['Secondes et progression','Seconds and progress'],['Sur les deux dernières minutes en station et dans les favoris','Last two minutes at stops and in favourites'],
+ ['Économiser les données','Save data'],['Trois premiers favoris à l’écran, sans météo d’accueil, animations ni préparation hors ligne automatique.','Show the first three favourites without weather, animations or automatic offline downloads.'],
+ ['Touche la mention sous un horaire pour voir la source, les retards et activer une vibration. Les secondes sont estimées.','Tap the status below a departure for its source, delays and vibration alert. Seconds are estimates.'],
+ ['Budget quotidien estimé','Estimated daily budget'],['Effacer les retards','Clear delays'],['Historique effacé','History cleared'],
+ ['Retards de 2 min ou plus observés avec les statistiques activées. Jusqu’à 100 observations sur 30 jours sur ce téléphone.','Observed delays of 2 min or more with statistics enabled. Up to 100 records over 30 days on this phone.'],
+ ['Données anciennes','Older data'],['Temps réel récent','Recent live data'],['Horaire incohérent','Inconsistent time'],['Arrivée estimée','Estimated arrival'],
+ ['suivant +','next +'],['Marge ','Spare time '],['Décalage horloge','Clock offset'],['âge des données','data age'],['Retards observés','Observed delays'],
+ ['Annuler la vibration','Cancel vibration'],['Vibrer à 1 min · garder Quai ouvert','Vibrate at 1 min · keep Quai open'],['Alerte activée · garde Quai ouvert','Alert on · keep Quai open'],['Alerte désactivée','Alert off'],
+ ['Si tu le rates, environ ','If missed, about '],[' min de plus.',' more min.'],[' requêtes restantes estimées',' estimated requests left'],[' % utilisés','% used'],['plafond local atteint','local limit reached'],['épuisement possible vers','may run out around'],['au rythme moyen du jour','at today’s average rate'],['Durée moyenne','Average duration'],['par trajet suivi. Calcul local.','per tracked trip. Calculated locally.'],['Estimation locale PRIM, tous appels confondus','Local PRIM estimate across all requests']
+);
