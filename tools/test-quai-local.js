@@ -22,9 +22,14 @@ assert.equal(q.infoQ(b,a,d),'Horaire incohérent');
 assert.equal(q.infoQ({...a,ghost:1},b,d),'Arrivée estimée');
 assert.match(q.goTxt([b.departure_date_time],2),/Marge 3 min/);
 q.recordQ('A',a,d);q.recordQ('A',a,d);assert.equal(memory.delayQ.length,1);
-const n={},el={parentNode:{querySelector:()=>null,appendChild(){}},querySelector:()=>n};
+const n={},el={dataset:{},parentNode:{querySelector:()=>null,appendChild(){}},querySelector:()=>n};
 const panel={model:{g:{t:[a,b],dir:'Nation'},el,d,key:'A'},open:true,firstChild:{},children:[{},{}],lastChild:{}};
 assert.ok(q.updateQ(panel));assert.equal(n.textContent,'≈ 1:15');
+assert.equal(el.dataset.fine,'1'); // le décompte des 15 s ne réécrit pas cette case
+// sous 1 min, les secondes laissent la place à « À l'approche »
+const near=row(45),el2={dataset:{fine:'1',a:near.departure_date_time,b:b.departure_date_time,q:'',da:'',ar:''},innerHTML:'',parentNode:{querySelector:()=>null},querySelector:()=>({})};
+const panel2={model:{g:{t:[near,b],dir:'Nation'},el:el2,d,key:'B'},open:false,firstChild:{},children:[{},{}],lastChild:{}};
+assert.equal(q.updateQ(panel2),false);assert.equal(el2.dataset.fine,undefined);assert.match(el2.innerHTML,/approche/);
 assert.match(panel.children[1].textContent,/4 min de plus/);
 q.arm(clock+75000);q.scheduleQ();assert.equal(buzz,0);
 clock+=15000;q.scheduleQ();q.scheduleQ();assert.equal(buzz,1);

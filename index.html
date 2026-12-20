@@ -1000,7 +1000,7 @@ function liveTick(){
   var gs=document.querySelectorAll('.go');for(var z=0;z<gs.length;z++){var sp=gs[z].querySelector('span');if(sp&&visibleQ(gs[z])){var msg=goTxt(gs[z].getAttribute('data-go').split(','),+gs[z].getAttribute('data-w'));if(sp.textContent!==msg)sp.textContent=msg}}
   followTick();
   var qs=document.querySelectorAll('.cd[data-q="quai"],.cd[data-q="app"]');for(var k=0;k<qs.length;k++){var c=qs[k];c._q=(c._q||0)+1;if(c._q>3)c.setAttribute('data-q','')}
-  var cs=document.querySelectorAll('.cd');for(var i=0;i<cs.length;i++){if(!cs[i].getClientRects().length)continue;var h=cdInner(cs[i].getAttribute('data-a'),cs[i].getAttribute('data-b'),cs[i].getAttribute('data-q'),cs[i].getAttribute('data-da'),cs[i].getAttribute('data-ar'));if(cs[i].innerHTML!==h)cs[i].innerHTML=h}
+  var cs=document.querySelectorAll('.cd');for(var i=0;i<cs.length;i++){if(!cs[i].getClientRects().length||cs[i].dataset.fine==='1')continue;var h=cdInner(cs[i].getAttribute('data-a'),cs[i].getAttribute('data-b'),cs[i].getAttribute('data-q'),cs[i].getAttribute('data-da'),cs[i].getAttribute('data-ar'));if(cs[i].innerHTML!==h)cs[i].innerHTML=h}
   var ls=document.querySelectorAll('[data-lt]');for(var j=0;j<ls.length;j++){var m=mins(ls[j].getAttribute('data-lt'));ls[j].textContent=m<0?'passé':m<1?'maintenant':'dans '+m+' min'}
 }
 function norm(t){return String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim()}
@@ -3062,7 +3062,7 @@ function updateQ(panel){
   if(trainState(a.departure_date_time,a.dep,a.q,a.arr)==='gone'){a=b;b=null}
   var bar=el.parentNode.querySelector('progress');
   function restore(){
-    if(bar){bar.remove();bar=null}
+    if(bar){bar.remove();bar=null}delete el.dataset.fine;
     var html=cdInner(el.dataset.a,el.dataset.b,el.dataset.q,el.dataset.da,el.dataset.ar);
     if(el.innerHTML!==html)el.innerHTML=html
   }
@@ -3082,13 +3082,13 @@ function updateQ(panel){
     btn.hidden=!navigator.vibrate||(!armed&&(dt<=60000||a.ghost||status!=='Temps réel récent'));
     btn.textContent=armed?'Annuler la vibration':'Vibrer à 1 min · garder Quai ouvert';
   }
-  if(fine&&!light&&!lowBat&&!ecoOn()&&trainState(a.departure_date_time,a.dep,a.q,a.arr)!=='quai'&&dt>0&&dt<120000&&!a.ghost&&status!=='Horaire incohérent'&&a.q!=='quai'&&a.q!=='app'){
+  if(fine&&!light&&!lowBat&&!ecoOn()&&trainState(a.departure_date_time,a.dep,a.q,a.arr)==='min'&&dt>0&&dt<120000&&!a.ghost&&status!=='Horaire incohérent'&&a.q!=='quai'&&a.q!=='app'){
     if(a!==g.t[0]&&el.querySelector('.nx'))restore();
-    var n=el.querySelector('.n'),label='≈ '+waitQ(dt);if(n&&n.textContent!==label){n.textContent=label;n.className='n now'}
+    el.dataset.fine='1';var n=el.querySelector('.n'),label='≈ '+waitQ(dt);if(n&&n.textContent!==label){n.textContent=label;n.className='n now'}
     if(!bar){bar=document.createElement('progress');bar.max=120;bar.setAttribute('aria-label','Progression sur deux minutes');el.parentNode.appendChild(bar)}
     bar.value=120-dt/1000;return true
   }
-  if(bar)restore();return false
+  if(bar||el.dataset.fine)restore();return false
 }
 function scheduleQ(){
   clearTimeout(nearTimer);if(document.hidden)return;
