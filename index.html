@@ -952,7 +952,7 @@ function stripHtml(s){var t='';try{t=new DOMParser().parseFromString(String(s),'
 function msTo(s){return parseNav(s)-now()}
 /* état du prochain train : 'gone' parti, 'quai' en station, 'app' à moins d'1 min, sinon minutes */
 /* fenêtre « à quai » : de l'arrivée au départ ; si l'API donne la même heure (fréquent sur le métro), on compte 25 s d'arrêt */
-var DWELL=25e3;
+var DWELL=25e3, GHOST_HOLD=30e3; /* arrivée déduite : courte période, jamais prolongée par un rafraîchissement */
 function quaiWin(a,da,ar){var tA=msTo(ar||a),tD=da?msTo(da):-1e15;if(tD<tA+5e3)tD=tA+DWELL;return{arr:tA,dep:tD}}
 function trainState(a,da,q,ar){
   if(!a)return 'gone';var w=quaiWin(a,da,ar);
@@ -965,7 +965,7 @@ function cdInner(a,b,q,da,ar){
   var st=trainState(a,da,q,ar);
   if(st==='gone'){a=b;b='';q='';da='';ar='';st=trainState(a,'',q,'')}
   if(!a||st==='gone')return '<span class="n now" style="color:var(--mut)">Parti</span>';
-  var m=mins(a),main=st==='quai'?'<span class="n now">À quai</span>':st==='app'?'<span class="n now app">À l\'approche</span>':'<span class="n">'+m+'<i>min</i></span>';
+  var m=mins(a),main=st==='quai'?'<span class="n now">'+(q==='quai_est'?'À quai ?':'À quai')+'</span>':st==='app'?'<span class="n now app">À l\'approche</span>':'<span class="n">'+m+'<i>min</i></span>';
   return main+(b?'<span class="nx">'+(mins(b)<1?'&lt;1':mins(b))+' min</span>':'');
 }
 function timeHtml(sdt,nx){var a=sdt.departure_date_time,b=nx?nx.departure_date_time:'',q=sdt.q||'',da=sdt.dep||'',ar=sdt.arr||'';return '<span class="cd" data-a="'+esc(a)+'" data-b="'+esc(b)+'" data-q="'+q+'" data-da="'+esc(da)+'" data-ar="'+esc(ar)+'">'+cdInner(a,b,q,da,ar)+'</span>'}
@@ -995,14 +995,14 @@ function groupDeps(list,skey){
   var groups={},order=[],dirsBy={};
   (list||[]).forEach(function(x){var c=(x.display_informations||{}).code||'';(dirsBy[c]=dirsBy[c]||{})[norm(dirOf(x))]=1});
   (list||[]).forEach(function(x){
-    if(!x.stop_date_time)return;var sd0=x.stop_date_time;if(quaiWin(sd0.departure_date_time,sd0.dep,sd0.arr).dep<0)return;
+    if(!x.stop_date_time)return;var sd0=x.stop_date_time;if(!sd0.departure_date_time)return;var elapsed=quaiWin(sd0.departure_date_time,sd0.dep,sd0.arr).dep<0;if(elapsed&&!sd0.cx)return;
     var di=x.display_informations||{},dir=dirOf(x),head=cleanDir(di.direction);
     if(isBranch(head,dir,dirsBy[di.code||'']||{}))dir=head; /* branche : titre = son terminus */
     var k=(di.code||'')+'|'+norm(dir);
     var lid=x.route&&x.route.line&&x.route.line.id;
     if(!lid)(di.links||[]).forEach(function(l){if(l.type==='line')lid=l.id});
-    if(!groups[k]){groups[k]={di:di,lid:lid,dir:dir,t:[],h:[],cx:[]};order.push(k)}
-    if(x.stop_date_time.cx){if(groups[k].cx.length<2)groups[k].cx.push(hhmm(x.stop_date_time.departure_date_time));return}
+    if(!groups[k]){groups[k]={di:di,lid:lid,dir:dir,t:[],h:[],cx:[],cancelled:[]};order.push(k)}
+    if(sd0.cx){groups[k].cancelled.push(sd0);if(!elapsed&&groups[k].cx.length<2)groups[k].cx.push(hhmm(sd0.departure_date_time));return}
     if(groups[k].t.length<4){groups[k].t.push(x.stop_date_time);groups[k].h.push(head)}
   });
   if(skey)applyGhosts(skey,groups,order);
@@ -1010,23 +1010,46 @@ function groupDeps(list,skey){
   order.sort(function(a,b){return groups[a].t[0].departure_date_time<groups[b].t[0].departure_date_time?-1:1});
   return order.map(function(k){return groups[k]});
 }
+function samePassage(a,b){
+  if(a.sid&&b.sid)return a.sid===b.sid;
+  return Math.abs(parseNav(a.departure_date_time)-parseNav(b.departure_date_time))<45e3;
+}
+function metroRealtime(g,a){return /m[eé]tro/i.test(modeName(g.di))&&a.data_freshness==='realtime'}
 function applyGhosts(skey,groups,order){
-  var t0=Date.now();
+  var t0=Date.now(),tNow=now();
   for(var gk in GHOST){var gh=GHOST[gk];if(t0-gh.at>3*6e4)delete GHOST[gk]}
   Object.keys(GHOST).forEach(function(gk){
-    if(gk.indexOf(skey+'#')!==0)return;var gh=GHOST[gk],k=gk.substr(skey.length+1),s0=gh.sdt,w=quaiWin(s0.departure_date_time,s0.dep,s0.arr);
-    if(w.dep<=0||w.arr>9e4)return; /* déjà reparti, ou encore loin : pas de fantôme */
-    var g=groups[k],tA=parseNav(s0.departure_date_time).getTime();
-    if(!g)return;
-    if(g.t.some(function(x){return Math.abs(parseNav(x.departure_date_time).getTime()-tA)<45e3}))return; /* toujours dans la liste */
-    if(g&&g.t.length&&parseNav(g.t[0].departure_date_time).getTime()<tA+30e3)return;
-    var c={};for(var p in s0)c[p]=s0[p];c.q=w.arr<=0?'quai':'app';c.ghost=1;
-    if(!g)return; /* seulement dans un groupe déjà affiché (un favori filtré ne récupère pas une autre ligne) */
+    if(gk.indexOf(skey+'#')!==0)return;
+    var gh=GHOST[gk],k=gk.substr(skey.length+1),s0=gh.sdt,g=groups[k];
+    if(!g)return; /* ne réintroduit pas un sens ou une ligne filtrés */
+    if((g.cancelled||[]).some(function(x){return samePassage(x,s0)})){delete GHOST[gk];return}
+    if(g.t.some(function(x){return samePassage(x,s0)})){gh.until=0;return}
+    var w=quaiWin(s0.departure_date_time,s0.dep,s0.arr),tA=parseNav(s0.departure_date_time).getTime();
+    if(!g.t.length)return; /* aucun autre train annoncé : pas d'arrivée déduite */
+    if(parseNav(g.t[0].departure_date_time).getTime()<tA+30e3)return;
+    var c={};for(var p in s0)c[p]=s0[p];
+    if(metroRealtime(gh,s0)&&metroRealtime(g,g.t[0])){
+      /* Une rame peut sortir du flux juste en entrant en station, même à 1 min affichée (60–119 s).
+         Son arrivée n'est pas certaine : conserver « À quai ? » 30 s maximum, sans requête supplémentaire. */
+      if(!gh.until){
+        if(w.arr>=120e3||w.dep< -30e3)return;
+        gh.until=tNow+GHOST_HOLD;
+        gh.arr=isoToNav(tNow);
+        gh.dep=isoToNav(gh.until);
+      }
+      if(tNow>=gh.until){delete GHOST[gk];return}
+      c.departure_date_time=gh.arr;c.arr=gh.arr;c.dep=gh.dep;c.q='quai_est';
+    }else{
+      /* Pour les autres transports, conserver la fenêtre prévue d'origine. */
+      if(w.dep<=0||w.arr>9e4)return;
+      c.q=w.arr<=0?'quai':'app';
+    }
+    c.ghost=1;
     g.t.unshift(c);g.h.unshift(gh.h);if(g.t.length>4){g.t.length=4;g.h.length=4}
   });
-  /* mémorise la prochaine rame de chaque groupe, si elle arrive dans moins de 2 min */
+  /* Mémoriser tôt la prochaine rame réelle : les minutes défilent sans nouvel appel API. */
   order.forEach(function(k){var g=groups[k],a=g&&g.t[0];if(!a||a.ghost)return;var w=quaiWin(a.departure_date_time,a.dep,a.arr);
-    if(w.arr<12e4)GHOST[skey+'#'+k]={sdt:a,di:g.di,lid:g.lid,dir:g.dir,h:g.h[0],at:t0}});
+    if(w.arr<(metroRealtime(g,a)?5*6e4:12e4))GHOST[skey+'#'+k]={sdt:a,di:g.di,lid:g.lid,dir:g.dir,h:g.h[0],at:t0}});
 }
 /* Prochains passages (SIRI) : la source des écrans en station. Activé par défaut, coupé pour la journée si l'API refuse. */
 function siriOn(){if(!cfg.rt)return false;var o=load('siriOff',null);return !(o&&o.d===new Date().toDateString())}
@@ -1042,7 +1065,9 @@ function slimSiri(d){
     var lr=String(sv(j.LineRef)||''),m=lr.match(/STIF:Line::([^:]+):/);
     var px=norm(sv(c.ArrivalProximityText)||sv(c.DepartureProximityText)||'');
     var dl=exp&&aim?Math.round((new Date(exp)-new Date(aim))/60000):0,st=String(c.DepartureStatus||c.ArrivalStatus||'').toLowerCase();
-    out.push({lid:m?'line:IDFM:'+m[1]:lr,dir:sv(j.DirectionName),dest:sv(c.DestinationDisplay)||sv(j.DestinationName),t:isoToNav(t),td:(ed||ad)?isoToNav(ed||ad):'',rt:!!exp,at:c.VehicleAtStop===true||/quai|a l arret/.test(px),ap:/approche/.test(px),st:st,dl:dl,pf:sv(c.ArrivalPlatformName)||sv(c.DeparturePlatformName)||'',cx:st==='cancelled'});
+    var sid=sv((j.FramedVehicleJourneyRef||{}).DatedVehicleJourneyRef)||sv(j.VehicleJourneyRef)||'';if(typeof sid!=='string')sid='';
+    var cancelled=/^cancelled$/i.test(String(c.DepartureStatus||''))||/^cancelled$/i.test(String(c.ArrivalStatus||''));
+    out.push({lid:m?'line:IDFM:'+m[1]:lr,dir:sv(j.DirectionName),dest:sv(c.DestinationDisplay)||sv(j.DestinationName),t:isoToNav(t),td:(ed||ad)?isoToNav(ed||ad):'',rt:!!exp,at:c.VehicleAtStop===true||/quai|a l arret/.test(px),ap:/approche/.test(px),st:st,dl:dl,pf:sv(c.ArrivalPlatformName)||sv(c.DeparturePlatformName)||'',sid:sid,cx:cancelled});
   });
   var ts=((d.Siri||{}).ServiceDelivery||{}).ResponseTimestamp||del.ResponseTimestamp;if(ts)setClock(new Date(ts).getTime());
   return{v:out};
@@ -1078,7 +1103,7 @@ function depsLive(stopId,line,force){
       var unknown=[];vs.forEach(function(x){if(!dict[x.lid]&&unknown.indexOf(x.lid)<0)unknown.push(x.lid)});
       return Promise.all(unknown.slice(0,6).map(function(id){return lineInfo(id).then(function(l){dict[id]={code:l.code,color:l.color,text_color:l.text_color,commercial_mode:l.mode}},function(){})})).then(function(){
         var deps=vs.filter(function(x){return dict[x.lid]}).map(function(x){var L=dict[x.lid];
-          return{display_informations:{code:L.code,color:L.color,text_color:L.text_color,commercial_mode:L.commercial_mode,direction:x.dest||x.dir,links:[{type:'line',id:x.lid}]},route:{line:{id:x.lid},direction:{name:x.dir||x.dest}},stop_date_time:{departure_date_time:(isTrain(L)&&x.td?x.td:x.t),data_freshness:x.rt?'realtime':'base_schedule',dep:x.td||'',arr:x.t,q:x.at||x.st==='arrived'?'quai':x.ap?'app':'',dl:x.dl,pf:x.pf,cx:x.cx,vj:matchVj(navBy[x.lid],x)}}});
+          return{display_informations:{code:L.code,color:L.color,text_color:L.text_color,commercial_mode:L.commercial_mode,direction:x.dest||x.dir,links:[{type:'line',id:x.lid}]},route:{line:{id:x.lid},direction:{name:x.dir||x.dest}},stop_date_time:{departure_date_time:(isTrain(L)&&x.td?x.td:x.t),data_freshness:x.rt?'realtime':'base_schedule',dep:x.td||'',arr:x.t,q:x.at||x.st==='arrived'?'quai':x.ap?'app':'',dl:x.dl,pf:x.pf,cx:x.cx,sid:x.sid,vj:matchVj(navBy[x.lid],x)}}});
         deps.sort(function(a,b){return a.stop_date_time.departure_date_time<b.stop_date_time.departure_date_time?-1:1});
         var out={departures:deps,disruptions:n.disruptions,__age:r[1].__age};
         return line?filterLine(out,line.id):out;
@@ -2316,10 +2341,10 @@ function lineWord(code,mode){mode=String(mode||'');return /rer/i.test(mode)||/^[
 function minWord(m){return m<1?'moins d\'une minute':m===1?'1 minute':m+' minutes'}
 function speechFor(el){
   var a=el.getAttribute('data-a'),b=el.getAttribute('data-b'),q=el.getAttribute('data-q'),da=el.getAttribute('data-da')||'',ar=el.getAttribute('data-ar')||'';
-  var st0=trainState(a,da,q,ar);if(st0==='gone'){a=b;b='';q='';da=''}else if(st0==='quai')q='quai';else if(st0==='app')q='app';
+  var st0=trainState(a,da,q,ar);if(st0==='gone'){a=b;b='';q='';da='';ar=''}else if(st0==='quai'&&q!=='quai_est')q='quai';else if(st0==='app')q='app';
   var head=lineWord(el.getAttribute('data-c'),el.getAttribute('data-m'))+', direction '+el.getAttribute('data-d')+' : ';
   if(!a)return head+'plus de passage annoncé pour le moment.';
-  var m=mins(a),first=q==='quai'?'le train est à quai':(q==='app'||m<1)?'le train est à l\'approche':'dans '+minWord(m);
+  var m=mins(a),first=q==='quai_est'?'le train est peut-être à quai':q==='quai'?'le train est à quai':(q==='app'||m<1)?'le train est à l\'approche':'dans '+minWord(m);
   return head+first+(b&&mins(b)>=0?', puis dans '+minWord(mins(b)):'')+'.';
 }
 function spkBtn(g,on){var a=g.t[0]||{},b=g.t[1]||{};var k=(g.di.code||'')+'|'+norm(g.dir);
@@ -2343,7 +2368,7 @@ function watchTick(){
   if(!watch)return;
   var el=document.querySelector('.spk[data-k="'+watch.k.replace(/"/g,'')+'"]');if(el){watch.el=el}
   var e=watch.el;if(!e){watch=null;return}
-  var a=e.getAttribute('data-a'),b=e.getAttribute('data-b');if(a&&mins(a)<0){a=b}
+  var a=e.getAttribute('data-a'),b=e.getAttribute('data-b');if(a&&trainState(a,e.getAttribute('data-da'),e.getAttribute('data-q'),e.getAttribute('data-ar'))==='gone'){a=b}
   if(!a||Date.now()>watch.until){say('Fin du suivi vocal.');watch=null;paintSpk();return}
   var m=mins(a),key=m<1?'app':String(m);
   if(key!==watch.last&&(m<=10)){watch.last=key;say(speechFor(e));if(m<=3)notify((e.getAttribute('data-m')||'Ligne')+' '+(e.getAttribute('data-c')||'')+' → '+(e.getAttribute('data-d')||''),m<1?'À l\'approche : prépare-toi !':'Départ dans '+m+' min','watch')}
@@ -2398,12 +2423,12 @@ function drawQuai(){
   $('qDirs').innerHTML=dirs.map(function(d){return '<button data-d="'+esc(d)+'"'+(d===qm.dir?' class="on"':'')+'>→ '+esc(d)+'</button>'}).join('');
   if(!g){$('qBody').innerHTML='<p class="qnone">Aucun départ annoncé</p>';return}
   var t=g.t.map(function(x){return x.departure_date_time}),s0=g.t[0],st=trainState(t[0],s0.dep,s0.q,s0.arr),m0=mins(t[0]);
-  var txt=st!=='min';$('qBody').innerHTML='<div class="qbig'+(txt?' txt':'')+'">'+(st==='quai'?'À quai':st==='app'?'À l\'approche':m0+'<small>min</small>')+'</div>'+termNote(g)+'<div class="qnext">'+t.slice(1,3).map(function(x){return '<span>'+Math.max(0,mins(x))+' min</span>'}).join('')+'</div>'+rowMeta(g)+'<p class="qup">Mis à jour à '+new Date(now()-(qm.d.__age||0)).toTimeString().substr(0,5)+' · écran allumé</p>';
+  var txt=st!=='min';$('qBody').innerHTML='<div class="qbig'+(txt?' txt':'')+'">'+(st==='quai'?(s0.q==='quai_est'?'À quai ?':'À quai'):st==='app'?'À l\'approche':m0+'<small>min</small>')+'</div>'+termNote(g)+'<div class="qnext">'+t.slice(1,3).map(function(x){return '<span>'+Math.max(0,mins(x))+' min</span>'}).join('')+'</div>'+rowMeta(g)+'<p class="qup">Mis à jour à '+new Date(now()-(qm.d.__age||0)).toTimeString().substr(0,5)+' · écran allumé</p>';
 }
 $('qDirs')&&document.addEventListener('click',function(e){
   var c=e.target.closest('#qClose');if(c){closeQuai();return}
   var d=e.target.closest('#qDirs button');if(d&&qm){qm.dir=d.getAttribute('data-d');drawQuai();return}
-  var s2=e.target.closest('#qSay');if(s2&&qm){var g=groupDeps(qm.d.departures).filter(function(x){return x.lid===qm.lid&&x.dir===qm.dir})[0];if(g){var tmp=document.createElement('div');tmp.innerHTML=spkBtn(g,false);say(speechFor(tmp.firstChild))}return}
+  var s2=e.target.closest('#qSay');if(s2&&qm){var g=groupDeps(qm.d.departures,qm.id||(cur&&cur.id)).filter(function(x){return x.lid===qm.lid&&x.dir===qm.dir})[0];if(g){var tmp=document.createElement('div');tmp.innerHTML=spkBtn(g,false);say(speechFor(tmp.firstChild))}return}
   var qb=e.target.closest('.qbtn');if(qb){e.stopPropagation();openQuai(qb.getAttribute('data-l'))}
 });
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&qm){try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(function(w){wakeL=w},function(){})}catch(x){}paintQuai(false)}});
